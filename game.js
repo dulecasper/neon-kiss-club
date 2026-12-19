@@ -1,4 +1,4 @@
-const BOSS_EMAIL = "dulecasper@gmail.com";
+const BOSS_SECRET_CODE = "skafiskafnjak";
 
 let lang = "sr";
 let currency = "EUR";
@@ -7,7 +7,6 @@ let currentRotation = 0;
 let selectedTargetPlayer = null;
 let activeDmPlayer = null;
 let lastActivityTime = Date.now();
-let authMode = "login";
 
 let currentUser = null;
 let players = new Array();
@@ -15,7 +14,7 @@ let clans = JSON.parse(JSON.stringify(INITIAL_CLANS));
 let dmHistory = {};
 
 function getRankLabel(rankId, gender) {
-  const r = RANKS.find(x => x.id === rankId) || RANKS[0];
+  const r = RANKS.find(x => x.id === rankId) || RANKS.at(0);
   if (lang === "en") return r.en;
   return gender === "F" ? r.srF : r.srM;
 }
@@ -33,167 +32,121 @@ setInterval(() => {
   const min = Math.floor(remainingSec / 60);
   const sec = remainingSec % 60;
   document.getElementById("afkCountdown").textContent = "AFK: " + min + ":" + (sec < 10 ? "0" : "") + sec;
-
   if (idleMs >= 15 * 60 * 1000) {
-    alert(lang === "sr"
-      ? "Izbačeni ste sa stola zbog 15 minuta neaktivnosti kako bi ušli drugi igrači."
-      : "You were removed from the table due to 15 minutes of inactivity.");
+    alert("Izbačeni ste sa stola zbog 15 minuta neaktivnosti.");
     location.reload();
   }
 }, 1000);
 
 window.addEventListener("click", resetAfkTimer);
 window.addEventListener("keydown", resetAfkTimer);
-window.addEventListener("mousemove", resetAfkTimer);
 
-document.getElementById("tabAuthLogin").addEventListener("click", () => {
-  authMode = "login";
-  document.getElementById("tabAuthLogin").classList.add("active");
-  document.getElementById("tabAuthRegister").classList.remove("active");
-  document.getElementById("registerFields").classList.add("hidden");
-  document.getElementById("btnEnterClub").textContent = "UĐI U KLUB";
-});
+function enterClub(isBossMode) {
+  const nick = document.getElementById("inputNick").value.trim() || (isBossMode ? "BOSS" : "Igrač");
+  const gender = document.getElementById("inputGender").value;
+  const pass = document.getElementById("inputPassword").value.trim();
 
-document.getElementById("tabAuthRegister").addEventListener("click", () => {
-  authMode = "register";
-  document.getElementById("tabAuthRegister").classList.add("active");
-  document.getElementById("tabAuthLogin").classList.remove("active");
-  document.getElementById("registerFields").classList.remove("hidden");
-  document.getElementById("btnEnterClub").textContent = "REGISTRUJ SE I UĐI (+3.000 🪙)";
-});
-
-document.getElementById("btnEnterClub").addEventListener("click", () => {
-  const email = document.getElementById("inputEmail").value.trim().toLowerCase();
-  const password = document.getElementById("inputPassword").value.trim();
-
-  if (!email || !password) {
-    alert("Unesite email i lozinku!");
+  if (isBossMode && pass !== BOSS_SECRET_CODE) {
+    alert("Unesi tvoju BOSS lozinku (" + BOSS_SECRET_CODE + ") u polje Lozinka!");
     return;
   }
 
-  let savedAccounts = JSON.parse(localStorage.getItem("nkc_accounts") || "{}");
-  const isBoss = email === BOSS_EMAIL.toLowerCase();
+  let accounts = JSON.parse(localStorage.getItem("nkc_users") || "{}");
+  const key = nick.toLowerCase();
 
-  if (authMode === "register") {
-    const nick = document.getElementById("inputNick").value.trim();
-    const gender = document.getElementById("inputGender").value;
-    if (!nick) {
-      alert("Unesite svoj nadimak za klub!");
+  if (!isBossMode) {
+    if (!pass) {
+      alert("Upiši lozinku po želji da bi sačuvao svoj nalog!");
       return;
     }
-    if (savedAccounts[email]) {
-      alert("Nalog sa ovim email-om već postoji! Prebacite na karticu Prijava.");
-      return;
-    }
-    savedAccounts[email] = {
-      email: email,
-      password: password,
-      name: nick,
-      gender: gender,
-      rankId: isBoss ? 12 : 1,
-      coins: isBoss ? "INF" : 3000,
-      points: isBoss ? "INF" : 0,
-      frame: isBoss ? "frame-royal-boss" : "frame-default",
-      clan: "VELVET",
-      lastBonusDate: ""
-    };
-    localStorage.setItem("nkc_accounts", JSON.stringify(savedAccounts));
-  } else {
-    if (!savedAccounts[email]) {
-      if (isBoss) {
-        savedAccounts[email] = {
-          email: email,
-          password: password,
-          name: "BOSS",
-          gender: "M",
-          rankId: 12,
-          coins: "INF",
-          points: "INF",
-          frame: "frame-royal-boss",
-          clan: "VELVET",
-          lastBonusDate: ""
-        };
-        localStorage.setItem("nkc_accounts", JSON.stringify(savedAccounts));
-      } else {
-        alert("Nalog nije pronađen! Kliknite na karticu 'Registracija' da napravite nalog.");
+    if (accounts.hasOwnProperty(key)) {
+      if (accounts[key].password !== pass) {
+        alert("Pogrešna lozinka za ovaj nadimak!");
         return;
       }
-    } else if (savedAccounts[email].password !== password) {
-      alert("Pogrešna lozinka!");
-      return;
+    } else {
+      accounts[key] = {
+        name: nick,
+        gender: gender,
+        password: pass,
+        rankId: 1,
+        coins: 3000,
+        points: 0,
+        frame: "frame-default",
+        clan: "VELVET",
+        lastBonus: ""
+      };
+      localStorage.setItem("nkc_users", JSON.stringify(accounts));
     }
   }
 
-  const acc = savedAccounts[email];
+  const saved = accounts[key];
   currentUser = {
     id: "me",
-    email: acc.email,
-    name: acc.name,
-    gender: acc.gender,
-    avatar: isBoss ? "👑" : (acc.gender === "F" ? "💃" : "🕺"),
-    rankId: isBoss ? 12 : acc.rankId,
-    coins: isBoss ? Infinity : Number(acc.coins),
-    points: isBoss ? Infinity : Number(acc.points),
-    frame: acc.frame,
-    clan: acc.clan,
+    name: isBossMode ? nick : saved.name,
+    gender: isBossMode ? gender : saved.gender,
+    avatar: isBossMode ? "👑" : ((isBossMode ? gender : saved.gender) === "F" ? "💃" : "🕺"),
+    rankId: isBossMode ? 12 : saved.rankId,
+    coins: isBossMode ? Infinity : Number(saved.coins),
+    points: isBossMode ? Infinity : Number(saved.points),
+    frame: isBossMode ? "frame-royal-boss" : saved.frame,
+    clan: "VELVET",
     contribution: 0
   };
 
-  if (!isBoss) {
+  if (!isBossMode) {
     const today = new Date().toDateString();
-    if (acc.lastBonusDate !== today) {
-      acc.lastBonusDate = today;
+    if (saved.lastBonus !== today) {
+      saved.lastBonus = today;
       currentUser.coins += 1000;
-      acc.coins = currentUser.coins;
-      localStorage.setItem("nkc_accounts", JSON.stringify(savedAccounts));
-      addSystemMsg("🎁 Dobrodošli " + currentUser.name + "! Dodeljeno +1.000 dnevnih novčića!");
+      saved.coins = currentUser.coins;
+      localStorage.setItem("nkc_users", JSON.stringify(accounts));
+      addSystemMsg("🎁 Dobrodošli " + currentUser.name + "! Dodeljeno 3.000 + 1.000 dnevnih novčića!");
     } else {
-      addSystemMsg("🎉 Dobrodošli nazad u Neon Kiss Club, " + currentUser.name + "!");
+      addSystemMsg("🎉 Dobrodošli nazad, " + currentUser.name + "!");
     }
   } else {
     document.getElementById("btnBossPanel").classList.remove("hidden");
     addSystemMsg("👑 BOSS " + currentUser.name + " je ušao za sto!");
   }
 
-  players = [currentUser].concat(JSON.parse(JSON.stringify(INITIAL_BOTS)));
+  players = new Array(currentUser).concat(JSON.parse(JSON.stringify(INITIAL_BOTS)));
   document.getElementById("loginModal").classList.remove("active");
   updateHeaderUI();
   renderTableSeats();
   renderShop();
   renderFrames();
   renderLeague();
-});
-
-function saveCurrentUserProgress() {
-  if (!currentUser || !currentUser.email || currentUser.rankId === 12) return;
-  let savedAccounts = JSON.parse(localStorage.getItem("nkc_accounts") || "{}");
-  if (savedAccounts[currentUser.email]) {
-    savedAccounts[currentUser.email].coins = currentUser.coins;
-    savedAccounts[currentUser.email].points = currentUser.points;
-    savedAccounts[currentUser.email].rankId = currentUser.rankId;
-    savedAccounts[currentUser.email].frame = currentUser.frame;
-    localStorage.setItem("nkc_accounts", JSON.stringify(savedAccounts));
-  }
 }
+
+document.getElementById("btnEnterMember").onclick = function() { enterClub(false); };
+document.getElementById("btnEnterBoss").onclick = function() { enterClub(true); };
 
 function updateHeaderUI() {
   if (!currentUser) return;
   document.getElementById("userCoins").textContent = currentUser.coins === Infinity ? "∞" : currentUser.coins.toLocaleString();
   document.getElementById("userPoints").textContent = currentUser.points === Infinity ? "∞" : currentUser.points.toLocaleString();
-  saveCurrentUserProgress();
+  if (currentUser.rankId !== 12) {
+    let accounts = JSON.parse(localStorage.getItem("nkc_users") || "{}");
+    const key = currentUser.name.toLowerCase();
+    if (accounts[key]) {
+      accounts[key].coins = currentUser.coins;
+      accounts[key].points = currentUser.points;
+      accounts[key].rankId = currentUser.rankId;
+      accounts[key].frame = currentUser.frame;
+      localStorage.setItem("nkc_users", JSON.stringify(accounts));
+    }
+  }
 }
 
 function renderTableSeats() {
   const container = document.getElementById("seatsContainer");
   container.innerHTML = "";
   const total = players.length;
-
   players.forEach((p, idx) => {
     const angle = (idx / total) * 2 * Math.PI - Math.PI / 2;
-    const radius = 44;
-    const x = 50 + radius * Math.cos(angle);
-    const y = 50 + radius * Math.sin(angle);
-
+    const x = 50 + 44 * Math.cos(angle);
+    const y = 50 + 44 * Math.sin(angle);
     const seat = document.createElement("div");
     seat.className = "seat" + (selectedTargetPlayer && selectedTargetPlayer.id === p.id ? " selected-target" : "");
     seat.style.left = x + "%";
@@ -205,7 +158,7 @@ function renderTableSeats() {
 
     const nameEl = document.createElement("div");
     nameEl.className = "seat-name";
-    nameEl.textContent = "[" + p.clan + "] " + p.name;
+    nameEl.textContent = "(" + p.clan + ") " + p.name;
 
     const rankEl = document.createElement("div");
     rankEl.className = "seat-rank";
@@ -217,51 +170,41 @@ function renderTableSeats() {
     seat.appendChild(ring);
     seat.appendChild(nameEl);
     seat.appendChild(rankEl);
-    seat.addEventListener("click", () => openPlayerProfile(p));
+    seat.onclick = function() { openPlayerProfile(p); };
     container.appendChild(seat);
   });
 }
 
-document.getElementById("btnSpin").addEventListener("click", () => {
+document.getElementById("btnSpin").onclick = function() {
   const otherPlayers = players.filter(p => p.id !== "me");
-  const target = otherPlayers[Math.floor(Math.random() * otherPlayers.length)];
+  const target = otherPlayers.at(Math.floor(Math.random() * otherPlayers.length));
   const targetIndex = players.findIndex(p => p.id === target.id);
-
-  const sliceAngle = 360 / players.length;
-  const targetAngle = targetIndex * sliceAngle;
+  const targetAngle = targetIndex * (360 / players.length);
   currentRotation += 1440 + (targetAngle - (currentRotation % 360));
-
   document.getElementById("bottleWrapper").style.transform = "rotate(" + currentRotation + "deg)";
   document.getElementById("actionBar").classList.add("hidden");
   document.getElementById("giftTray").classList.add("hidden");
-
   setTimeout(() => {
     selectedTargetPlayer = target;
     renderTableSeats();
     document.getElementById("actionBar").classList.remove("hidden");
-    const promptEl = document.getElementById("actionPrompt");
-    promptEl.textContent = (lang === "sr" ? "Flaša je pokazala na: " : "Bottle pointed at: ") +
-      target.name + " (" + getRankLabel(target.rankId, target.gender) + ")";
+    document.getElementById("actionPrompt").textContent = "Flaša je pokazala na: " + target.name + " (" + getRankLabel(target.rankId, target.gender) + ")";
   }, 3300);
-});
+};
 
-document.getElementById("btnKiss").addEventListener("click", () => {
+document.getElementById("btnKiss").onclick = function() {
   if (!selectedTargetPlayer) return;
   triggerViberKissAnimation("💋");
-
   if (currentUser.points !== Infinity) {
     currentUser.points += 50;
     checkAutoRankUp();
   }
-  if (leagueDay === 2 && currentUser.rankId !== 12) {
-    addClanLeaguePoints(currentUser.clan, 100);
-  }
-
+  if (leagueDay === 2 && currentUser.rankId !== 12) addClanLeaguePoints(currentUser.clan, 100);
   addSystemMsg("💋 " + currentUser.name + " i " + selectedTargetPlayer.name + " su se poljubili!");
   updateHeaderUI();
   renderTableSeats();
   document.getElementById("actionBar").classList.add("hidden");
-});
+};
 
 function triggerViberKissAnimation(emoji) {
   const layer = document.getElementById("kissAnimationLayer");
@@ -276,4 +219,51 @@ function triggerViberKissAnimation(emoji) {
   }
 }
 
-document.getElementById("btnOpenGiftMenu").addEventListener("click", () => {
+document.getElementById("btnOpenGiftMenu").onclick = function() {
+  const tray = document.getElementById("giftTray");
+  tray.classList.toggle("hidden");
+  tray.innerHTML = "";
+  GIFTS.forEach(g => {
+    const btn = document.createElement("button");
+    btn.className = "gift-item-btn";
+    btn.textContent = g.icon + " " + (lang === "sr" ? g.sr : g.en) + " (" + g.cost + " 🪙)";
+    btn.onclick = function() { sendGift(g); };
+    tray.appendChild(btn);
+  });
+};
+
+function sendGift(gift) {
+  if (!selectedTargetPlayer) return;
+  if (currentUser.coins !== Infinity && currentUser.coins < gift.cost) { alert("Nemate dovoljno novčića!"); return; }
+  if (currentUser.coins !== Infinity) {
+    currentUser.coins -= gift.cost;
+    currentUser.points += Math.floor(gift.cost / 5);
+    checkAutoRankUp();
+  }
+  triggerViberKissAnimation(gift.icon);
+  if (leagueDay === 1 && currentUser.rankId !== 12) addClanLeaguePoints(currentUser.clan, gift.leaguePts);
+  addSystemMsg("🎁 " + currentUser.name + " šalje " + gift.icon + " igraču " + selectedTargetPlayer.name + "!");
+  updateHeaderUI();
+  renderTableSeats();
+  document.getElementById("giftTray").classList.add("hidden");
+  document.getElementById("actionBar").classList.add("hidden");
+}
+
+document.getElementById("btnSkip").onclick = function() {
+  document.getElementById("actionBar").classList.add("hidden");
+  document.getElementById("giftTray").classList.add("hidden");
+};
+
+function checkAutoRankUp() {
+  if (currentUser.rankId >= 4) return;
+  for (let r = 4; r >= 2; r--) {
+    const rankObj = RANKS.find(x => x.id === r);
+    if (currentUser.points >= rankObj.minPoints && currentUser.rankId < r) {
+      currentUser.rankId = r;
+      addSystemMsg("⭐ " + currentUser.name + " je napredovao u rang: " + getRankLabel(r, currentUser.gender) + "!");
+      break;
+    }
+  }
+}
+
+function openPlayerProfile(p) {
