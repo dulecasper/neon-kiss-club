@@ -393,3 +393,21 @@ setInterval(async () => {
 
 if (currentUser) renderTableSeats();
 
+// === TRAJNO ZAKLJUČAVANJE BOSS RANGA NA 16 I ČIŠĆENJE DUPLIKATA ===
+const origRenderSeatsLockBoss = renderTableSeats;
+renderTableSeats = function() {
+  players.forEach(p => {
+    if (p.id === "me" && currentUser && currentUser.coins === Infinity) {
+      p.rankId = 16;
+    }
+    if (p.coins === Infinity || p.coins === "INF") {
+      p.rankId = 16;
+    }
+  });
+  origRenderSeatsLockBoss();
+};
+
+if (currentUser && currentUser.coins === Infinity) {
+  currentUser.rankId = 16;
+  renderTableSeats();
+}
