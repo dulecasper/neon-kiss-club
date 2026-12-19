@@ -728,3 +728,58 @@ document.getElementById("btnSendPublic").onclick = () => {
 window.addEventListener("beforeunload", () => {
   if (myDbKey) navigator.sendBeacon(DB_URL + "/players/" + myDbKey + ".json", "");
 });
+// === LIVE BOSS PANEL (SLANJE NOVČIĆA I RANGOVA UŽIVO) ===
+document.getElementById("btnBossSendCoins").onclick = async () => {
+  const targetId = document.getElementById("bossTargetCoins").value;
+  const amount = Number(document.getElementById("bossCoinAmount").value);
+  const target = players.find(p => p.id === targetId);
+  if (!target || amount <= 0) return;
+
+  if (target.id === "me") {
+    if (currentUser.coins !== Infinity) currentUser.coins += amount;
+    updateHeaderUI();
+  } else {
+    const newCoins = (target.coins === Infinity ? 0 : Number(target.coins)) + amount;
+    await fetch(DB_URL + "/players/" + target.id + "/coins.json", {
+      method: "PUT",
+      body: JSON.stringify(newCoins)
+    });
+  }
+  sendLiveMessage("SYSTEM", "👑 BOSS je poslao " + amount.toLocaleString() + " 🪙 igraču " + target.name + "!");
+  document.getElementById("bossCoinAmount").value = "";
+};
+
+document.getElementById("btnBossSetRank").onclick = async () => {
+  const targetId = document.getElementById("bossTargetRankUser").value;
+  const rankId = Number(document.getElementById("bossSelectRank").value);
+  const target = players.find(p => p.id === targetId);
+  if (!target) return;
+
+  if (target.id === "me") {
+    currentUser.rankId = rankId;
+    updateHeaderUI();
+    renderTableSeats();
+  } else {
+    await fetch(DB_URL + "/players/" + target.id + "/rankId.json", {
+      method: "PUT",
+      body: JSON.stringify(rankId)
+    });
+  }
+  sendLiveMessage("SYSTEM", "👑 BOSS je dodelio titulu " + getRankLabel(rankId, target.gender) + " igraču " + target.name + "!");
+};
+
+const origSyncMyPlayer = syncMyPlayerToDb;
+syncMyPlayerToDb = async function() {
+  if (!currentUser || !myDbKey) return;
+  try {
+    const res = await fetch(DB_URL + "/players/" + myDbKey + ".json");
+    const dbMe = await res.json();
+    if (dbMe && currentUser.rankId !== 12) {
+      if (dbMe.coins !== undefined && dbMe.coins !== "INF") currentUser.coins = Number(dbMe.coins);
+      if (dbMe.rankId !== undefined) currentUser.rankId = Number(dbMe.rankId);
+      updateHeaderUI();
+      renderTableSeats();
+    }
+  } catch (e) {}
+  await origSyncMyPlayer();
+};
