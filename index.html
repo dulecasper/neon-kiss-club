@@ -1,278 +1,224 @@
-let lang = "sr";
-let currency = "EUR";
-let leagueDay = 1; // 1 = Pokloni, 2 = Poljupci
-let currentRotation = 0;
-let selectedTargetPlayer = null;
-let activeDmPlayer = null;
-let lastActivityTime = Date.now();
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neon Kiss Club</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- LOGIN / DOBRODOŠLICA MODAL -->
+  <div id="loginModal" class="modal-overlay active">
+    <div class="modal-box login-box">
+      <div class="logo-title">💋 NEON KISS CLUB</div>
+      <p id="loginSubtitle" class="muted">Izaberi profil za ulazak u klub</p>
+      <div class="form-group">
+        <label id="lblNick">Nadimak:</label>
+        <input type="text" id="inputNick" placeholder="Unesi ime..." maxlength="16" />
+      </div>
+      <div class="form-group">
+        <label id="lblGender">Pol (za rangove):</label>
+        <select id="inputGender">
+          <option value="M">Muško (Male)</option>
+          <option value="F">Žensko (Female)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label id="lblRoleTest">Režim ulaska (Test):</label>
+        <select id="inputRole">
+          <option value="BOSS">👑 BOSS (Tvoj nalog - ∞ novčića i poena)</option>
+          <option value="NEW">🆕 Novi član (+3.000 novčića dobrodošlice)</option>
+        </select>
+      </div>
+      <button id="btnEnterClub" class="btn-neon-pink full-width">UĐI U KLUB</button>
+    </div>
+  </div>
 
-let currentUser = null;
-let players = [];
-let clans = JSON.parse(JSON.stringify(INITIAL_CLANS));
-let dmHistory = {};
+  <!-- GORNJI BAR -->
+  <header class="top-bar">
+    <div class="brand">
+      <span class="pulse-dot"></span>
+      <h1>NEON KISS CLUB</h1>
+    </div>
 
-// POMOĆNE FUNKCIJE
-function getRankLabel(rankId, gender) {
-  const r = RANKS.find(x => x.id === rankId) || RANKS[0];
-  if (lang === "en") return r.en;
-  return gender === "F" ? r.srF : r.srM;
-}
+    <div class="league-banner" id="btnOpenLeague" title="Klikni za tabelu klanova">
+      <span id="leagueDayBadge" class="badge-gold">🏆 DAN 1: POKLONI</span>
+      <span id="leagueTimer">18:45:12</span>
+    </div>
 
-function resetAfkTimer() {
-  lastActivityTime = Date.now();
-  document.getElementById("afkCountdown").textContent = lang === "sr" ? "Aktivan" : "Active";
-}
+    <div class="top-controls">
+      <div class="wallet-box">
+        <span>🪙 <strong id="userCoins">∞</strong></span>
+        <span>⭐ <strong id="userPoints">∞</strong></span>
+      </div>
+      <button id="btnShop" class="btn-neon-cyan">🛒 Prodavnica</button>
+      <button id="btnFrames" class="btn-neon-purple">🖼️ Ramovi</button>
+      <button id="btnBossPanel" class="btn-boss hidden">👑 BOSS Panel</button>
+      <button id="btnLang" class="btn-lang">SR / EN</button>
+    </div>
+  </header>
 
-// PROVERA 15 MINUTA NEAKTIVNOSTI (AFK KICK)
-setInterval(() => {
-  if (!currentUser) return;
-  const idleMs = Date.now() - lastActivityTime;
-  const remainingSec = Math.max(0, Math.floor((15 * 60 * 1000 - idleMs) / 1000));
-  const min = Math.floor(remainingSec / 60);
-  const sec = remainingSec % 60;
-  document.getElementById("afkCountdown").textContent = `AFK: ${min}:${sec < 10 ? "0" : ""}${sec}`;
+  <!-- GLAVNI PROSTOR -->
+  <main class="club-layout">
+    <!-- LEVA STRANA: STO ZA 10 IGRAČA -->
+    <section class="table-arena">
+      <div class="room-info">
+        <span id="roomStatusText">Sto #1 (10/10 igrača) • AFK auto-kick: 15 min</span>
+        <span id="afkCountdown" class="afk-tag">Aktivan</span>
+      </div>
 
-  if (idleMs >= 15 * 60 * 1000) {
-    alert(lang === "sr"
-      ? "Izbaceni ste sa stola zbog 15 minuta neaktivnosti kako bi ušli drugi igrači."
-      : "You were removed from the table due to 15 minutes of inactivity.");
-    location.reload();
-  }
-}, 1000);
+      <div class="table-circle" id="tableCircle">
+        <div class="table-glow"></div>
+        <!-- FLAŠA U SREDINI -->
+        <div class="bottle-wrapper" id="bottleWrapper">
+          <div class="bottle" id="bottle">🍾</div>
+        </div>
+        <button id="btnSpin" class="btn-spin">ZAVRTI FLAŠU</button>
+        <!-- IGRAČI SE RENDERUJU IZ JS-a -->
+        <div id="seatsContainer"></div>
+      </div>
 
-["click", "keydown", "mousemove"].forEach(evt => window.addEventListener(evt, resetAfkTimer));
+      <!-- PANEL ZA REAKCIJU KADA FLAŠA STANE -->
+      <div id="actionBar" class="action-bar hidden">
+        <p id="actionPrompt">Flaša je pokazala na: <strong>...</strong></p>
+        <div class="action-buttons">
+          <button id="btnKiss" class="btn-neon-pink">💋 Poljubi (+50 ⭐)</button>
+          <button id="btnOpenGiftMenu" class="btn-neon-cyan">🎁 Pošalji poklon</button>
+          <button id="btnSkip" class="btn-muted">⏭️ Preskoči</button>
+        </div>
+      </div>
 
-// ULAZAK U KLUB I DNEVNI BONUS
-document.getElementById("btnEnterClub").addEventListener("click", () => {
-  const nick = document.getElementById("inputNick").value.trim() || "Igrač";
-  const gender = document.getElementById("inputGender").value;
-  const role = document.getElementById("inputRole").value;
+      <!-- BRZI MENI POKLONA -->
+      <div id="giftTray" class="gift-tray hidden"></div>
+    </section>
 
-  const isBoss = role === "BOSS";
-  currentUser = {
-    id: "me",
-    name: nick,
-    gender,
-    avatar: isBoss ? "👑" : (gender === "F" ? "💃" : "🕺"),
-    rankId: isBoss ? 12 : 1,
-    coins: isBoss ? Infinity : 3000,
-    points: isBoss ? Infinity : 0,
-    frame: isBoss ? "frame-royal-boss" : "frame-default",
-    clan: "VELVET",
-    contribution: 0
-  };
+    <!-- DESNA STRANA: JAVNI I PRIVATNI ČET -->
+    <aside class="chat-panel">
+      <div class="chat-tabs">
+        <button class="chat-tab active" data-tab="public" id="tabPublic">💬 Javni Čet</button>
+        <button class="chat-tab" data-tab="private" id="tabPrivate">🔒 Privatni (DM) <span id="dmBadge" class="dm-count hidden">0</span></button>
+      </div>
 
-  // Provera dnevnog bonusa od +1000 novčića
-  if (!isBoss) {
-    const today = new Date().toDateString();
-    const lastBonus = localStorage.getItem("nkc_daily_bonus");
-    if (lastBonus !== today) {
-      localStorage.setItem("nkc_daily_bonus", today);
-      currentUser.coins += 1000;
-      addSystemMsg(`🎁 Dobrodošli! Dodeljeno 3.000 + 1.000 dnevnih novčića!`);
-    } else {
-      addSystemMsg(`🎉 Dobrodošli u Neon Kiss Club! Početni bonus: 3.000 novčića.`);
-    }
-  } else {
-    document.getElementById("btnBossPanel").classList.remove("hidden");
-    addSystemMsg(`👑 BOSS ${currentUser.name} je ušao za sto!`);
-  }
+      <!-- JAVNI ČET -->
+      <div id="publicChatView" class="chat-view active">
+        <div id="publicMessages" class="messages-list"></div>
+        <div class="chat-input-row">
+          <input type="text" id="publicInput" placeholder="Napiši poruku u klubu..." />
+          <button id="btnSendPublic" class="btn-neon-pink">➤</button>
+        </div>
+      </div>
 
-  players = [currentUser, ...JSON.parse(JSON.stringify(INITIAL_BOTS))];
-  document.getElementById("loginModal").classList.remove("active");
-  updateHeaderUI();
-  renderTableSeats();
-  renderShop();
-  renderFrames();
-  renderLeague();
-});
+      <!-- PRIVATNI ČET -->
+      <div id="privateChatView" class="chat-view">
+        <div class="dm-header">
+          <span id="dmTargetLabel">Izaberi igrača sa stola za privatni čet</span>
+        </div>
+        <div id="privateMessages" class="messages-list"></div>
+        <div class="chat-input-row">
+          <input type="text" id="privateInput" placeholder="Privatna poruka..." disabled />
+          <button id="btnSendPrivate" class="btn-neon-cyan" disabled>➤</button>
+        </div>
+      </div>
+    </aside>
+  </main>
 
-function updateHeaderUI() {
-  if (!currentUser) return;
-  document.getElementById("userCoins").textContent = currentUser.coins === Infinity ? "∞" : currentUser.coins.toLocaleString();
-  document.getElementById("userPoints").textContent = currentUser.points === Infinity ? "∞" : currentUser.points.toLocaleString();
-}
+  <!-- SLOJ ZA VIBER-STIL ANIMIRANI POLJUBAC -->
+  <div id="kissAnimationLayer" class="kiss-layer"></div>
 
-// RENDEROVANJE 10 IGRAČA U KRUG OKO STOLA
-function renderTableSeats() {
-  const container = document.getElementById("seatsContainer");
-  container.innerHTML = "";
-  const total = players.length;
+  <!-- MODAL: PRODAVNICA (EUR / RSD) -->
+  <div id="shopModal" class="modal-overlay">
+    <div class="modal-box wide-modal">
+      <div class="modal-header">
+        <h2 id="shopTitle">🛒 Klub Prodavnica</h2>
+        <div class="currency-switch">
+          <button id="currEUR" class="curr-btn active">EUR (€)</button>
+          <button id="currRSD" class="curr-btn">RSD (din.)</button>
+        </div>
+        <button class="close-modal" data-close="shopModal">✖</button>
+      </div>
+      <div class="shop-grid">
+        <div>
+          <h3 id="shopCoinsHeader">🪙 Paketi Novčića</h3>
+          <div id="coinPackagesList" class="cards-list"></div>
+        </div>
+        <div>
+          <h3 id="shopRanksHeader">👑 Preskakanje Rangova i VIP (1–10)</h3>
+          <p class="tiny-note" id="rankLockNote">* Prva 3 ranga osvajaju se isključivo igranjem.</p>
+          <div id="rankPackagesList" class="cards-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
 
-  players.forEach((p, idx) => {
-    const angle = (idx / total) * 2 * Math.PI - Math.PI / 2;
-    const radius = 44; // procenat od centra
-    const x = 50 + radius * Math.cos(angle);
-    const y = 50 + radius * Math.sin(angle);
+  <!-- MODAL: RAMOVI ZA AVATARE -->
+  <div id="framesModal" class="modal-overlay">
+    <div class="modal-box wide-modal">
+      <div class="modal-header">
+        <h2 id="framesTitle">🖼️ Luksuzni Ramovi za Avatar</h2>
+        <button class="close-modal" data-close="framesModal">✖</button>
+      </div>
+      <div id="framesGrid" class="frames-grid"></div>
+    </div>
+  </div>
 
-    const seat = document.createElement("div");
-    seat.className = "seat" + (selectedTargetPlayer && selectedTargetPlayer.id === p.id ? " selected-target" : "");
-    seat.style.left = `${x}%`;
-    seat.style.top = `${y}%`;
+  <!-- MODAL: DVODNEVNA LIGA KLANOVA -->
+  <div id="leagueModal" class="modal-overlay">
+    <div class="modal-box wide-modal">
+      <div class="modal-header">
+        <h2 id="leagueTitle">🏆 Dvodnevna Liga Klanova</h2>
+        <button class="close-modal" data-close="leagueModal">✖</button>
+      </div>
+      <div class="league-rules-box">
+        <p id="leagueRulesText">
+          <strong>Dan 1:</strong> Takmičenje u slanju poklona • <strong>Dan 2:</strong> Takmičenje u poljupcima.<br/>
+          Nagrade (samo Top 3 klana, dele se proporcionalno učešću): 🥇 <strong>150.000</strong> | 🥈 <strong>100.000</strong> | 🥉 <strong>50.000</strong> novčića.
+        </p>
+        <div class="league-sim-controls">
+          <button id="btnToggleLeagueDay" class="btn-neon-cyan">Promeni Dan 1 / Dan 2 (Test)</button>
+          <button id="btnSimulatePayout" class="btn-neon-pink">Simuliraj Kraj Lige i Isplatu</button>
+        </div>
+      </div>
+      <div id="clansLeaderboard" class="clans-list"></div>
+    </div>
+  </div>
 
-    let rankClass = "seat-rank";
-    if (p.rankId === 12) rankClass += " rank-boss";
-    else if (p.rankId === 11) rankClass += " rank-mod";
-    else if (p.rankId >= 5) rankClass += " rank-vip";
+  <!-- MODAL: PROFIL IGRAČA (DM / POKLON / MODERATOR AKCIJA) -->
+  <div id="profileModal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="profName">Profil Igrača</h2>
+        <button class="close-modal" data-close="profileModal">✖</button>
+      </div>
+      <div id="profDetails" class="prof-details"></div>
+      <div class="prof-actions" id="profActions"></div>
+    </div>
+  </div>
 
-    seat.innerHTML = `
-      <div class="avatar-ring ${p.frame}">${p.avatar}</div>
-      <div class="seat-name">[${p.clan}] ${p.name}</div>
-      <div class="${rankClass}">${getRankLabel(p.rankId, p.gender)}</div>
-    `;
-    seat.addEventListener("click", () => openPlayerProfile(p));
-    container.appendChild(seat);
-  });
-}
+  <!-- MODAL: EKSKLUZIVNI BOSS KONTROLNI PANEL -->
+  <div id="bossModal" class="modal-overlay">
+    <div class="modal-box wide-modal boss-border">
+      <div class="modal-header">
+        <h2>👑 BOSS Kontrolni Panel (Samo Ti)</h2>
+        <button class="close-modal" data-close="bossModal">✖</button>
+      </div>
+      <div class="boss-grid">
+        <div class="boss-card">
+          <h3>💸 Pošalji Novčiće Članu</h3>
+          <select id="bossTargetCoins"></select>
+          <input type="number" id="bossCoinAmount" placeholder="Unesi iznos (npr. 50000)" min="1" />
+          <button id="btnBossSendCoins" class="btn-boss full-width">Pošalji Novčiće</button>
+        </div>
+        <div class="boss-card">
+          <h3>🎖️ Dodeli Rang / VIP (1–10) / Moderatora</h3>
+          <select id="bossTargetRankUser"></select>
+          <select id="bossSelectRank"></select>
+          <button id="btnBossSetRank" class="btn-neon-pink full-width">Dodeli Titulu</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
-// OKRETANJE FLAŠE
-document.getElementById("btnSpin").addEventListener("click", () => {
-  const otherPlayers = players.filter(p => p.id !== "me");
-  const target = otherPlayers[Math.floor(Math.random() * otherPlayers.length)];
-  const targetIndex = players.findIndex(p => p.id === target.id);
-
-  const sliceAngle = 360 / players.length;
-  const targetAngle = targetIndex * sliceAngle;
-  currentRotation += 1440 + (targetAngle - (currentRotation % 360));
-
-  document.getElementById("bottleWrapper").style.transform = `rotate(${currentRotation}deg)`;
-  document.getElementById("actionBar").classList.add("hidden");
-  document.getElementById("giftTray").classList.add("hidden");
-
-  setTimeout(() => {
-    selectedTargetPlayer = target;
-    renderTableSeats();
-    document.getElementById("actionBar").classList.remove("hidden");
-    document.getElementById("actionPrompt").innerHTML =
-      lang === "sr"
-        ? `Flaša je pokazala na: <strong>${target.name}</strong> (${getRankLabel(target.rankId, target.gender)})`
-        : `Bottle pointed at: <strong>${target.name}</strong> (${getRankLabel(target.rankId, target.gender)})`;
-  }, 3300);
-});
-
-// POLJUBAC (SA VIBER ANIMACIJOM)
-document.getElementById("btnKiss").addEventListener("click", () => {
-  if (!selectedTargetPlayer) return;
-  triggerViberKissAnimation("💋");
-
-  if (currentUser.points !== Infinity) {
-    currentUser.points += 50;
-    checkAutoRankUp();
-  }
-  // Dan 2 lige = takmičenje u poljupcima (BOSS se ne računa u klan ligu)
-  if (leagueDay === 2 && currentUser.rankId !== 12) {
-    addClanLeaguePoints(currentUser.clan, 100);
-  }
-
-  addSystemMsg(`💋 ${currentUser.name} i ${selectedTargetPlayer.name} su se poljubili!`);
-  updateHeaderUI();
-  renderTableSeats();
-  document.getElementById("actionBar").classList.add("hidden");
-});
-
-function triggerViberKissAnimation(emoji) {
-  const layer = document.getElementById("kissAnimationLayer");
-  for (let i = 0; i < 5; i++) {
-    const el = document.createElement("div");
-    el.className = "flying-kiss";
-    el.textContent = emoji;
-    el.style.left = `${42 + Math.random() * 16}%`;
-    el.style.animationDelay = `${i * 0.12}s`;
-    layer.appendChild(el);
-    setTimeout(() => el.remove(), 2000);
-  }
-}
-
-// MENI POKLONA
-document.getElementById("btnOpenGiftMenu").addEventListener("click", () => {
-  const tray = document.getElementById("giftTray");
-  tray.classList.toggle("hidden");
-  tray.innerHTML = "";
-
-  GIFTS.forEach(g => {
-    const btn = document.createElement("button");
-    btn.className = "gift-item-btn";
-    btn.textContent = `${g.icon} ${lang === "sr" ? g.sr : g.en} (${g.cost} 🪙)`;
-    btn.addEventListener("click", () => sendGift(g));
-    tray.appendChild(btn);
-  });
-});
-
-function sendGift(gift) {
-  if (!selectedTargetPlayer) return;
-  if (currentUser.coins !== Infinity && currentUser.coins < gift.cost) {
-    alert(lang === "sr" ? "Nemate dovoljno novčića!" : "Not enough coins!");
-    return;
-  }
-  if (currentUser.coins !== Infinity) {
-    currentUser.coins -= gift.cost;
-    currentUser.points += Math.floor(gift.cost / 5);
-    checkAutoRankUp();
-  }
-
-  triggerViberKissAnimation(gift.icon);
-
-  // Dan 1 lige = takmičenje u poklonima
-  if (leagueDay === 1 && currentUser.rankId !== 12) {
-    addClanLeaguePoints(currentUser.clan, gift.leaguePts);
-  }
-
-  addSystemMsg(`🎁 ${currentUser.name} šalje ${gift.icon} (${lang === "sr" ? gift.sr : gift.en}) igraču ${selectedTargetPlayer.name}!`);
-  updateHeaderUI();
-  renderTableSeats();
-  document.getElementById("giftTray").classList.add("hidden");
-  document.getElementById("actionBar").classList.add("hidden");
-}
-
-document.getElementById("btnSkip").addEventListener("click", () => {
-  document.getElementById("actionBar").classList.add("hidden");
-  document.getElementById("giftTray").classList.add("hidden");
-});
-
-// AUTOMATSKO NAPREDOVANJE ZA PRVA 4 RANGA POENIMA
-function checkAutoRankUp() {
-  if (currentUser.rankId >= 4) return;
-  for (let r = 4; r >= 2; r--) {
-    const rankObj = RANKS.find(x => x.id === r);
-    if (currentUser.points >= rankObj.minPoints && currentUser.rankId < r) {
-      currentUser.rankId = r;
-      addSystemMsg(`⭐ ${currentUser.name} je napredovao u rang: ${getRankLabel(r, currentUser.gender)}!`);
-      break;
-    }
-  }
-}
-
-// PROFIL IGRAČA, PRIVATNI ČET I MODERATOR OPCIJE
-function openPlayerProfile(p) {
-  const modal = document.getElementById("profileModal");
-  document.getElementById("profName").textContent = `${p.avatar} [${p.clan}] ${p.name}`;
-  document.getElementById("profDetails").innerHTML = `
-    <p><strong>Rang:</strong> ${getRankLabel(p.rankId, p.gender)}</p>
-    <p><strong>Poeni:</strong> ${p.points === Infinity ? "∞" : p.points}</p>
-    <p><strong>Doprinos klanu u ligi:</strong> ${p.contribution} pts</p>
-  `;
-
-  const actions = document.getElementById("profActions");
-  actions.innerHTML = "";
-
-  if (p.id !== "me") {
-    const dmBtn = document.createElement("button");
-    dmBtn.className = "btn-neon-cyan full-width";
-    dmBtn.textContent = "🔒 Otvori Privatni Čet (DM)";
-    dmBtn.onclick = () => {
-      modal.classList.remove("active");
-      openDmWith(p);
-    };
-    actions.appendChild(dmBtn);
-
-    const giftBtn = document.createElement("button");
-    giftBtn.className = "btn-neon-pink full-width";
-    giftBtn.textContent = "🎁 Pošalji Poklon";
-    giftBtn.onclick = () => {
-      selectedTargetPlayer = p;
-      modal.classList.remove("active");
-      document.getElementById("btnOpenGiftMenu").click();
-    };
-    actions.appendChild(giftBtn);
-
-
+  <script src="data.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
