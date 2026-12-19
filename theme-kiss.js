@@ -589,3 +589,80 @@ openPlayerProfile = async function(p) {
     actions.insertBefore(urlBtn, actions.children[2] || null);
   }
 };
+// === OBAVEZNA 18+ PROVERA GODINA SA LINKOM KA PRAVILIMA KORIŠĆENJA ===
+(function enforce18PlusGateWithTerms() {
+  if (localStorage.getItem("nkc_underage_blocked") === "true") {
+    document.body.innerHTML = `
+      <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#090414;color:#fff;text-align:center;padding:24px;font-family:sans-serif;">
+        <div style="max-width:400px;background:rgba(255,23,68,0.15);border:2px solid #ff1744;border-radius:18px;padding:24px;">
+          <div style="font-size:3.5rem;margin-bottom:10px;">🔞</div>
+          <h2 style="color:#ff1744;margin-bottom:10px;">Pristup zabranjen</h2>
+          <p style="line-height:1.5;opacity:0.9;">Ovaj klub je namenjen isključivo punoletnim osobama (18+). Pristup maloletnim licima nije dozvoljen.</p>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (localStorage.getItem("nkc_age_verified_18") === "true") return;
+
+  const gate = document.createElement("div");
+  gate.id = "ageGateOverlay";
+  gate.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(6,8,22,0.97);display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(10px);";
+  gate.innerHTML = `
+    <div style="max-width:410px;width:100%;background:linear-gradient(160deg,#161036,#2a0d3d);border:2px solid #ff2a85;border-radius:20px;padding:24px;text-align:center;color:#fff;box-shadow:0 0 30px rgba(255,42,133,0.5);">
+      <div style="font-size:3.2rem;margin-bottom:6px;">🔞</div>
+      <h2 style="margin:0 0 8px;color:#fff;">Potvrda punoletstva (18+)</h2>
+      <p style="font-size:0.9rem;opacity:0.85;margin-bottom:16px;">Za ulazak u <strong>Neon Kiss Club</strong> moraš imati najmanje 18 godina. Unesi svoj datum rođenja:</p>
+      
+      <div style="display:flex;gap:8px;justify-content:center;margin-bottom:14px;">
+        <input type="number" id="ageDay" placeholder="Dan" min="1" max="31" style="width:75px;padding:10px;border-radius:10px;border:1px solid #00f0ff;background:#0d0924;color:#fff;text-align:center;font-size:1rem;" />
+        <input type="number" id="ageMonth" placeholder="Mesec" min="1" max="12" style="width:85px;padding:10px;border-radius:10px;border:1px solid #00f0ff;background:#0d0924;color:#fff;text-align:center;font-size:1rem;" />
+        <input type="number" id="ageYear" placeholder="Godina" min="1930" max="2026" style="width:105px;padding:10px;border-radius:10px;border:1px solid #00f0ff;background:#0d0924;color:#fff;text-align:center;font-size:1rem;" />
+      </div>
+
+      <label style="display:flex;align-items:flex-start;gap:8px;text-align:left;font-size:0.82rem;opacity:0.9;margin-bottom:16px;cursor:pointer;">
+        <input type="checkbox" id="ageConfirmCheck" style="margin-top:3px;transform:scale(1.2);" />
+        <span>Potvrđujem pod punom odgovornošću da imam 18 ili više godina i prihvatam <a href="terms.html" target="_blank" style="color:#00f0ff;text-decoration:underline;">Pravila korišćenja (18+) i Politiku privatnosti</a>.</span>
+      </label>
+
+      <button type="button" id="btnVerifyAge" style="width:100%;padding:12px;border-radius:12px;border:none;background:linear-gradient(90deg,#ff2a85,#7b2ff7);color:#fff;font-weight:bold;font-size:1rem;cursor:pointer;box-shadow:0 0 15px rgba(255,42,133,0.6);">
+        ✅ Potvrdi i uđi u klub
+      </button>
+    </div>
+  `;
+  document.body.appendChild(gate);
+
+  document.getElementById("btnVerifyAge").onclick = function() {
+    const d = parseInt(document.getElementById("ageDay").value, 10);
+    const m = parseInt(document.getElementById("ageMonth").value, 10);
+    const y = parseInt(document.getElementById("ageYear").value, 10);
+    const checked = document.getElementById("ageConfirmCheck").checked;
+
+    if (!d || !m || !y || d < 1 || d > 31 || m < 1 || m > 12 || y < 1930 || y > 2026) {
+      alert("Unesi ispravan datum rođenja (Dan, Mesec, Godina)!");
+      return;
+    }
+    if (!checked) {
+      alert("Moraš štiklirati potvrdu da imaš 18 ili više godina!");
+      return;
+    }
+
+    const today = new Date();
+    let age = today.getFullYear() - y;
+    const monthDiff = (today.getMonth() + 1) - m;
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < d)) {
+      age--;
+    }
+
+    if (age < 18) {
+      localStorage.setItem("nkc_underage_blocked", "true");
+      alert("🔞 Žao nam je, osobama mlađim od 18 godina ulaz u klub je zabranjen!");
+      location.reload();
+      return;
+    }
+
+    localStorage.setItem("nkc_age_verified_18", "true");
+    gate.remove();
+  };
+})();
