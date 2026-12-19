@@ -963,3 +963,142 @@ renderTableSeats = function() {
 };
 
 if (currentUser) renderTableSeats();
+// === PROFIL IGRAČA SA UBACIVANJEM SLIKE IZ GALERIJE ===
+openPlayerProfile = function(p) {
+  const isMe = (p.id === "me" || (myDbKey && p.id === myDbKey));
+  const target = isMe ? currentUser : p;
+
+  document.getElementById("profName").innerHTML = getRankBadgeSVG(target.rankId) + " " + target.name + " [" + target.clan + "]";
+
+  let avatarPreview = "";
+  if (target.photoUrl) {
+    avatarPreview = `<img src="${target.photoUrl}" style="width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid #ff2a85;display:block;margin:0 auto 12px;" />`;
+  } else {
+    avatarPreview = `<div style="width:96px;height:96px;border-radius:50%;background:rgba(255,255,255,0.08);border:3px solid #ff2a85;display:flex;align-items:center;justify-content:center;font-size:2.4rem;margin:0 auto 12px;">${target.rankId === 12 ? getRankBadgeSVG(12) : (target.avatar || "😎")}</div>`;
+  }
+
+  document.getElementById("profDetails").innerHTML =
+    avatarPreview +
+    "<p style='text-align:center;'><strong>Rang:</strong> " + getRankLabel(target.rankId, target.gender) + "</p>" +
+    "<p style='text-align:center;'><strong>Poeni:</strong> " + (target.points === Infinity ? "∞" : Number(target.points).toLocaleString()) + " ⭐</p>" +
+    "<p style='text-align:center;'><strong>Novčići:</strong> " + (target.coins === Infinity ? "∞" : Number(target.coins).toLocaleString()) + " 🪙</p>";
+
+  const actions = document.getElementById("profActions");
+  actions.innerHTML = "";
+
+  if (isMe) {
+    const fileInput = document.createElement("input");
+    fileInput.type = "file";
+    fileInput.accept = "image/*";
+    fileInput.style.display = "none";
+
+    const uploadBtn = document.createElement("button");
+    uploadBtn.type = "button";
+    uploadBtn.className = "btn-neon-pink full-width";
+    uploadBtn.style.marginTop = "10px";
+    uploadBtn.textContent = "📷 Ubaci sliku iz galerije";
+    uploadBtn.onclick = () => fileInput.click();
+
+    fileInput.onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = async () => {
+          const canvas = document.createElement("canvas");
+          const size = 180;
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext("2d");
+
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+
+          const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.8);
+          currentUser.photoUrl = compressedDataUrl;
+
+          if (currentUser.storageKey) {
+            localStorage.setItem("nkc_custom_pic_" + currentUser.storageKey, compressedDataUrl);
+          }
+
+          renderTableSeats();
+          openPlayerProfile(currentUser);
+
+          if (myDbKey) {
+            try {
+              await fetch(DB_URL + "/players/" + myDbKey + "/photoUrl.json", {
+                method: "PUT",
+                body: JSON.stringify(compressedDataUrl)
+              });
+            } catch (err) {}
+          }
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    actions.appendChild(fileInput);
+    actions.appendChild(uploadBtn);
+
+    if (currentUser.photoUrl) {
+      const removeBtn = document.createElement("button");
+      removeBtn.type = "button";
+      removeBtn.className = "btn-muted full-width";
+      removeBtn.style.marginTop = "8px";
+      removeBtn.textContent = "🗑️ Ukloni sliku";
+      removeBtn.onclick = async () => {
+        currentUser.photoUrl = "";
+        if (currentUser.storageKey) {
+          localStorage.removeItem("nkc_custom_pic_" + currentUser.storageKey);
+        }
+        renderTableSeats();
+        openPlayerProfile(currentUser);
+        if (myDbKey) {
+          try {
+            await fetch(DB_URL + "/players/" + myDbKey + "/photoUrl.json", {
+              method: "PUT",
+              body: JSON.stringify("")
+            });
+          } catch (err) {}
+        }
+      };
+      actions.appendChild(removeBtn);
+    }
+  } else {
+    const dmBtn = document.createElement("button");
+    dmBtn.type = "button";
+    dmBtn.className = "btn-neon-cyan full-width";
+    dmBtn.style.marginTop = "10px";
+    dmBtn.textContent = "🔒 Pošalji privatnu poruku (DM)";
+    dmBtn.onclick = () => {
+      document.getElementById("profileModal").classList.remove("active");
+      openPrivateChat(target);
+    };
+    actions.appendChild(dmBtn);
+  }
+
+  document.getElementById("profileModal").classList.add("active");
+};
+
+// Učitavanje sačuvane slike iz galerije pri ponovnom ulasku ili osvežavanju
+const origFinishLoginCustomPic = finishLogin;
+finishLogin = function(saved, storageKey, isBossMode, fallbackNick, fallbackGender) {
+  origFinishLoginCustomPic(saved, storageKey, isBossMode, fallbackNick, fallbackGender);
+  if (storageKey) {
+    const savedCustomPic = localStorage.getItem("nkc_custom_pic_" + storageKey);
+    if (savedCustomPic) {
+      currentUser.photoUrl = savedCustomPic;
+      renderTableSeats();
+      if (myDbKey) {
+        fetch(DB_URL + "/players/" + myDbKey + "/photoUrl.json", {
+          method: "PUT",
+          body: JSON.stringify(savedCustomPic)
+        }).catch(() => {});
+      }
+    }
+  }
+};
