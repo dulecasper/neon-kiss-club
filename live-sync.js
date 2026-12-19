@@ -226,4 +226,13 @@ setInterval(async () => {
     }
   } catch (e) {}
 }, 2000);
+// === SKLANJANJE OZNAKE KLANA ISPRED IMENA ZA STOLOM (OSTaje U PROFILU) ===
+const origRenderWithoutClan = renderTableSeats;
+renderTableSeats = function() {
+  origRenderWithoutClan();
+  document.querySelectorAll(".seat-name").forEach(el => {
+    el.textContent = el.textContent.replace(/^\([^)]+\)\s*/, "");
+  });
+};
+if (currentUser) renderTableSeats();
 
