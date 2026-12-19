@@ -603,3 +603,33 @@ advanceTurnToNext = function() {
   btn.style.cssText = "background:#ff2a85;color:#fff;border:1px solid #fff;padding:6px 10px;border-radius:8px;font-weight:bold;font-size:0.85rem;cursor:pointer;margin-left:4px;";
   topControls.appendChild(btn);
 })();
+// === OPTIMALNA VELIČINA SLIKA I BEDŽEVA ZA SVU DESETORICU IGRAČA ===
+const origRenderOptimal10 = renderTableSeats;
+renderTableSeats = function() {
+  origRenderOptimal10();
+  document.querySelectorAll(".seat").forEach(seat => {
+    seat.style.width = "92px";
+  });
+  document.querySelectorAll(".avatar-ring").forEach(ring => {
+    ring.style.width = "64px";
+    ring.style.height = "64px";
+    ring.style.fontSize = "2rem";
+    ring.style.borderWidth = "3px";
+  });
+  document.querySelectorAll(".seat-name").forEach(n => {
+    n.style.fontSize = "0.82rem";
+    n.style.marginTop = "4px";
+  });
+  document.querySelectorAll(".seat-rank").forEach(r => {
+    r.style.fontSize = "0.72rem";
+    r.style.padding = "2px 6px";
+    r.style.marginTop = "2px";
+  });
+  document.querySelectorAll(".seat-rank svg").forEach(svg => {
+    svg.setAttribute("width", "24");
+    svg.setAttribute("height", "24");
+    svg.style.width = "24px";
+    svg.style.height = "24px";
+  });
+};
+if (currentUser) renderTableSeats();
