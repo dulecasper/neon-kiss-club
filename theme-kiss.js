@@ -232,4 +232,39 @@ calculateBottleAngle = function(targetIndex, totalPlayers, prevRotation) {
 };
 
 if (currentUser) renderTableSeats();
+// === ČET: VIDLJIVIH ZADNJIH 9 PORUKA + LISTANJE UNAZAD ===
+(function setupScrollableChat9() {
+  const chatCss = document.createElement("style");
+  chatCss.textContent = `
+    #publicMessages {
+      max-height: 245px !important;
+      overflow-y: auto !important;
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 4px !important;
+      padding-right: 4px !important;
+      scroll-behavior: smooth !important;
+    }
+    #publicMessages::-webkit-scrollbar {
+      width: 5px;
+    }
+    #publicMessages::-webkit-scrollbar-thumb {
+      background: rgba(255, 42, 133, 0.7);
+      border-radius: 10px;
+    }
+  `;
+  document.head.appendChild(chatCss);
+
+  // Automatsko spuštanje na najnoviju poruku osim ako korisnik lista unazad
+  const listEl = document.getElementById("publicMessages");
+  if (listEl) {
+    const observer = new MutationObserver(() => {
+      const isNearBottom = (listEl.scrollHeight - listEl.scrollTop - listEl.clientHeight) < 80;
+      if (isNearBottom) {
+        listEl.scrollTop = listEl.scrollHeight;
+      }
+    });
+    observer.observe(listEl, { childList: true });
+  }
+})();
 
