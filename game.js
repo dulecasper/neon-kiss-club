@@ -611,3 +611,120 @@ document.querySelectorAll(".close-modal").forEach(btn => {
   };
   document.body.appendChild(btn);
 })();
+// === LIVE MULTIPLAYER POVEZIVANJE (BEZ BOTOVA) ===
+const DB_URL = "https://" + "neon-kiss-club-default-rtdb.europe-west1.firebasedatabase.app";
+let myDbKey = null;
+let lastMsgId = "";
+
+const origFinishLogin = finishLogin;
+finishLogin = function(saved, storageKey, isBossMode, fallbackNick, fallbackGender) {
+  origFinishLogin(saved, storageKey, isBossMode, fallbackNick, fallbackGender);
+  players = [currentUser];
+  renderTableSeats();
+  joinLiveRoom();
+};
+
+async function joinLiveRoom() {
+  if (!currentUser) return;
+  myDbKey = (currentUser.storageKey || currentUser.name).replace(/[.#$\[\]]/g, "_");
+  await syncMyPlayerToDb();
+  sendLiveMessage("SYSTEM", "🚪 " + currentUser.name + " je ušao za sto!");
+  setInterval(syncMyPlayerToDb, 10000);
+  setInterval(fetchLiveState, 2500);
+}
+
+async function syncMyPlayerToDb() {
+  if (!currentUser || !myDbKey) return;
+  const payload = {
+    id: myDbKey,
+    name: currentUser.name,
+    gender: currentUser.gender,
+    avatar: currentUser.avatar,
+    rankId: currentUser.rankId,
+    coins: currentUser.coins === Infinity ? "INF" : currentUser.coins,
+    points: currentUser.points === Infinity ? "INF" : currentUser.points,
+    frame: currentUser.frame,
+    clan: currentUser.clan,
+    lastSeen: Date.now()
+  };
+  try {
+    await fetch(DB_URL + "/players/" + myDbKey + ".json", {
+      method: "PUT",
+      body: JSON.stringify(payload)
+    });
+  } catch (e) {}
+}
+
+async function fetchLiveState() {
+  try {
+    const resP = await fetch(DB_URL + "/players.json");
+    const dataP = await resP.json();
+    if (dataP) {
+      const now = Date.now();
+      const liveList = [];
+      for (const k in dataP) {
+        const p = dataP[k];
+        if (now - p.lastSeen < 45000) {
+          liveList.push({
+            id: k === myDbKey ? "me" : k,
+            name: p.name,
+            gender: p.gender,
+            avatar: p.avatar,
+            rankId: p.rankId,
+            coins: p.coins === "INF" ? Infinity : p.coins,
+            points: p.points === "INF" ? Infinity : p.points,
+            frame: p.frame,
+            clan: p.clan
+          });
+        } else {
+          fetch(DB_URL + "/players/" + k + ".json", { method: "DELETE" });
+        }
+      }
+      if (liveList.length > 0) {
+        players = liveList;
+        renderTableSeats();
+        const statusEl = document.getElementById("roomStatusText");
+        if (statusEl) statusEl.textContent = "Sto #1 (" + players.length + "/10 igrača uživo) • AFK: 15 min";
+      }
+    }
+
+    const resM = await fetch(DB_URL + "/chat.json?orderBy=\"$key\"&limitToLast=15");
+    const dataM = await resM.json();
+    if (dataM) {
+      const keys = Object.keys(dataM);
+      const newestKey = keys[keys.length - 1];
+      if (newestKey && newestKey !== lastMsgId) {
+        const list = document.getElementById("publicMessages");
+        list.innerHTML = "";
+        keys.forEach(k => {
+          const m = dataM[k];
+          if (m.sender === "SYSTEM") addSystemMsg(m.text);
+          else addPublicMsg(m.sender, m.text);
+        });
+        lastMsgId = newestKey;
+      }
+    }
+  } catch (e) {}
+}
+
+async function sendLiveMessage(sender, text) {
+  try {
+    await fetch(DB_URL + "/chat.json", {
+      method: "POST",
+      body: JSON.stringify({ sender: sender, text: text, time: Date.now() })
+    });
+    fetchLiveState();
+  } catch (e) {}
+}
+
+document.getElementById("btnSendPublic").onclick = () => {
+  const input = document.getElementById("publicInput");
+  const txt = input.value.trim();
+  if (!txt || !currentUser) return;
+  input.value = "";
+  sendLiveMessage(currentUser.name, txt);
+};
+
+window.addEventListener("beforeunload", () => {
+  if (myDbKey) navigator.sendBeacon(DB_URL + "/players/" + myDbKey + ".json", "");
+});
