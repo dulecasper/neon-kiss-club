@@ -7,34 +7,45 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- LOGIN / DOBRODOŠLICA MODAL -->
   <div id="loginModal" class="modal-overlay active">
     <div class="modal-box login-box">
-      <div class="logo-title">💋 NEON KISS CLUB</div>
-      <p id="loginSubtitle" class="muted">Izaberi profil za ulazak u klub</p>
-      <div class="form-group">
-        <label id="lblNick">Nadimak:</label>
-        <input type="text" id="inputNick" placeholder="Unesi ime..." maxlength="16" />
+      <div style="font-size:1.5rem;font-weight:800;text-align:center;color:#ff2a85;">💋 NEON KISS CLUB</div>
+      <p id="loginSubtitle" class="muted" style="text-align:center;margin-top:4px;">Prijavi se ili napravi besplatan nalog</p>
+
+      <div class="chat-tabs" style="margin-top:12px;">
+        <button type="button" class="chat-tab active" id="tabAuthLogin">🔑 Prijava</button>
+        <button type="button" class="chat-tab" id="tabAuthRegister">📝 Registracija</button>
       </div>
+
       <div class="form-group">
-        <label id="lblGender">Pol (za rangove):</label>
-        <select id="inputGender">
-          <option value="M">Muško (Male)</option>
-          <option value="F">Žensko (Female)</option>
-        </select>
+        <label>Email adresa:</label>
+        <input type="email" id="inputEmail" placeholder="tvoj@email.com" />
       </div>
+
       <div class="form-group">
-        <label id="lblRoleTest">Režim ulaska (Test):</label>
-        <select id="inputRole">
-          <option value="BOSS">👑 BOSS (Tvoj nalog - ∞ novčića i poena)</option>
-          <option value="NEW">🆕 Novi član (+3.000 novčića dobrodošlice)</option>
-        </select>
+        <label>Lozinka:</label>
+        <input type="password" id="inputPassword" placeholder="Unesi lozinku..." />
       </div>
-      <button id="btnEnterClub" class="btn-neon-pink full-width">UĐI U KLUB</button>
+
+      <div id="registerFields" class="hidden">
+        <div class="form-group">
+          <label id="lblNick">Nadimak u klubu:</label>
+          <input type="text" id="inputNick" placeholder="Unesi ime..." maxlength="16" />
+        </div>
+        <div class="form-group">
+          <label id="lblGender">Pol (automatski prilagođava rangove):</label>
+          <select id="inputGender">
+            <option value="M">Muško (Male)</option>
+            <option value="F">Žensko (Female)</option>
+          </select>
+        </div>
+        <p class="tiny-note">🎁 Novi članovi dobijaju 3.000 novčića dobrodošlice + 1.000 svakog dana!</p>
+      </div>
+
+      <button type="button" id="btnEnterClub" class="btn-neon-pink full-width">UĐI U KLUB</button>
     </div>
   </div>
 
-  <!-- GORNJI BAR -->
   <header class="top-bar">
     <div class="brand">
       <span class="pulse-dot"></span>
@@ -51,16 +62,14 @@
         <span>🪙 <strong id="userCoins">∞</strong></span>
         <span>⭐ <strong id="userPoints">∞</strong></span>
       </div>
-      <button id="btnShop" class="btn-neon-cyan">🛒 Prodavnica</button>
-      <button id="btnFrames" class="btn-neon-purple">🖼️ Ramovi</button>
-      <button id="btnBossPanel" class="btn-boss hidden">👑 BOSS Panel</button>
-      <button id="btnLang" class="btn-lang">SR / EN</button>
+      <button type="button" id="btnShop" class="btn-neon-cyan">🛒 Prodavnica</button>
+      <button type="button" id="btnFrames" class="btn-neon-purple">🖼️ Ramovi</button>
+      <button type="button" id="btnBossPanel" class="btn-boss hidden">👑 BOSS Panel</button>
+      <button type="button" id="btnLang" class="btn-lang">SR / EN</button>
     </div>
   </header>
 
-  <!-- GLAVNI PROSTOR -->
   <main class="club-layout">
-    <!-- LEVA STRANA: STO ZA 10 IGRAČA -->
     <section class="table-arena">
       <div class="room-info">
         <span id="roomStatusText">Sto #1 (10/10 igrača) • AFK auto-kick: 15 min</span>
@@ -68,47 +77,39 @@
       </div>
 
       <div class="table-circle" id="tableCircle">
-        <div class="table-glow"></div>
-        <!-- FLAŠA U SREDINI -->
         <div class="bottle-wrapper" id="bottleWrapper">
           <div class="bottle" id="bottle">🍾</div>
         </div>
-        <button id="btnSpin" class="btn-spin">ZAVRTI FLAŠU</button>
-        <!-- IGRAČI SE RENDERUJU IZ JS-a -->
+        <button type="button" id="btnSpin" class="btn-spin">ZAVRTI FLAŠU</button>
         <div id="seatsContainer"></div>
       </div>
 
-      <!-- PANEL ZA REAKCIJU KADA FLAŠA STANE -->
       <div id="actionBar" class="action-bar hidden">
         <p id="actionPrompt">Flaša je pokazala na: <strong>...</strong></p>
         <div class="action-buttons">
-          <button id="btnKiss" class="btn-neon-pink">💋 Poljubi (+50 ⭐)</button>
-          <button id="btnOpenGiftMenu" class="btn-neon-cyan">🎁 Pošalji poklon</button>
-          <button id="btnSkip" class="btn-muted">⏭️ Preskoči</button>
+          <button type="button" id="btnKiss" class="btn-neon-pink">💋 Poljubi (+50 ⭐)</button>
+          <button type="button" id="btnOpenGiftMenu" class="btn-neon-cyan">🎁 Pošalji poklon</button>
+          <button type="button" id="btnSkip" class="btn-muted">⏭️ Preskoči</button>
         </div>
       </div>
 
-      <!-- BRZI MENI POKLONA -->
       <div id="giftTray" class="gift-tray hidden"></div>
     </section>
 
-    <!-- DESNA STRANA: JAVNI I PRIVATNI ČET -->
     <aside class="chat-panel">
       <div class="chat-tabs">
-        <button class="chat-tab active" data-tab="public" id="tabPublic">💬 Javni Čet</button>
-        <button class="chat-tab" data-tab="private" id="tabPrivate">🔒 Privatni (DM) <span id="dmBadge" class="dm-count hidden">0</span></button>
+        <button type="button" class="chat-tab active" data-tab="public" id="tabPublic">💬 Javni Čet</button>
+        <button type="button" class="chat-tab" data-tab="private" id="tabPrivate">🔒 Privatni (DM)</button>
       </div>
 
-      <!-- JAVNI ČET -->
       <div id="publicChatView" class="chat-view active">
         <div id="publicMessages" class="messages-list"></div>
         <div class="chat-input-row">
           <input type="text" id="publicInput" placeholder="Napiši poruku u klubu..." />
-          <button id="btnSendPublic" class="btn-neon-pink">➤</button>
+          <button type="button" id="btnSendPublic" class="btn-neon-pink">➤</button>
         </div>
       </div>
 
-      <!-- PRIVATNI ČET -->
       <div id="privateChatView" class="chat-view">
         <div class="dm-header">
           <span id="dmTargetLabel">Izaberi igrača sa stola za privatni čet</span>
@@ -116,25 +117,23 @@
         <div id="privateMessages" class="messages-list"></div>
         <div class="chat-input-row">
           <input type="text" id="privateInput" placeholder="Privatna poruka..." disabled />
-          <button id="btnSendPrivate" class="btn-neon-cyan" disabled>➤</button>
+          <button type="button" id="btnSendPrivate" class="btn-neon-cyan" disabled>➤</button>
         </div>
       </div>
     </aside>
   </main>
 
-  <!-- SLOJ ZA VIBER-STIL ANIMIRANI POLJUBAC -->
   <div id="kissAnimationLayer" class="kiss-layer"></div>
 
-  <!-- MODAL: PRODAVNICA (EUR / RSD) -->
   <div id="shopModal" class="modal-overlay">
     <div class="modal-box wide-modal">
       <div class="modal-header">
         <h2 id="shopTitle">🛒 Klub Prodavnica</h2>
         <div class="currency-switch">
-          <button id="currEUR" class="curr-btn active">EUR (€)</button>
-          <button id="currRSD" class="curr-btn">RSD (din.)</button>
+          <button type="button" id="currEUR" class="curr-btn active">EUR (€)</button>
+          <button type="button" id="currRSD" class="curr-btn">RSD (din.)</button>
         </div>
-        <button class="close-modal" data-close="shopModal">✖</button>
+        <button type="button" class="close-modal" data-close="shopModal">✖</button>
       </div>
       <div class="shop-grid">
         <div>
@@ -150,23 +149,21 @@
     </div>
   </div>
 
-  <!-- MODAL: RAMOVI ZA AVATARE -->
   <div id="framesModal" class="modal-overlay">
     <div class="modal-box wide-modal">
       <div class="modal-header">
         <h2 id="framesTitle">🖼️ Luksuzni Ramovi za Avatar</h2>
-        <button class="close-modal" data-close="framesModal">✖</button>
+        <button type="button" class="close-modal" data-close="framesModal">✖</button>
       </div>
       <div id="framesGrid" class="frames-grid"></div>
     </div>
   </div>
 
-  <!-- MODAL: DVODNEVNA LIGA KLANOVA -->
   <div id="leagueModal" class="modal-overlay">
     <div class="modal-box wide-modal">
       <div class="modal-header">
         <h2 id="leagueTitle">🏆 Dvodnevna Liga Klanova</h2>
-        <button class="close-modal" data-close="leagueModal">✖</button>
+        <button type="button" class="close-modal" data-close="leagueModal">✖</button>
       </div>
       <div class="league-rules-box">
         <p id="leagueRulesText">
@@ -174,45 +171,43 @@
           Nagrade (samo Top 3 klana, dele se proporcionalno učešću): 🥇 <strong>150.000</strong> | 🥈 <strong>100.000</strong> | 🥉 <strong>50.000</strong> novčića.
         </p>
         <div class="league-sim-controls">
-          <button id="btnToggleLeagueDay" class="btn-neon-cyan">Promeni Dan 1 / Dan 2 (Test)</button>
-          <button id="btnSimulatePayout" class="btn-neon-pink">Simuliraj Kraj Lige i Isplatu</button>
+          <button type="button" id="btnToggleLeagueDay" class="btn-neon-cyan">Promeni Dan 1 / Dan 2 (Test)</button>
+          <button type="button" id="btnSimulatePayout" class="btn-neon-pink">Simuliraj Kraj Lige i Isplatu</button>
         </div>
       </div>
       <div id="clansLeaderboard" class="clans-list"></div>
     </div>
   </div>
 
-  <!-- MODAL: PROFIL IGRAČA (DM / POKLON / MODERATOR AKCIJA) -->
   <div id="profileModal" class="modal-overlay">
     <div class="modal-box">
       <div class="modal-header">
         <h2 id="profName">Profil Igrača</h2>
-        <button class="close-modal" data-close="profileModal">✖</button>
+        <button type="button" class="close-modal" data-close="profileModal">✖</button>
       </div>
       <div id="profDetails" class="prof-details"></div>
       <div class="prof-actions" id="profActions"></div>
     </div>
   </div>
 
-  <!-- MODAL: EKSKLUZIVNI BOSS KONTROLNI PANEL -->
   <div id="bossModal" class="modal-overlay">
     <div class="modal-box wide-modal boss-border">
       <div class="modal-header">
         <h2>👑 BOSS Kontrolni Panel (Samo Ti)</h2>
-        <button class="close-modal" data-close="bossModal">✖</button>
+        <button type="button" class="close-modal" data-close="bossModal">✖</button>
       </div>
       <div class="boss-grid">
         <div class="boss-card">
           <h3>💸 Pošalji Novčiće Članu</h3>
           <select id="bossTargetCoins"></select>
           <input type="number" id="bossCoinAmount" placeholder="Unesi iznos (npr. 50000)" min="1" />
-          <button id="btnBossSendCoins" class="btn-boss full-width">Pošalji Novčiće</button>
+          <button type="button" id="btnBossSendCoins" class="btn-boss full-width">Pošalji Novčiće</button>
         </div>
         <div class="boss-card">
           <h3>🎖️ Dodeli Rang / VIP (1–10) / Moderatora</h3>
           <select id="bossTargetRankUser"></select>
           <select id="bossSelectRank"></select>
-          <button id="btnBossSetRank" class="btn-neon-pink full-width">Dodeli Titulu</button>
+          <button type="button" id="btnBossSetRank" class="btn-neon-pink full-width">Dodeli Titulu</button>
         </div>
       </div>
     </div>
