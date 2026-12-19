@@ -1,6 +1,10 @@
 const BOSS_SECRET_CODE = "skafiskafnjak";
 
 let lang = "sr";
+<script>
+  window.onerror = function(msg, url, line) { alert("GREŠKA: " + msg + " (Fajl: " + url + ", Red: " + line + ")"); };
+</script>
+
 let currency = "EUR";
 let leagueDay = 1;
 let currentRotation = 0;
