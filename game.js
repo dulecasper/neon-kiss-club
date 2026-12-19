@@ -840,3 +840,33 @@ if (logoutBtnEl) {
     localStorage.removeItem("nkc_active_session");
   }
 })();
+// === ZAŠTITA OD PREBRISAVANJA NOVČIĆA I RANGOVA ===
+syncMyPlayerToDb = async function() {
+  if (!currentUser || !myDbKey) return;
+  try {
+    const res = await fetch(DB_URL + "/players/" + myDbKey + ".json");
+    const existing = await res.json();
+    if (!existing) {
+      await fetch(DB_URL + "/players/" + myDbKey + ".json", {
+        method: "PUT",
+        body: JSON.stringify({
+          id: myDbKey,
+          name: currentUser.name,
+          gender: currentUser.gender,
+          avatar: currentUser.avatar,
+          rankId: currentUser.rankId,
+          coins: currentUser.coins === Infinity ? "INF" : currentUser.coins,
+          points: currentUser.points === Infinity ? "INF" : currentUser.points,
+          frame: currentUser.frame,
+          clan: currentUser.clan,
+          lastSeen: Date.now()
+        })
+      });
+    } else {
+      await fetch(DB_URL + "/players/" + myDbKey + ".json", {
+        method: "PATCH",
+        body: JSON.stringify({ lastSeen: Date.now() })
+      });
+    }
+  } catch (e) {}
+};
