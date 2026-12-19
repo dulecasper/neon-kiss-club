@@ -411,3 +411,60 @@ if (currentUser && currentUser.coins === Infinity) {
   currentUser.rankId = 16;
   renderTableSeats();
 }
+// === PRECIZNO CENTRIRANJE GRLIĆA FLAŠE (🍾) NA IZABRANOG IGRAČA ===
+function calculateBottleAngle(targetIndex, totalPlayers, prevRotation) {
+  const seatAngle = (targetIndex / totalPlayers) * 360;
+  // Emotikon 🍾 na 0° gleda ulevo (-90°), pa dodajemo +90° da na 0° gleda pravo gore (12 sati)
+  const desiredMod = (seatAngle + 90) % 360;
+  const currentMod = ((prevRotation % 360) + 360) % 360;
+  let delta = desiredMod - currentMod;
+  if (delta <= 0) delta += 360;
+  return prevRotation + 1440 + delta;
+}
+
+document.getElementById("btnSpin").onclick = async function() {
+  const otherPlayers = players.filter(p => p.id !== "me");
+  if (otherPlayers.length === 0) {
+    alert("Sačekaj da uđe još bar jedan igrač za sto!");
+    return;
+  }
+  const target = otherPlayers[Math.floor(Math.random() * otherPlayers.length)];
+  const targetDbId = target.id;
+  const targetIndex = players.findIndex(p => p.id === targetDbId);
+
+  currentRotation = calculateBottleAngle(targetIndex, players.length, currentRotation);
+  document.getElementById("bottleWrapper").style.transform = "rotate(" + currentRotation + "deg)";
+
+  const actionBar = document.getElementById("actionBar");
+  const giftTray = document.getElementById("giftTray");
+  actionBar.classList.add("hidden");
+  actionBar.style.display = "none";
+  giftTray.classList.add("hidden");
+
+  if (typeof DB_URL !== "undefined") {
+    fetch(DB_URL + "/room_event.json", {
+      method: "PUT",
+      body: JSON.stringify({
+        eventId: "spin_" + Date.now() + "_" + Math.random(),
+        type: "SPIN",
+        fromId: myDbKey,
+        fromName: currentUser.name,
+        targetId: targetDbId,
+        targetName: target.name,
+        time: Date.now()
+      })
+    }).catch(() => {});
+  }
+
+  setTimeout(() => {
+    selectedTargetPlayer = target;
+    renderTableSeats();
+    actionBar.classList.remove("hidden");
+    actionBar.style.display = "block";
+    document.getElementById("actionPrompt").innerHTML =
+      "Flaša je pokazala na: <strong>" + target.name + "</strong> (" + getRankLabel(target.rankId, target.gender) + ")";
+
+    const btnKiss = document.getElementById("btnKiss");
+    btnKiss.style.display = (currentUser.gender === target.gender) ? "none" : "inline-block";
+  }, 3300);
+};
