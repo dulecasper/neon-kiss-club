@@ -337,3 +337,72 @@ if (currentUser) renderTableSeats();
   setInterval(updateDailyButton, 1000);
 })();
 
+// === ŽIVI SAT ZA ODBROJAVANJE DNEVNIH NOVČIĆA (24H) + UPIS U BAZU ===
+(function fixDailyBonusTimer() {
+  const COOLDOWN_MS = 24 * 60 * 60 * 1000; // 24 sata
+  const BONUS_AMOUNT = 200;
+
+  function getBonusStorageKey() {
+    if (!currentUser) return "nkc_last_bonus_guest";
+    return "nkc_last_bonus_" + (currentUser.storageKey || currentUser.name);
+  }
+
+  function formatCountdown(ms) {
+    const totalSec = Math.max(0, Math.floor(ms / 1000));
+    const h = String(Math.floor(totalSec / 3600)).padStart(2, "0");
+    const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
+    const s = String(totalSec % 60).padStart(2, "0");
+    return `${h}:${m}:${s}`;
+  }
+
+  function updateDailyButton() {
+    const btn = document.getElementById("btnDailyBonus") || document.querySelector("[id*='Daily'], [id*='Bonus']");
+    if (!btn || !currentUser) return;
+
+    const lastClaim = Number(localStorage.getItem(getBonusStorageKey()) || 0);
+    const elapsed = Date.now() - lastClaim;
+    const remaining = COOLDOWN_MS - elapsed;
+
+    if (remaining <= 0) {
+      btn.disabled = false;
+      btn.style.opacity = "1";
+      btn.style.cursor = "pointer";
+      btn.textContent = `🎁 Dnevni bonus (+${BONUS_AMOUNT} 🪙)`;
+    } else {
+      btn.disabled = true;
+      btn.style.opacity = "0.75";
+      btn.style.cursor = "not-allowed";
+      btn.textContent = `⏳ Bonus za: ${formatCountdown(remaining)}`;
+    }
+  }
+
+  // Povezivanje klika na dugme za dnevne novčiće
+  setTimeout(() => {
+    const btn = document.getElementById("btnDailyBonus") || document.querySelector("[id*='Daily'], [id*='Bonus']");
+    if (btn) {
+      btn.onclick = async function() {
+        const lastClaim = Number(localStorage.getItem(getBonusStorageKey()) || 0);
+        if (Date.now() - lastClaim < COOLDOWN_MS) return;
+
+        localStorage.setItem(getBonusStorageKey(), String(Date.now()));
+        if (currentUser.coins !== Infinity) {
+          currentUser.coins = (Number(currentUser.coins) || 0) + BONUS_AMOUNT;
+          updateHeaderUI();
+          if (typeof DB_URL !== "undefined" && typeof myDbKey !== "undefined" && myDbKey) {
+            await fetch(DB_URL + "/players/" + myDbKey + "/coins.json", {
+              method: "PUT",
+              body: JSON.stringify(currentUser.coins)
+            }).catch(() => {});
+          }
+        }
+        if (typeof sendLiveMessage === "function") {
+          sendLiveMessage("SYSTEM", `🎁 ${currentUser.name} je preuzeo dnevni bonus od +${BONUS_AMOUNT} 🪙!`);
+        }
+        updateDailyButton();
+      };
+    }
+  }, 600);
+
+  // Odbrojavanje svake sekunde
+  setInterval(updateDailyButton, 1000);
+})();
