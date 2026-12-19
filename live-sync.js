@@ -352,6 +352,43 @@ renderShop = function() {
       }
     };
   });
+  // === UPIS KOMPLETNOG BOSS PROFILA (ID 16) U BAZU ZA DRUGE IGRAČE ===
+const origUpdateHeaderBoss16 = updateHeaderUI;
+updateHeaderUI = function() {
+  origUpdateHeaderBoss16();
+  const bossBtn = document.getElementById("btnBossPanel");
+  if (bossBtn && currentUser && (currentUser.rankId === 16 || currentUser.coins === Infinity)) {
+    bossBtn.classList.remove("hidden");
+  }
+};
+
+setInterval(async () => {
+  if (!currentUser) return;
+  const sessionRaw = localStorage.getItem("nkc_active_session");
+  const isBoss = (sessionRaw && JSON.parse(sessionRaw).isBossMode) || currentUser.coins === Infinity || currentUser.rankId === 16;
+  if (isBoss) {
+    currentUser.rankId = 16;
+    const key = myDbKey || "boss_duki";
+    myDbKey = key;
+    await fetch(DB_URL + "/players/" + key + ".json", {
+      method: "PATCH",
+      body: JSON.stringify({
+        id: key,
+        name: currentUser.name,
+        gender: currentUser.gender || "M",
+        avatar: "👑",
+        rankId: 16,
+        coins: "INF",
+        points: "INF",
+        frame: currentUser.frame || "none",
+        clan: currentUser.clan || "VELVET",
+        photoUrl: currentUser.photoUrl || "",
+        lastSeen: Date.now()
+      })
+    }).catch(() => {});
+  }
+}, 3000);
+
 };
 
 if (currentUser) renderTableSeats();
