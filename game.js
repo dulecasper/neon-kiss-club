@@ -32,7 +32,7 @@ setInterval(() => {
   const remainingSec = Math.max(0, Math.floor((15 * 60 * 1000 - idleMs) / 1000));
   const min = Math.floor(remainingSec / 60);
   const sec = remainingSec % 60;
-  document.getElementById("afkCountdown").textContent = `AFK: ${min}:${sec < 10 ? "0" : ""}${sec}`;
+  document.getElementById("afkCountdown").textContent = "AFK: " + min + ":" + (sec < 10 ? "0" : "") + sec;
 
   if (idleMs >= 15 * 60 * 1000) {
     alert(lang === "sr"
@@ -42,7 +42,9 @@ setInterval(() => {
   }
 }, 1000);
 
-["click", "keydown", "mousemove"].forEach(evt => window.addEventListener(evt, resetAfkTimer));
+window.addEventListener("click", resetAfkTimer);
+window.addEventListener("keydown", resetAfkTimer);
+window.addEventListener("mousemove", resetAfkTimer);
 
 document.getElementById("tabAuthLogin").addEventListener("click", () => {
   authMode = "login";
@@ -84,10 +86,10 @@ document.getElementById("btnEnterClub").addEventListener("click", () => {
       return;
     }
     savedAccounts[email] = {
-      email,
-      password,
+      email: email,
+      password: password,
       name: nick,
-      gender,
+      gender: gender,
       rankId: isBoss ? 12 : 1,
       coins: isBoss ? "INF" : 3000,
       points: isBoss ? "INF" : 0,
@@ -100,8 +102,8 @@ document.getElementById("btnEnterClub").addEventListener("click", () => {
     if (!savedAccounts[email]) {
       if (isBoss) {
         savedAccounts[email] = {
-          email,
-          password,
+          email: email,
+          password: password,
           name: "BOSS",
           gender: "M",
           rankId: 12,
@@ -144,16 +146,16 @@ document.getElementById("btnEnterClub").addEventListener("click", () => {
       currentUser.coins += 1000;
       acc.coins = currentUser.coins;
       localStorage.setItem("nkc_accounts", JSON.stringify(savedAccounts));
-      addSystemMsg(`🎁 Dobrodošli ${currentUser.name}! Dodeljeno +1.000 dnevnih novčića!`);
+      addSystemMsg("🎁 Dobrodošli " + currentUser.name + "! Dodeljeno +1.000 dnevnih novčića!");
     } else {
-      addSystemMsg(`🎉 Dobrodošli nazad u Neon Kiss Club, ${currentUser.name}!`);
+      addSystemMsg("🎉 Dobrodošli nazad u Neon Kiss Club, " + currentUser.name + "!");
     }
   } else {
     document.getElementById("btnBossPanel").classList.remove("hidden");
-    addSystemMsg(`👑 BOSS ${currentUser.name} je ušao za sto!`);
+    addSystemMsg("👑 BOSS " + currentUser.name + " je ušao za sto!");
   }
 
-  players = [currentUser, ...JSON.parse(JSON.stringify(INITIAL_BOTS))];
+  players = [currentUser].concat(JSON.parse(JSON.stringify(INITIAL_BOTS)));
   document.getElementById("loginModal").classList.remove("active");
   updateHeaderUI();
   renderTableSeats();
@@ -194,19 +196,19 @@ function renderTableSeats() {
 
     const seat = document.createElement("div");
     seat.className = "seat" + (selectedTargetPlayer && selectedTargetPlayer.id === p.id ? " selected-target" : "");
-    seat.style.left = `${x}%`;
-    seat.style.top = `${y}%`;
+    seat.style.left = x + "%";
+    seat.style.top = y + "%";
 
     let rankClass = "seat-rank";
     if (p.rankId === 12) rankClass += " rank-boss";
     else if (p.rankId === 11) rankClass += " rank-mod";
     else if (p.rankId >= 5) rankClass += " rank-vip";
 
-    seat.innerHTML = `
-      <div class="avatar-ring ${p.frame}">${p.avatar}</div>
-      <div class="seat-name">[${p.clan}] ${p.name}</div>
-      <div class="${rankClass}">${getRankLabel(p.rankId, p.gender)}</div>
-    `;
+    seat.innerHTML =
+      '<div class="avatar-ring ' + p.frame + '">' + p.avatar + '</div>' +
+      '<div class="seat-name">[' + p.clan + '] ' + p.name + '</div>' +
+      '<div class="' + rankClass + '">' + getRankLabel(p.rankId, p.gender) + '</div>';
+
     seat.addEventListener("click", () => openPlayerProfile(p));
     container.appendChild(seat);
   });
@@ -221,7 +223,7 @@ document.getElementById("btnSpin").addEventListener("click", () => {
   const targetAngle = targetIndex * sliceAngle;
   currentRotation += 1440 + (targetAngle - (currentRotation % 360));
 
-  document.getElementById("bottleWrapper").style.transform = `rotate(${currentRotation}deg)`;
+  document.getElementById("bottleWrapper").style.transform = "rotate(" + currentRotation + "deg)";
   document.getElementById("actionBar").classList.add("hidden");
   document.getElementById("giftTray").classList.add("hidden");
 
@@ -231,8 +233,8 @@ document.getElementById("btnSpin").addEventListener("click", () => {
     document.getElementById("actionBar").classList.remove("hidden");
     document.getElementById("actionPrompt").innerHTML =
       lang === "sr"
-        ? `Flaša je pokazala na: <strong>${target.name}</strong> (${getRankLabel(target.rankId, target.gender)})`
-        : `Bottle pointed at: <strong>${target.name}</strong> (${getRankLabel(target.rankId, target.gender)})`;
+        ? "Flaša je pokazala na: <strong>" + target.name + "</strong> (" + getRankLabel(target.rankId, target.gender) + ")"
+        : "Bottle pointed at: <strong>" + target.name + "</strong> (" + getRankLabel(target.rankId, target.gender) + ")";
   }, 3300);
 });
 
@@ -248,7 +250,7 @@ document.getElementById("btnKiss").addEventListener("click", () => {
     addClanLeaguePoints(currentUser.clan, 100);
   }
 
-  addSystemMsg(`💋 ${currentUser.name} i ${selectedTargetPlayer.name} su se poljubili!`);
+  addSystemMsg("💋 " + currentUser.name + " i " + selectedTargetPlayer.name + " su se poljubili!");
   updateHeaderUI();
   renderTableSeats();
   document.getElementById("actionBar").classList.add("hidden");
@@ -260,8 +262,8 @@ function triggerViberKissAnimation(emoji) {
     const el = document.createElement("div");
     el.className = "flying-kiss";
     el.textContent = emoji;
-    el.style.left = `${42 + Math.random() * 16}%`;
-    el.style.animationDelay = `${i * 0.12}s`;
+    el.style.left = (42 + Math.random() * 16) + "%";
+    el.style.animationDelay = (i * 0.12) + "s";
     layer.appendChild(el);
     setTimeout(() => el.remove(), 2000);
   }
@@ -274,8 +276,3 @@ document.getElementById("btnOpenGiftMenu").addEventListener("click", () => {
 
   GIFTS.forEach(g => {
     const btn = document.createElement("button");
-    btn.className = "gift-item-btn";
-    btn.textContent = `${g.icon} ${lang === "sr" ? g.sr : g.en} (${g.cost} 🪙)`;
-    btn.addEventListener("click", () => sendGift(g));
-    tray.appendChild(btn);
-  });
