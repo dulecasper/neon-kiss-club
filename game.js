@@ -199,16 +199,24 @@ function renderTableSeats() {
     seat.style.left = x + "%";
     seat.style.top = y + "%";
 
-    let rankClass = "seat-rank";
-    if (p.rankId === 12) rankClass += " rank-boss";
-    else if (p.rankId === 11) rankClass += " rank-mod";
-    else if (p.rankId >= 5) rankClass += " rank-vip";
+    const ring = document.createElement("div");
+    ring.className = "avatar-ring " + p.frame;
+    ring.textContent = p.avatar;
 
-    seat.innerHTML =
-      '<div class="avatar-ring ' + p.frame + '">' + p.avatar + '</div>' +
-      '<div class="seat-name">[' + p.clan + '] ' + p.name + '</div>' +
-      '<div class="' + rankClass + '">' + getRankLabel(p.rankId, p.gender) + '</div>';
+    const nameEl = document.createElement("div");
+    nameEl.className = "seat-name";
+    nameEl.textContent = "[" + p.clan + "] " + p.name;
 
+    const rankEl = document.createElement("div");
+    rankEl.className = "seat-rank";
+    if (p.rankId === 12) rankEl.classList.add("rank-boss");
+    else if (p.rankId === 11) rankEl.classList.add("rank-mod");
+    else if (p.rankId >= 5) rankEl.classList.add("rank-vip");
+    rankEl.textContent = getRankLabel(p.rankId, p.gender);
+
+    seat.appendChild(ring);
+    seat.appendChild(nameEl);
+    seat.appendChild(rankEl);
     seat.addEventListener("click", () => openPlayerProfile(p));
     container.appendChild(seat);
   });
@@ -231,10 +239,9 @@ document.getElementById("btnSpin").addEventListener("click", () => {
     selectedTargetPlayer = target;
     renderTableSeats();
     document.getElementById("actionBar").classList.remove("hidden");
-    document.getElementById("actionPrompt").innerHTML =
-      lang === "sr"
-        ? "Flaša je pokazala na: <strong>" + target.name + "</strong> (" + getRankLabel(target.rankId, target.gender) + ")"
-        : "Bottle pointed at: <strong>" + target.name + "</strong> (" + getRankLabel(target.rankId, target.gender) + ")";
+    const promptEl = document.getElementById("actionPrompt");
+    promptEl.textContent = (lang === "sr" ? "Flaša je pokazala na: " : "Bottle pointed at: ") +
+      target.name + " (" + getRankLabel(target.rankId, target.gender) + ")";
   }, 3300);
 });
 
@@ -270,9 +277,3 @@ function triggerViberKissAnimation(emoji) {
 }
 
 document.getElementById("btnOpenGiftMenu").addEventListener("click", () => {
-  const tray = document.getElementById("giftTray");
-  tray.classList.toggle("hidden");
-  tray.innerHTML = "";
-
-  GIFTS.forEach(g => {
-    const btn = document.createElement("button");
