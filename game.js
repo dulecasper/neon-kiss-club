@@ -797,3 +797,47 @@ setInterval(async () => {
     }
   } catch (e) {}
 }, 2500);
+// === ČUVANJE SESIJE PRI OSVEŽAVANJU STRANICE (AUTO-LOGIN) ===
+const origFinishLoginForSession = finishLogin;
+finishLogin = function(saved, storageKey, isBossMode, fallbackNick, fallbackGender) {
+  localStorage.setItem("nkc_active_session", JSON.stringify({
+    saved: saved || null,
+    storageKey: storageKey,
+    isBossMode: isBossMode,
+    fallbackNick: fallbackNick || "",
+    fallbackGender: fallbackGender || "M"
+  }));
+  origFinishLoginForSession(saved, storageKey, isBossMode, fallbackNick, fallbackGender);
+};
+
+window.addEventListener("DOMContentLoaded", () => {
+  const sessionRaw = localStorage.getItem("nkc_active_session");
+  if (sessionRaw) {
+    try {
+      const s = JSON.parse(sessionRaw);
+      let freshSaved = s.saved;
+      if (!s.isBossMode && s.storageKey) {
+        const accounts = JSON.parse(localStorage.getItem("nkc_users") || "{}");
+        if (accounts[s.storageKey]) freshSaved = accounts[s.storageKey];
+      }
+      finishLogin(freshSaved, s.storageKey, s.isBossMode, s.fallbackNick, s.fallbackGender);
+    } catch (e) {
+      localStorage.removeItem("nkc_active_session");
+    }
+  }
+});
+
+const logoutBtnEl = document.getElementById("btnLogout");
+if (logoutBtnEl) {
+  logoutBtnEl.onclick = async () => {
+    if (confirm("Da li želiš da se odjaviš iz kluba?")) {
+      localStorage.removeItem("nkc_active_session");
+      if (myDbKey) {
+        try {
+          await fetch(DB_URL + "/players/" + myDbKey + ".json", { method: "DELETE" });
+        } catch (e) {}
+      }
+      location.reload();
+    }
+  };
+}
