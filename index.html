@@ -5,12 +5,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Neon Kiss Club</title>
   <link rel="stylesheet" href="style.css" />
+  <script src="https://google.com" async defer></script>
 </head>
 <body>
   <div id="loginModal" class="modal-overlay active">
     <div class="modal-box login-box">
       <div style="font-size:1.5rem;font-weight:800;text-align:center;color:#ff2a85;">💋 NEON KISS CLUB</div>
       <p class="muted" style="text-align:center;margin:6px 0 14px;">Prijavi se ili napravi nalog</p>
+
+      <div id="g_id_onload"
+           data-client_id="581900662400-5gorvecml9jogdqsa9ocomp2gcpkm597.apps.googleusercontent.com"
+           data-callback="handleGoogleLogin"
+           data-auto_prompt="false">
+      </div>
+      <div class="g_id_signin"
+           data-type="standard"
+           data-size="large"
+           data-theme="filled_black"
+           data-text="signin_with"
+           data-shape="pill"
+           data-width="280"
+           style="display:flex;justify-content:center;margin-bottom:14px;">
+      </div>
+
+      <div style="text-align:center;font-size:0.85rem;opacity:0.7;margin-bottom:10px;">— ili klasična prijava —</div>
 
       <div class="form-group">
         <label>Nadimak u klubu:</label>
