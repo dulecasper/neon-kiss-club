@@ -477,3 +477,80 @@ if (currentUser) renderTableSeats();
     }
   }, 1000);
 })();
+// === PODRŠKA ZA ANIMIRANE GIF SLIKE U PROFILU I ZA STOLOM ===
+const origOpenProfForGif = openPlayerProfile;
+openPlayerProfile = async function(p) {
+  await origOpenProfForGif(p);
+
+  const fileInput = document.querySelector("#profActions input[type='file']");
+  if (!fileInput) return;
+
+  fileInput.accept = "image/gif,image/png,image/jpeg,image/webp,image/*";
+  fileInput.onchange = function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    // Ako je GIF, čuvamo ga bez <canvas> obrade da ostane animiran!
+    if (file.type === "image/gif") {
+      if (file.size > 1500000) {
+        alert("GIF slika je prevelika (maksimum je 1.5 MB). Izaberi kraći/manji GIF!");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = async function(ev) {
+        const gifDataUrl = ev.target.result;
+        currentUser.photoUrl = gifDataUrl;
+        if (currentUser.storageKey) {
+          localStorage.setItem("nkc_custom_pic_" + currentUser.storageKey, gifDataUrl);
+        }
+        renderTableSeats();
+        openPlayerProfile(currentUser);
+        if (typeof DB_URL !== "undefined" && typeof myDbKey !== "undefined" && myDbKey) {
+          try {
+            await fetch(DB_URL + "/players/" + myDbKey + "/photoUrl.json", {
+              method: "PUT",
+              body: JSON.stringify(gifDataUrl)
+            });
+          } catch (err) {}
+        }
+      };
+      reader.readAsDataURL(file);
+      return;
+    }
+
+    // Za obične slike (JPG/PNG) ostaje standardno smanjenje
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      const img = new Image();
+      img.onload = async function() {
+        const canvas = document.createElement("canvas");
+        const size = 180;
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+
+        const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.8);
+        currentUser.photoUrl = compressedDataUrl;
+        if (currentUser.storageKey) {
+          localStorage.setItem("nkc_custom_pic_" + currentUser.storageKey, compressedDataUrl);
+        }
+        renderTableSeats();
+        openPlayerProfile(currentUser);
+        if (typeof DB_URL !== "undefined" && typeof myDbKey !== "undefined" && myDbKey) {
+          try {
+            await fetch(DB_URL + "/players/" + myDbKey + "/photoUrl.json", {
+              method: "PUT",
+              body: JSON.stringify(compressedDataUrl)
+            });
+          } catch (err) {}
+        }
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+};
