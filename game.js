@@ -598,17 +598,16 @@ document.querySelectorAll(".close-modal").forEach(btn => {
   };
 });
 (function addLogoutButton() {
-  const controls = document.querySelector(".top-controls");
-  if (!controls || document.getElementById("btnLogout")) return;
+  if (document.getElementById("btnLogout")) return;
   const btn = document.createElement("button");
   btn.type = "button";
   btn.id = "btnLogout";
   btn.textContent = "🚪 Odjavi se";
-  btn.style.cssText = "background:#ff2a85;color:#fff;border:none;padding:6px 12px;border-radius:8px;font-weight:bold;cursor:pointer;";
+  btn.style.cssText = "position:fixed;bottom:14px;right:14px;z-index:900;background:#ff2a85;color:#fff;border:2px solid #fff;padding:8px 14px;border-radius:10px;font-weight:bold;font-size:14px;box-shadow:0 0 12px #ff2a85;cursor:pointer;";
   btn.onclick = () => {
     if (confirm("Da li želiš da se odjaviš iz kluba?")) {
       location.reload();
     }
   };
-  controls.appendChild(btn);
+  document.body.appendChild(btn);
 })();
