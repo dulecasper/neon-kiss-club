@@ -728,18 +728,23 @@ document.getElementById("btnSendPublic").onclick = () => {
 window.addEventListener("beforeunload", () => {
   if (myDbKey) navigator.sendBeacon(DB_URL + "/players/" + myDbKey + ".json", "");
 });
-// === LIVE BOSS PANEL (SLANJE NOVČIĆA I RANGOVA UŽIVO) ===
+// === LIVE BOSS PANEL (ISPRAVLJENO SLANJE PARICA UŽIVO) ===
 document.getElementById("btnBossSendCoins").onclick = async () => {
   const targetId = document.getElementById("bossTargetCoins").value;
   const amount = Number(document.getElementById("bossCoinAmount").value);
   const target = players.find(p => p.id === targetId);
-  if (!target || amount <= 0) return;
+  if (!target || amount <= 0) {
+    alert("Izaberi igrača i upiši iznos!");
+    return;
+  }
 
   if (target.id === "me") {
     if (currentUser.coins !== Infinity) currentUser.coins += amount;
     updateHeaderUI();
   } else {
-    const newCoins = (target.coins === Infinity ? 0 : Number(target.coins)) + amount;
+    const res = await fetch(DB_URL + "/players/" + target.id + "/coins.json");
+    const curCoins = await res.json();
+    const newCoins = (Number(curCoins) || 0) + amount;
     await fetch(DB_URL + "/players/" + target.id + "/coins.json", {
       method: "PUT",
       body: JSON.stringify(newCoins)
@@ -747,6 +752,7 @@ document.getElementById("btnBossSendCoins").onclick = async () => {
   }
   sendLiveMessage("SYSTEM", "👑 BOSS je poslao " + amount.toLocaleString() + " 🪙 igraču " + target.name + "!");
   document.getElementById("bossCoinAmount").value = "";
+  alert("✅ Poslato " + amount.toLocaleString() + " novčića igraču " + target.name + "!");
 };
 
 document.getElementById("btnBossSetRank").onclick = async () => {
@@ -766,20 +772,28 @@ document.getElementById("btnBossSetRank").onclick = async () => {
     });
   }
   sendLiveMessage("SYSTEM", "👑 BOSS je dodelio titulu " + getRankLabel(rankId, target.gender) + " igraču " + target.name + "!");
+  alert("✅ Dodeljena titula igraču " + target.name + "!");
 };
 
-const origSyncMyPlayer = syncMyPlayerToDb;
-syncMyPlayerToDb = async function() {
-  if (!currentUser || !myDbKey) return;
+setInterval(async () => {
+  if (!currentUser || !myDbKey || currentUser.rankId === 12) return;
   try {
     const res = await fetch(DB_URL + "/players/" + myDbKey + ".json");
     const dbMe = await res.json();
-    if (dbMe && currentUser.rankId !== 12) {
-      if (dbMe.coins !== undefined && dbMe.coins !== "INF") currentUser.coins = Number(dbMe.coins);
-      if (dbMe.rankId !== undefined) currentUser.rankId = Number(dbMe.rankId);
-      updateHeaderUI();
-      renderTableSeats();
+    if (dbMe) {
+      let changed = false;
+      if (dbMe.coins !== undefined && dbMe.coins !== "INF" && Number(dbMe.coins) !== currentUser.coins) {
+        currentUser.coins = Number(dbMe.coins);
+        changed = true;
+      }
+      if (dbMe.rankId !== undefined && Number(dbMe.rankId) !== currentUser.rankId) {
+        currentUser.rankId = Number(dbMe.rankId);
+        changed = true;
+      }
+      if (changed) {
+        updateHeaderUI();
+        renderTableSeats();
+      }
     }
   } catch (e) {}
-  await origSyncMyPlayer();
-};
+}, 2500);
