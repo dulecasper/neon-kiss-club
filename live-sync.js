@@ -585,3 +585,13 @@ setInterval(async () => {
     }
   } catch (e) {}
 }, 1500);
+// === STRIKTNO PREBACIVANJE REDA U PRAVCU KAZALJKE NA SATU ===
+advanceTurnToNext = function() {
+  if (!players || players.length === 0) return;
+  const myIdx = players.findIndex(p => p.id === "me" || (typeof myDbKey !== "undefined" && p.id === myDbKey));
+  const currentIdx = myIdx === -1 ? 0 : myIdx;
+  const nextIdx = (currentIdx + 1) % players.length;
+  const nextPlayer = players[nextIdx];
+  const nextDbId = nextPlayer.id === "me" ? myDbKey : nextPlayer.id;
+  setRoomTurn(nextDbId, nextPlayer.name, "IDLE");
+};
