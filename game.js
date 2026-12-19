@@ -544,3 +544,56 @@ document.getElementById("btnSimulatePayout").onclick = () => {
 document.getElementById("btnBossPanel").onclick = () => {
   const selCoins = document.getElementById("bossTargetCoins");
   const selRankUser = document.getElementById("bossTargetRankUser");
+  const selRank = document.getElementById("bossSelectRank");
+  selCoins.innerHTML = "";
+  selRankUser.innerHTML = "";
+  selRank.innerHTML = "";
+
+  players.forEach(p => {
+    selCoins.add(new Option(p.name + " [" + p.clan + "]", p.id));
+    selRankUser.add(new Option(p.name + " [" + p.clan + "]", p.id));
+  });
+
+  RANKS.forEach(r => {
+    selRank.add(new Option(r.srM, r.id));
+  });
+
+  document.getElementById("bossModal").classList.add("active");
+};
+
+document.getElementById("btnBossSendCoins").onclick = () => {
+  const targetId = document.getElementById("bossTargetCoins").value;
+  const amount = Number(document.getElementById("bossCoinAmount").value);
+  const target = players.find(p => p.id === targetId);
+  if (target && amount > 0) {
+    if (target.coins !== Infinity) target.coins += amount;
+    updateHeaderUI();
+    addSystemMsg("👑 BOSS je poslao " + amount.toLocaleString() + " 🪙 igraču " + target.name + "!");
+  }
+};
+
+document.getElementById("btnBossSetRank").onclick = () => {
+  const targetId = document.getElementById("bossTargetRankUser").value;
+  const rankId = Number(document.getElementById("bossSelectRank").value);
+  const target = players.find(p => p.id === targetId);
+  if (target) {
+    target.rankId = rankId;
+    updateHeaderUI();
+    renderTableSeats();
+    addSystemMsg("👑 BOSS je dodelio titulu " + getRankLabel(rankId, target.gender) + " igraču " + target.name + "!");
+  }
+};
+
+document.getElementById("btnLang").onclick = () => {
+  lang = lang === "sr" ? "en" : "sr";
+  renderTableSeats();
+  renderShop();
+  renderFrames();
+};
+
+document.querySelectorAll(".close-modal").forEach(btn => {
+  btn.onclick = () => {
+    const targetModal = btn.getAttribute("data-close");
+    document.getElementById(targetModal).classList.remove("active");
+  };
+});
