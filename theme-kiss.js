@@ -1,1 +1,235 @@
+// === TEMA: KISS KISS STIL (KVADRATNA MREŽA OD 10 MESTA, LUKSUZNI RAMOVI, NOĆNA POZADINA) ===
+
+// 1. Dodajemo luksuzni CSS dizajn inspirisan slikom
+(function injectKissThemeCSS() {
+  if (document.getElementById("kissThemeStyle")) return;
+  const style = document.createElement("style");
+  style.id = "kissThemeStyle";
+  style.textContent = `
+    body, .game-screen {
+      background: radial-gradient(circle at 50% 20%, #1a3a6c 0%, #0b1938 45%, #050b1a 100%) !important;
+      color: #fff !important;
+      font-family: 'Segoe UI', Roboto, sans-serif !important;
+    }
+
+    /* Gornja traka sa novčićima i dugmićima */
+    .top-bar {
+      background: rgba(8, 18, 42, 0.85) !important;
+      border-bottom: 1px solid rgba(100, 180, 255, 0.25) !important;
+      backdrop-filter: blur(8px);
+    }
+
+    /* Pretvaramo okrugli sto u pravougaonu arenu sa 10 kvadratnih slotova (4 gore, 2 sredina, 4 dole) */
+    .table-circle {
+      width: 100% !important;
+      max-width: 440px !important;
+      height: 410px !important;
+      border-radius: 22px !important;
+      border: 1px solid rgba(120, 190, 255, 0.25) !important;
+      background: radial-gradient(circle at 50% 45%, rgba(45, 110, 185, 0.35), rgba(8, 18, 45, 0.85)) !important;
+      box-shadow: 0 0 35px rgba(0, 140, 255, 0.25) !important;
+      margin: 10px auto !important;
+      position: relative !important;
+    }
+
+    /* Kvadratni slotovi igrača kao na slici */
+    .kiss-grid-seat {
+      position: absolute !important;
+      width: 78px !important;
+      height: 78px !important;
+      transform: translate(-50%, -50%) !important;
+      border-radius: 16px !important;
+      background: rgba(255, 255, 255, 0.08) !important;
+      border: 2px solid rgba(150, 200, 255, 0.3) !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+      cursor: pointer !important;
+      transition: transform 0.2s, box-shadow 0.2s !important;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5) !important;
+    }
+
+    .kiss-grid-seat.occupied {
+      border: 3px solid #ffd700 !important;
+      box-shadow: 0 0 14px rgba(255, 215, 0, 0.6), inset 0 0 8px rgba(255, 42, 133, 0.5) !important;
+      background: #101c3d !important;
+    }
+
+    .kiss-grid-seat.selected-target {
+      border: 3px solid #ff2a85 !important;
+      box-shadow: 0 0 22px #ff2a85 !important;
+      transform: translate(-50%, -50%) scale(1.06) !important;
+    }
+
+    .kiss-slot-img {
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: cover !important;
+      border-radius: 13px !important;
+      display: block !important;
+    }
+
+    .kiss-slot-emoji {
+      font-size: 2.3rem !important;
+    }
+
+    .kiss-slot-plus {
+      font-size: 2rem !important;
+      color: rgba(255, 255, 255, 0.35) !important;
+      font-weight: 300 !important;
+    }
+
+    /* Oznaka imena i bedža preko donje ivice slike */
+    .kiss-slot-tag {
+      position: absolute !important;
+      bottom: -10px !important;
+      left: 50% !important;
+      transform: translateX(-50%) !important;
+      background: linear-gradient(90deg, #1b0b3b, #4a1259) !important;
+      border: 1px solid #ffd700 !important;
+      border-radius: 10px !important;
+      padding: 1px 6px !important;
+      font-size: 0.68rem !important;
+      font-weight: 800 !important;
+      color: #fff !important;
+      white-space: nowrap !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 2px !important;
+      z-index: 5 !important;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.8) !important;
+    }
+
+    .kiss-slot-tag svg {
+      width: 16px !important;
+      height: 16px !important;
+    }
+
+    /* Dugme "Povećajte šanse" u centru */
+    .btn-boost-chance {
+      background: linear-gradient(180deg, #8b46ff, #5b1fd6) !important;
+      color: #fff !important;
+      border: 1px solid #c59bff !important;
+      border-radius: 20px !important;
+      padding: 6px 14px !important;
+      font-size: 0.78rem !important;
+      font-weight: 700 !important;
+      cursor: pointer !important;
+      margin-top: 6px !important;
+      box-shadow: 0 3px 10px rgba(123, 47, 247, 0.5) !important;
+    }
+
+    /* Poruke u četu u stilu kartica sa slike */
+    .chat-box {
+      background: rgba(8, 16, 38, 0.82) !important;
+      border: 1px solid rgba(100, 180, 255, 0.25) !important;
+      border-radius: 16px !important;
+    }
+    .sys-msg {
+      background: linear-gradient(90deg, rgba(255, 42, 133, 0.25), rgba(123, 47, 247, 0.25)) !important;
+      border-left: 3px solid #ffd700 !important;
+      padding: 6px 10px !important;
+      border-radius: 8px !important;
+      margin: 4px 0 !important;
+      color: #ffe6f2 !important;
+    }
+  `;
+  document.head.appendChild(style);
+})();
+
+// 2. Koordinate za 10 kvadratnih slotova (4 gore, 2 levo/desno u sredini, 4 dole)
+const KISS_SLOTS_POS = [
+  { x: 14, y: 15 }, { x: 38, y: 15 }, { x: 62, y: 15 }, { x: 86, y: 15 }, // Gornji red (4 mesta)
+  { x: 86, y: 50 },                                                       // Desno sredina (1 mesto)
+  { x: 86, y: 85 }, { x: 62, y: 85 }, { x: 38, y: 85 }, { x: 14, y: 85 }, // Donji red (4 mesta)
+  { x: 14, y: 50 }                                                        // Levo sredina (1 mesto)
+];
+
+// 3. Novo crtanje 10 kvadratnih slotova + prazna "+" mesta
+renderTableSeats = function() {
+  const container = document.getElementById("seatsContainer");
+  if (!container) return;
+  container.innerHTML = "";
+
+  for (let idx = 0; idx < 10; idx++) {
+    const pos = KISS_SLOTS_POS[idx];
+    const p = players[idx];
+
+    const slot = document.createElement("div");
+    slot.className = "kiss-grid-seat" + (p ? " occupied" : "") + (p && selectedTargetPlayer && selectedTargetPlayer.id === p.id ? " selected-target" : "");
+    slot.style.left = pos.x + "%";
+    slot.style.top = pos.y + "%";
+
+    if (p) {
+      if (p.photoUrl) {
+        const img = document.createElement("img");
+        img.src = p.photoUrl;
+        img.className = "kiss-slot-img";
+        slot.appendChild(img);
+      } else {
+        const em = document.createElement("div");
+        em.className = "kiss-slot-emoji";
+        em.textContent = p.rankId === 16 ? "👑" : (p.avatar || (p.gender === "F" ? "💃" : "🕺"));
+        slot.appendChild(em);
+      }
+
+      const tag = document.createElement("div");
+      tag.className = "kiss-slot-tag";
+      const badge = typeof getRankBadgeSVG === "function" ? getRankBadgeSVG(p.rankId) : "";
+      tag.innerHTML = `${badge}<span>${p.name}</span>`;
+      slot.appendChild(tag);
+
+      slot.onclick = () => openPlayerProfile(p);
+    } else {
+      const plus = document.createElement("div");
+      plus.className = "kiss-slot-plus";
+      plus.textContent = "+";
+      slot.appendChild(plus);
+    }
+
+    container.appendChild(slot);
+  }
+
+  // Dodaj dugme "Povećajte šanse ⬆️" u centar ispod dugmeta za flašu
+  const centerEl = document.querySelector(".table-center");
+  if (centerEl && !document.getElementById("btnBoostChance")) {
+    const boostBtn = document.createElement("button");
+    boostBtn.type = "button";
+    boostBtn.id = "btnBoostChance";
+    boostBtn.className = "btn-boost-chance";
+    boostBtn.innerHTML = "Povećajte šanse ⬆️ 1";
+    boostBtn.onclick = function() {
+      if (currentUser && currentUser.coins !== Infinity && currentUser.coins < 50) {
+        alert("Potrebno je 50 novčića za povećanje šanse!");
+        return;
+      }
+      if (currentUser && currentUser.coins !== Infinity) {
+        currentUser.coins -= 50;
+        updateHeaderUI();
+      }
+      if (typeof sendLiveMessage === "function") {
+        sendLiveMessage("SYSTEM", "⬆️ " + currentUser.name + " je povećao svoje šanse za sledeći krug!");
+      }
+    };
+    centerEl.appendChild(boostBtn);
+  }
+};
+
+// 4. Prilagođavanje ugla flaše novim kvadratnim pozicijama
+calculateBottleAngle = function(targetIndex, totalPlayers, prevRotation) {
+  const pos = KISS_SLOTS_POS[targetIndex] || { x: 50, y: 15 };
+  const dx = pos.x - 50;
+  const dy = pos.y - 50;
+  const rad = Math.atan2(dy, dx);
+  const degFromRight = rad * (180 / Math.PI);
+  // Emotikon 🍾 na 0° gleda ulevo (180°), pa podešavamo tačan ugao ka slotu
+  const desiredMod = (degFromRight + 180 + 360) % 360;
+  const currentMod = ((prevRotation % 360) + 360) % 360;
+  let delta = desiredMod - currentMod;
+  if (delta <= 0) delta += 360;
+  return prevRotation + 1440 + delta;
+};
+
+if (currentUser) renderTableSeats();
 
