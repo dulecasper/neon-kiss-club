@@ -810,23 +810,6 @@ finishLogin = function(saved, storageKey, isBossMode, fallbackNick, fallbackGend
   origFinishLoginForSession(saved, storageKey, isBossMode, fallbackNick, fallbackGender);
 };
 
-window.addEventListener("DOMContentLoaded", () => {
-  const sessionRaw = localStorage.getItem("nkc_active_session");
-  if (sessionRaw) {
-    try {
-      const s = JSON.parse(sessionRaw);
-      let freshSaved = s.saved;
-      if (!s.isBossMode && s.storageKey) {
-        const accounts = JSON.parse(localStorage.getItem("nkc_users") || "{}");
-        if (accounts[s.storageKey]) freshSaved = accounts[s.storageKey];
-      }
-      finishLogin(freshSaved, s.storageKey, s.isBossMode, s.fallbackNick, s.fallbackGender);
-    } catch (e) {
-      localStorage.removeItem("nkc_active_session");
-    }
-  }
-});
-
 const logoutBtnEl = document.getElementById("btnLogout");
 if (logoutBtnEl) {
   logoutBtnEl.onclick = async () => {
@@ -841,3 +824,19 @@ if (logoutBtnEl) {
     }
   };
 }
+
+(function restoreSessionNow() {
+  const sessionRaw = localStorage.getItem("nkc_active_session");
+  if (!sessionRaw) return;
+  try {
+    const s = JSON.parse(sessionRaw);
+    let freshSaved = s.saved;
+    if (!s.isBossMode && s.storageKey) {
+      const accounts = JSON.parse(localStorage.getItem("nkc_users") || "{}");
+      if (accounts[s.storageKey]) freshSaved = accounts[s.storageKey];
+    }
+    finishLogin(freshSaved, s.storageKey, s.isBossMode, s.fallbackNick, s.fallbackGender);
+  } catch (e) {
+    localStorage.removeItem("nkc_active_session");
+  }
+})();
