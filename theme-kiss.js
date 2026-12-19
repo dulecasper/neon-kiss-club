@@ -406,3 +406,74 @@ if (currentUser) renderTableSeats();
   // Odbrojavanje svake sekunde
   setInterval(updateDailyButton, 1000);
 })();
+// === DUGME ZA DNEVNE NOVČIĆE (24H SAT) U GORNJOJ TRACI + ŽIVI SAT LIGE ===
+(function createLiveDailyBonusButton() {
+  const COOLDOWN_MS = 24 * 60 * 60 * 1000;
+  const BONUS_AMOUNT = 200;
+
+  // 1. Napravi dugme za dnevne novčiće pored novčanika ako ne postoji
+  const topControls = document.querySelector(".top-controls");
+  if (topControls && !document.getElementById("btnDailyBonus")) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "btnDailyBonus";
+    btn.style.cssText = "background:linear-gradient(90deg,#00c853,#009624);color:#fff;border:1px solid #a5ffcf;padding:6px 10px;border-radius:8px;font-weight:bold;font-size:0.82rem;cursor:pointer;";
+    btn.textContent = "🎁 Dnevni bonus";
+    topControls.insertBefore(btn, topControls.firstChild);
+  }
+
+  // 2. Odbrojavanje svake sekunde za dnevne novčiće + klik za preuzimanje
+  setInterval(() => {
+    const btn = document.getElementById("btnDailyBonus");
+    if (!btn || !currentUser) return;
+
+    const key = "nkc_last_bonus_" + (currentUser.storageKey || currentUser.name);
+    const lastClaim = Number(localStorage.getItem(key) || 0);
+    const remaining = COOLDOWN_MS - (Date.now() - lastClaim);
+
+    if (remaining <= 0) {
+      btn.disabled = false;
+      btn.style.background = "linear-gradient(90deg,#00c853,#009624)";
+      btn.style.cursor = "pointer";
+      btn.textContent = `🎁 +${BONUS_AMOUNT} 🪙`;
+      btn.onclick = async () => {
+        if (Date.now() - Number(localStorage.getItem(key) || 0) < COOLDOWN_MS) return;
+        localStorage.setItem(key, String(Date.now()));
+        if (currentUser.coins !== Infinity) {
+          currentUser.coins = (Number(currentUser.coins) || 0) + BONUS_AMOUNT;
+          updateHeaderUI();
+          if (typeof DB_URL !== "undefined" && typeof myDbKey !== "undefined" && myDbKey) {
+            await fetch(DB_URL + "/players/" + myDbKey + "/coins.json", {
+              method: "PUT",
+              body: JSON.stringify(currentUser.coins)
+            }).catch(() => {});
+          }
+        }
+        if (typeof sendLiveMessage === "function") {
+          sendLiveMessage("SYSTEM", `🎁 ${currentUser.name} je preuzeo dnevni bonus od +${BONUS_AMOUNT} 🪙!`);
+        }
+      };
+    } else {
+      btn.disabled = true;
+      btn.style.background = "rgba(255,255,255,0.12)";
+      btn.style.cursor = "not-allowed";
+      const totalSec = Math.floor(remaining / 1000);
+      const h = String(Math.floor(totalSec / 3600)).padStart(2, "0");
+      const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
+      const s = String(totalSec % 60).padStart(2, "0");
+      btn.textContent = `⏳ ${h}:${m}:${s}`;
+    }
+
+    // 3. Pokreni i sat za Ligu klanova (leagueTimer) do ponoći
+    const leagueEl = document.getElementById("leagueTimer");
+    if (leagueEl) {
+      const now = new Date();
+      const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+      const diff = Math.max(0, Math.floor((midnight - now) / 1000));
+      const lh = String(Math.floor(diff / 3600)).padStart(2, "0");
+      const lm = String(Math.floor((diff % 3600) / 60)).padStart(2, "0");
+      const ls = String(diff % 60).padStart(2, "0");
+      leagueEl.textContent = `${lh}:${lm}:${ls}`;
+    }
+  }, 1000);
+})();
