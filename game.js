@@ -273,3 +273,270 @@ document.getElementById("btnOpenGiftMenu").onclick = () => {
     btn.className = "gift-item-btn";
     btn.textContent = g.icon + " " + (lang === "sr" ? g.sr : g.en) + " (" + g.cost + " 🪙)";
     btn.onclick = () => sendGift(g);
+    tray.appendChild(btn);
+  });
+};
+
+function sendGift(gift) {
+  if (!selectedTargetPlayer) return;
+  if (currentUser.coins !== Infinity && currentUser.coins < gift.cost) {
+    alert("Nemate dovoljno novčića!");
+    return;
+  }
+  if (currentUser.coins !== Infinity) {
+    currentUser.coins -= gift.cost;
+    currentUser.points += Math.floor(gift.cost / 5);
+    checkAutoRankUp();
+  }
+  triggerViberKissAnimation(gift.icon);
+  if (leagueDay === 1 && currentUser.rankId !== 12) addClanLeaguePoints(currentUser.clan, gift.leaguePts);
+  addSystemMsg("🎁 " + currentUser.name + " šalje " + gift.icon + " igraču " + selectedTargetPlayer.name + "!");
+  updateHeaderUI();
+  renderTableSeats();
+  document.getElementById("giftTray").classList.add("hidden");
+  document.getElementById("actionBar").classList.add("hidden");
+}
+
+document.getElementById("btnSkip").onclick = () => {
+  document.getElementById("actionBar").classList.add("hidden");
+  document.getElementById("giftTray").classList.add("hidden");
+};
+
+function checkAutoRankUp() {
+  if (currentUser.rankId >= 4) return;
+  for (let r = 4; r >= 2; r--) {
+    const rankObj = RANKS.find(x => x.id === r);
+    if (currentUser.points >= rankObj.minPoints && currentUser.rankId < r) {
+      currentUser.rankId = r;
+      addSystemMsg("⭐ " + currentUser.name + " je napredovao u rang: " + getRankLabel(r, currentUser.gender) + "!");
+      break;
+    }
+  }
+}
+
+function openPlayerProfile(p) {
+  document.getElementById("profName").textContent = p.avatar + " " + p.name + " [" + p.clan + "]";
+  document.getElementById("profDetails").innerHTML =
+    "<p><strong>Rang:</strong> " + getRankLabel(p.rankId, p.gender) + "</p>" +
+    "<p><strong>Poeni:</strong> " + (p.points === Infinity ? "∞" : p.points) + " ⭐</p>";
+
+  const actions = document.getElementById("profActions");
+  actions.innerHTML = "";
+  if (p.id !== "me") {
+    const dmBtn = document.createElement("button");
+    dmBtn.className = "btn-neon-cyan full-width";
+    dmBtn.textContent = "🔒 Pošalji privatnu poruku (DM)";
+    dmBtn.onclick = () => {
+      document.getElementById("profileModal").classList.remove("active");
+      openPrivateChat(p);
+    };
+    actions.appendChild(dmBtn);
+  }
+  document.getElementById("profileModal").classList.add("active");
+}
+
+function addSystemMsg(text) {
+  const list = document.getElementById("publicMessages");
+  if (!list) return;
+  const div = document.createElement("div");
+  div.className = "msg-item system-msg";
+  div.textContent = text;
+  list.appendChild(div);
+  list.scrollTop = list.scrollHeight;
+}
+
+function addPublicMsg(sender, text) {
+  const list = document.getElementById("publicMessages");
+  const div = document.createElement("div");
+  div.className = "msg-item";
+  div.innerHTML = "<strong>" + sender + ":</strong> " + text;
+  list.appendChild(div);
+  list.scrollTop = list.scrollHeight;
+}
+
+document.getElementById("btnSendPublic").onclick = () => {
+  const input = document.getElementById("publicInput");
+  const txt = input.value.trim();
+  if (!txt || !currentUser) return;
+  addPublicMsg(currentUser.name, txt);
+  input.value = "";
+};
+
+document.getElementById("publicInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") document.getElementById("btnSendPublic").click();
+});
+
+document.getElementById("tabPublic").onclick = () => {
+  document.getElementById("tabPublic").classList.add("active");
+  document.getElementById("tabPrivate").classList.remove("active");
+  document.getElementById("publicChatView").classList.add("active");
+  document.getElementById("privateChatView").classList.remove("active");
+};
+
+document.getElementById("tabPrivate").onclick = () => {
+  document.getElementById("tabPrivate").classList.add("active");
+  document.getElementById("tabPublic").classList.remove("active");
+  document.getElementById("privateChatView").classList.add("active");
+  document.getElementById("publicChatView").classList.remove("active");
+};
+
+function openPrivateChat(p) {
+  activeDmPlayer = p;
+  document.getElementById("tabPrivate").click();
+  document.getElementById("dmTargetLabel").textContent = "Privatni čet sa: " + p.name;
+  document.getElementById("privateInput").disabled = false;
+  document.getElementById("btnSendPrivate").disabled = false;
+  renderPrivateMessages();
+}
+
+function renderPrivateMessages() {
+  const list = document.getElementById("privateMessages");
+  list.innerHTML = "";
+  if (!activeDmPlayer) return;
+  const msgs = dmHistory[activeDmPlayer.id] || [];
+  msgs.forEach(m => {
+    const div = document.createElement("div");
+    div.className = "msg-item";
+    div.innerHTML = "<strong>" + m.sender + ":</strong> " + m.text;
+    list.appendChild(div);
+  });
+  list.scrollTop = list.scrollHeight;
+}
+
+document.getElementById("btnSendPrivate").onclick = () => {
+  if (!activeDmPlayer || !currentUser) return;
+  const input = document.getElementById("privateInput");
+  const txt = input.value.trim();
+  if (!txt) return;
+  if (!dmHistory[activeDmPlayer.id]) dmHistory[activeDmPlayer.id] = [];
+  dmHistory[activeDmPlayer.id].push({ sender: currentUser.name, text: txt });
+  input.value = "";
+  renderPrivateMessages();
+  setTimeout(() => {
+    dmHistory[activeDmPlayer.id].push({ sender: activeDmPlayer.name, text: "💋 Ćao " + currentUser.name + "!" });
+    renderPrivateMessages();
+  }, 1000);
+};
+
+function renderShop() {
+  const coinList = document.getElementById("coinPackagesList");
+  const rankList = document.getElementById("rankPackagesList");
+  coinList.innerHTML = "";
+  rankList.innerHTML = "";
+
+  COIN_PACKAGES.forEach(pkg => {
+    const price = currency === "EUR" ? pkg.eur.toFixed(2) + " €" : pkg.rsd + " din.";
+    const card = document.createElement("div");
+    card.className = "shop-card";
+    card.innerHTML = "<div><strong>" + pkg.name + "</strong> (" + (pkg.coins + pkg.bonus).toLocaleString() + " 🪙)</div>" +
+      "<button class='btn-neon-cyan'>" + price + "</button>";
+    card.querySelector("button").onclick = () => {
+      if (currentUser.coins !== Infinity) currentUser.coins += (pkg.coins + pkg.bonus);
+      updateHeaderUI();
+      addSystemMsg("🛒 Kupljen paket " + pkg.name + "!");
+    };
+    coinList.appendChild(card);
+  });
+
+  RANKS.filter(r => r.buyable).forEach(r => {
+    const price = currency === "EUR" ? r.eur.toFixed(2) + " €" : r.rsd + " din.";
+    const card = document.createElement("div");
+    card.className = "shop-card";
+    card.innerHTML = "<div><strong>" + getRankLabel(r.id, currentUser ? currentUser.gender : "M") + "</strong></div>" +
+      "<button class='btn-neon-pink'>" + price + "</button>";
+    card.querySelector("button").onclick = () => {
+      if (currentUser.rankId < r.id) currentUser.rankId = r.id;
+      updateHeaderUI();
+      renderTableSeats();
+      addSystemMsg("👑 Otključan rang: " + getRankLabel(r.id, currentUser.gender) + "!");
+    };
+    rankList.appendChild(card);
+  });
+}
+
+document.getElementById("btnShop").onclick = () => {
+  renderShop();
+  document.getElementById("shopModal").classList.add("active");
+};
+
+document.getElementById("currEUR").onclick = () => {
+  currency = "EUR";
+  document.getElementById("currEUR").classList.add("active");
+  document.getElementById("currRSD").classList.remove("active");
+  renderShop();
+};
+
+document.getElementById("currRSD").onclick = () => {
+  currency = "RSD";
+  document.getElementById("currRSD").classList.add("active");
+  document.getElementById("currEUR").classList.remove("active");
+  renderShop();
+};
+
+function renderFrames() {
+  const grid = document.getElementById("framesGrid");
+  grid.innerHTML = "";
+  FRAMES.forEach(f => {
+    const card = document.createElement("div");
+    card.className = "frame-card";
+    const owned = currentUser && currentUser.frame === f.id;
+    card.innerHTML = "<div class='avatar-ring " + f.id + "' style='margin:0 auto 8px;'>😎</div>" +
+      "<div><strong>" + (lang === "sr" ? f.sr : f.en) + "</strong></div>" +
+      "<button class='btn-neon-purple'>" + (owned ? "Aktivno" : (f.cost === 0 ? "Besplatno" : f.cost + " 🪙")) + "</button>";
+    card.querySelector("button").onclick = () => {
+      if (currentUser.coins !== Infinity && currentUser.coins < f.cost) {
+        alert("Nemate dovoljno novčića!");
+        return;
+      }
+      if (currentUser.coins !== Infinity) currentUser.coins -= f.cost;
+      currentUser.frame = f.id;
+      updateHeaderUI();
+      renderTableSeats();
+      renderFrames();
+    };
+    grid.appendChild(card);
+  });
+}
+
+document.getElementById("btnFrames").onclick = () => {
+  renderFrames();
+  document.getElementById("framesModal").classList.add("active");
+};
+
+function addClanLeaguePoints(tag, pts) {
+  const c = clans.find(x => x.tag === tag);
+  if (c) c.points += pts;
+  renderLeague();
+}
+
+function renderLeague() {
+  const list = document.getElementById("clansLeaderboard");
+  if (!list) return;
+  list.innerHTML = "";
+  const sorted = [...clans].sort((a, b) => b.points - a.points);
+  sorted.forEach((c, idx) => {
+    const row = document.createElement("div");
+    row.className = "clan-row";
+    row.innerHTML = "<span>#" + (idx + 1) + " <strong>[" + c.tag + "] " + c.name + "</strong></span><span>" + c.points.toLocaleString() + " pts</span>";
+    list.appendChild(row);
+  });
+}
+
+document.getElementById("btnOpenLeague").onclick = () => {
+  renderLeague();
+  document.getElementById("leagueModal").classList.add("active");
+};
+
+document.getElementById("btnToggleLeagueDay").onclick = () => {
+  leagueDay = leagueDay === 1 ? 2 : 1;
+  document.getElementById("leagueDayBadge").textContent = leagueDay === 1 ? "🏆 DAN 1: POKLONI" : "🏆 DAN 2: POLJUPCI";
+};
+
+document.getElementById("btnSimulatePayout").onclick = () => {
+  addSystemMsg("🏆 Liga je završena! Nagrade su podeljene top 3 klana!");
+  document.getElementById("leagueModal").classList.remove("active");
+};
+
+document.getElementById("btnBossPanel").onclick = () => {
+  const selCoins = document.getElementById("bossTargetCoins");
+  const selRankUser = document.getElementById("bossTargetRankUser");
