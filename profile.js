@@ -209,3 +209,43 @@ openPlayerProfile = async function(p) {
       currentUser.clan = newClan;
       if (typeof DB_URL !== "undefined" && typeof myDbKey !== "undefined" && myDbKey) {
         await fetch(DB_URL + "/players/" + myDbKey + "/clan.json", {
+          method: "PUT",
+          body: JSON.stringify(newClan)
+        }).catch(() => {});
+      }
+      alert("✅ Promenio si klan u [" + newClan + "]!");
+      openPlayerProfile(currentUser);
+    };
+  } else {
+    const dmBtn = document.createElement("button");
+    dmBtn.type = "button";
+    dmBtn.className = "btn-neon-cyan full-width";
+    dmBtn.textContent = "🔒 Pošalji privatnu poruku (DM)";
+    dmBtn.onclick = function() {
+      document.getElementById("profileModal").classList.remove("active");
+      openPrivateChat(target);
+    };
+    actions.appendChild(dmBtn);
+
+    const giftFromProfBtn = document.createElement("button");
+    giftFromProfBtn.type = "button";
+    giftFromProfBtn.className = "btn-neon-pink full-width";
+    giftFromProfBtn.style.marginTop = "8px";
+    giftFromProfBtn.textContent = "🎁 Pošalji poklon ovom igraču";
+    giftFromProfBtn.onclick = function() {
+      document.getElementById("profileModal").classList.remove("active");
+      selectedTargetPlayer = target;
+      const actionBar = document.getElementById("actionBar");
+      actionBar.classList.remove("hidden");
+      actionBar.style.display = "block";
+      document.getElementById("actionPrompt").innerHTML = "Izabran igrač: <strong>" + target.name + "</strong>";
+      document.getElementById("btnKiss").style.display = (currentUser.gender === target.gender) ? "none" : "inline-block";
+      if (typeof document.getElementById("btnOpenGiftMenu").onclick === "function") {
+        document.getElementById("btnOpenGiftMenu").onclick();
+      }
+    };
+    actions.appendChild(giftFromProfBtn);
+  }
+
+  document.getElementById("profileModal").classList.add("active");
+};
