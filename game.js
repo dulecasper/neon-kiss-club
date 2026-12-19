@@ -9,12 +9,12 @@ let activeDmPlayer = null;
 let lastActivityTime = Date.now();
 
 let currentUser = null;
-let players = new Array();
+let players = [];
 let clans = JSON.parse(JSON.stringify(INITIAL_CLANS));
 let dmHistory = {};
 
 function getRankLabel(rankId, gender) {
-  const r = RANKS.find(x => x.id === rankId) || RANKS.at(0);
+  const r = RANKS.find(x => x.id === rankId) || RANKS[0];
   if (lang === "en") return r.en;
   return gender === "F" ? r.srF : r.srM;
 }
@@ -31,7 +31,8 @@ setInterval(() => {
   const remainingSec = Math.max(0, Math.floor((15 * 60 * 1000 - idleMs) / 1000));
   const min = Math.floor(remainingSec / 60);
   const sec = remainingSec % 60;
-  document.getElementById("afkCountdown").textContent = "AFK: " + min + ":" + (sec < 10 ? "0" : "") + sec;
+  const afkEl = document.getElementById("afkCountdown");
+  if (afkEl) afkEl.textContent = "AFK: " + min + ":" + (sec < 10 ? "0" : "") + sec;
   if (idleMs >= 15 * 60 * 1000) {
     alert("Izbačeni ste sa stola zbog 15 minuta neaktivnosti.");
     location.reload();
@@ -40,6 +41,42 @@ setInterval(() => {
 
 window.addEventListener("click", resetAfkTimer);
 window.addEventListener("keydown", resetAfkTimer);
+
+// Prijava preko Google naloga
+window.handleGoogleLogin = function(response) {
+  try {
+    const base64Url = response.credential.split('.')[1];
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const jsonPayload = decodeURIComponent(atob(base64).split('').map(c => {
+      return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+    }).join(''));
+    const googleUser = JSON.parse(jsonPayload);
+
+    const nick = (googleUser.given_name || googleUser.name || "GoogleIgrač").slice(0, 16);
+    const gender = document.getElementById("inputGender").value || "M";
+    const key = "google_" + googleUser.email.toLowerCase();
+
+    let accounts = JSON.parse(localStorage.getItem("nkc_users") || "{}");
+    if (!accounts[key]) {
+      accounts[key] = {
+        name: nick,
+        gender: gender,
+        password: "GOOGLE_AUTH",
+        rankId: 1,
+        coins: 3000,
+        points: 0,
+        frame: "frame-default",
+        clan: "VELVET",
+        lastBonus: ""
+      };
+      localStorage.setItem("nkc_users", JSON.stringify(accounts));
+    }
+
+    finishLogin(accounts[key], key, false);
+  } catch (err) {
+    alert("Greška pri Google prijavi. Pokušaj ponovo.");
+  }
+};
 
 function enterClub(isBossMode) {
   const nick = document.getElementById("inputNick").value.trim() || (isBossMode ? "BOSS" : "Igrač");
@@ -80,12 +117,20 @@ function enterClub(isBossMode) {
     }
   }
 
-  const saved = accounts[key];
+  finishLogin(accounts[key], key, isBossMode, nick, gender);
+}
+
+function finishLogin(saved, storageKey, isBossMode, fallbackNick, fallbackGender) {
+  let accounts = JSON.parse(localStorage.getItem("nkc_users") || "{}");
+  const name = isBossMode ? (fallbackNick || "BOSS") : saved.name;
+  const gender = isBossMode ? (fallbackGender || "M") : saved.gender;
+
   currentUser = {
     id: "me",
-    name: isBossMode ? nick : saved.name,
-    gender: isBossMode ? gender : saved.gender,
-    avatar: isBossMode ? "👑" : ((isBossMode ? gender : saved.gender) === "F" ? "💃" : "🕺"),
+    storageKey: storageKey,
+    name: name,
+    gender: gender,
+    avatar: isBossMode ? "👑" : (gender === "F" ? "💃" : "🕺"),
     rankId: isBossMode ? 12 : saved.rankId,
     coins: isBossMode ? Infinity : Number(saved.coins),
     points: isBossMode ? Infinity : Number(saved.points),
@@ -100,6 +145,7 @@ function enterClub(isBossMode) {
       saved.lastBonus = today;
       currentUser.coins += 1000;
       saved.coins = currentUser.coins;
+      accounts[storageKey] = saved;
       localStorage.setItem("nkc_users", JSON.stringify(accounts));
       addSystemMsg("🎁 Dobrodošli " + currentUser.name + "! Dodeljeno 3.000 + 1.000 dnevnih novčića!");
     } else {
@@ -110,7 +156,7 @@ function enterClub(isBossMode) {
     addSystemMsg("👑 BOSS " + currentUser.name + " je ušao za sto!");
   }
 
-  players = new Array(currentUser).concat(JSON.parse(JSON.stringify(INITIAL_BOTS)));
+  players = [currentUser].concat(JSON.parse(JSON.stringify(INITIAL_BOTS)));
   document.getElementById("loginModal").classList.remove("active");
   updateHeaderUI();
   renderTableSeats();
@@ -119,21 +165,20 @@ function enterClub(isBossMode) {
   renderLeague();
 }
 
-document.getElementById("btnEnterMember").onclick = function() { enterClub(false); };
-document.getElementById("btnEnterBoss").onclick = function() { enterClub(true); };
+document.getElementById("btnEnterMember").onclick = () => enterClub(false);
+document.getElementById("btnEnterBoss").onclick = () => enterClub(true);
 
 function updateHeaderUI() {
   if (!currentUser) return;
   document.getElementById("userCoins").textContent = currentUser.coins === Infinity ? "∞" : currentUser.coins.toLocaleString();
   document.getElementById("userPoints").textContent = currentUser.points === Infinity ? "∞" : currentUser.points.toLocaleString();
-  if (currentUser.rankId !== 12) {
+  if (currentUser.rankId !== 12 && currentUser.storageKey) {
     let accounts = JSON.parse(localStorage.getItem("nkc_users") || "{}");
-    const key = currentUser.name.toLowerCase();
-    if (accounts[key]) {
-      accounts[key].coins = currentUser.coins;
-      accounts[key].points = currentUser.points;
-      accounts[key].rankId = currentUser.rankId;
-      accounts[key].frame = currentUser.frame;
+    if (accounts[currentUser.storageKey]) {
+      accounts[currentUser.storageKey].coins = currentUser.coins;
+      accounts[currentUser.storageKey].points = currentUser.points;
+      accounts[currentUser.storageKey].rankId = currentUser.rankId;
+      accounts[currentUser.storageKey].frame = currentUser.frame;
       localStorage.setItem("nkc_users", JSON.stringify(accounts));
     }
   }
@@ -170,14 +215,14 @@ function renderTableSeats() {
     seat.appendChild(ring);
     seat.appendChild(nameEl);
     seat.appendChild(rankEl);
-    seat.onclick = function() { openPlayerProfile(p); };
+    seat.onclick = () => openPlayerProfile(p);
     container.appendChild(seat);
   });
 }
 
-document.getElementById("btnSpin").onclick = function() {
+document.getElementById("btnSpin").onclick = () => {
   const otherPlayers = players.filter(p => p.id !== "me");
-  const target = otherPlayers.at(Math.floor(Math.random() * otherPlayers.length));
+  const target = otherPlayers[Math.floor(Math.random() * otherPlayers.length)];
   const targetIndex = players.findIndex(p => p.id === target.id);
   const targetAngle = targetIndex * (360 / players.length);
   currentRotation += 1440 + (targetAngle - (currentRotation % 360));
@@ -188,11 +233,11 @@ document.getElementById("btnSpin").onclick = function() {
     selectedTargetPlayer = target;
     renderTableSeats();
     document.getElementById("actionBar").classList.remove("hidden");
-    document.getElementById("actionPrompt").textContent = "Flaša je pokazala na: " + target.name + " (" + getRankLabel(target.rankId, target.gender) + ")";
+    document.getElementById("actionPrompt").innerHTML = "Flaša je pokazala na: <strong>" + target.name + "</strong> (" + getRankLabel(target.rankId, target.gender) + ")";
   }, 3300);
 };
 
-document.getElementById("btnKiss").onclick = function() {
+document.getElementById("btnKiss").onclick = () => {
   if (!selectedTargetPlayer) return;
   triggerViberKissAnimation("💋");
   if (currentUser.points !== Infinity) {
@@ -219,7 +264,7 @@ function triggerViberKissAnimation(emoji) {
   }
 }
 
-document.getElementById("btnOpenGiftMenu").onclick = function() {
+document.getElementById("btnOpenGiftMenu").onclick = () => {
   const tray = document.getElementById("giftTray");
   tray.classList.toggle("hidden");
   tray.innerHTML = "";
@@ -227,43 +272,4 @@ document.getElementById("btnOpenGiftMenu").onclick = function() {
     const btn = document.createElement("button");
     btn.className = "gift-item-btn";
     btn.textContent = g.icon + " " + (lang === "sr" ? g.sr : g.en) + " (" + g.cost + " 🪙)";
-    btn.onclick = function() { sendGift(g); };
-    tray.appendChild(btn);
-  });
-};
-
-function sendGift(gift) {
-  if (!selectedTargetPlayer) return;
-  if (currentUser.coins !== Infinity && currentUser.coins < gift.cost) { alert("Nemate dovoljno novčića!"); return; }
-  if (currentUser.coins !== Infinity) {
-    currentUser.coins -= gift.cost;
-    currentUser.points += Math.floor(gift.cost / 5);
-    checkAutoRankUp();
-  }
-  triggerViberKissAnimation(gift.icon);
-  if (leagueDay === 1 && currentUser.rankId !== 12) addClanLeaguePoints(currentUser.clan, gift.leaguePts);
-  addSystemMsg("🎁 " + currentUser.name + " šalje " + gift.icon + " igraču " + selectedTargetPlayer.name + "!");
-  updateHeaderUI();
-  renderTableSeats();
-  document.getElementById("giftTray").classList.add("hidden");
-  document.getElementById("actionBar").classList.add("hidden");
-}
-
-document.getElementById("btnSkip").onclick = function() {
-  document.getElementById("actionBar").classList.add("hidden");
-  document.getElementById("giftTray").classList.add("hidden");
-};
-
-function checkAutoRankUp() {
-  if (currentUser.rankId >= 4) return;
-  for (let r = 4; r >= 2; r--) {
-    const rankObj = RANKS.find(x => x.id === r);
-    if (currentUser.points >= rankObj.minPoints && currentUser.rankId < r) {
-      currentUser.rankId = r;
-      addSystemMsg("⭐ " + currentUser.name + " je napredovao u rang: " + getRankLabel(r, currentUser.gender) + "!");
-      break;
-    }
-  }
-}
-
-function openPlayerProfile(p) {
+    btn.onclick = () => sendGift(g);
