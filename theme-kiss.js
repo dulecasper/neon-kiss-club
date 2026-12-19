@@ -477,23 +477,28 @@ if (currentUser) renderTableSeats();
     }
   }, 1000);
 })();
-// === PODRŠKA ZA ANIMIRANE GIF SLIKE U PROFILU I ZA STOLOM ===
-const origOpenProfForGif = openPlayerProfile;
+// === OTKLJUČAVANJE GIF FAJLOVA NA ANDROIDU + UNOS GIF LINKA ===
+const origOpenProfForGif2 = openPlayerProfile;
 openPlayerProfile = async function(p) {
-  await origOpenProfForGif(p);
+  await origOpenProfForGif2(p);
 
-  const fileInput = document.querySelector("#profActions input[type='file']");
-  if (!fileInput) return;
+  const actions = document.getElementById("profActions");
+  const fileInput = actions ? actions.querySelector("input[type='file']") : null;
+  if (!actions || !fileInput) return;
 
-  fileInput.accept = "image/gif,image/png,image/jpeg,image/webp,image/*";
+  // "*/*" tera Android tablet da otvori pravi menadžer fajlova gde se vide svi .gif fajlovi!
+  fileInput.removeAttribute("accept");
+  fileInput.setAttribute("accept", "*/*");
+
   fileInput.onchange = function(e) {
     const file = e.target.files[0];
     if (!file) return;
 
-    // Ako je GIF, čuvamo ga bez <canvas> obrade da ostane animiran!
-    if (file.type === "image/gif") {
-      if (file.size > 1500000) {
-        alert("GIF slika je prevelika (maksimum je 1.5 MB). Izaberi kraći/manji GIF!");
+    const isGif = file.type === "image/gif" || /\.gif$/i.test(file.name);
+
+    if (isGif) {
+      if (file.size > 2500000) {
+        alert("GIF fajl je prevelik (maksimum je 2.5 MB). Izaberi manji GIF ili nalepi GIF link!");
         return;
       }
       const reader = new FileReader();
@@ -518,7 +523,7 @@ openPlayerProfile = async function(p) {
       return;
     }
 
-    // Za obične slike (JPG/PNG) ostaje standardno smanjenje
+    // Za obične slike (JPG/PNG)
     const reader = new FileReader();
     reader.onload = function(ev) {
       const img = new Image();
@@ -553,4 +558,34 @@ openPlayerProfile = async function(p) {
     };
     reader.readAsDataURL(file);
   };
+
+  // Dodaj i dugme za direktan GIF link (URL)
+  if (!document.getElementById("btnSetGifUrl")) {
+    const urlBtn = document.createElement("button");
+    urlBtn.type = "button";
+    urlBtn.id = "btnSetGifUrl";
+    urlBtn.className = "btn-neon-cyan full-width";
+    urlBtn.style.marginTop = "8px";
+    urlBtn.textContent = "🎞️ Nalepi link od GIF-a (URL)";
+    urlBtn.onclick = async function() {
+      const url = prompt("Nalepi direktan link do GIF slike (završava se na .gif):");
+      if (!url || !url.trim()) return;
+      const cleanUrl = url.trim();
+      currentUser.photoUrl = cleanUrl;
+      if (currentUser.storageKey) {
+        localStorage.setItem("nkc_custom_pic_" + currentUser.storageKey, cleanUrl);
+      }
+      renderTableSeats();
+      openPlayerProfile(currentUser);
+      if (typeof DB_URL !== "undefined" && typeof myDbKey !== "undefined" && myDbKey) {
+        try {
+          await fetch(DB_URL + "/players/" + myDbKey + "/photoUrl.json", {
+            method: "PUT",
+            body: JSON.stringify(cleanUrl)
+          });
+        } catch (err) {}
+      }
+    };
+    actions.insertBefore(urlBtn, actions.children[2] || null);
+  }
 };
