@@ -595,3 +595,11 @@ advanceTurnToNext = function() {
   const nextDbId = nextPlayer.id === "me" ? myDbKey : nextPlayer.id;
   setRoomTurn(nextDbId, nextPlayer.name, "IDLE");
 };
+// === PREMEŠTANJE DUGMETA "ODJAVI SE" U GORNJI MENI IZNAD ČETA ===
+(function moveLogoutAboveChat() {
+  const btn = document.getElementById("btnLogout");
+  const topControls = document.querySelector(".top-controls");
+  if (!btn || !topControls) return;
+  btn.style.cssText = "background:#ff2a85;color:#fff;border:1px solid #fff;padding:6px 10px;border-radius:8px;font-weight:bold;font-size:0.85rem;cursor:pointer;margin-left:4px;";
+  topControls.appendChild(btn);
+})();
