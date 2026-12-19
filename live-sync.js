@@ -468,3 +468,120 @@ document.getElementById("btnSpin").onclick = async function() {
     btnKiss.style.display = (currentUser.gender === target.gender) ? "none" : "inline-block";
   }, 3300);
 };
+// === REDOSLED POTEZA ZA FLAŠU (DA NE MOGU DVOJE U ISTO VREME) ===
+let currentTurnState = { holderId: null, holderName: "", status: "IDLE", updatedAt: 0 };
+
+async function setRoomTurn(holderId, holderName, status) {
+  if (typeof DB_URL === "undefined") return;
+  const payload = {
+    holderId: holderId,
+    holderName: holderName,
+    status: status,
+    updatedAt: Date.now()
+  };
+  currentTurnState = payload;
+  updateTurnButtonUI();
+  await fetch(DB_URL + "/room_turn.json", {
+    method: "PUT",
+    body: JSON.stringify(payload)
+  }).catch(() => {});
+}
+
+function advanceTurnToNext(preferredPlayer) {
+  if (!players || players.length === 0) return;
+  let nextPlayer = preferredPlayer;
+  if (!nextPlayer) {
+    const myIdx = players.findIndex(p => p.id === "me");
+    nextPlayer = players[(myIdx + 1) % players.length];
+  }
+  const nextDbId = nextPlayer.id === "me" ? myDbKey : nextPlayer.id;
+  setRoomTurn(nextDbId, nextPlayer.name, "IDLE");
+}
+
+function updateTurnButtonUI() {
+  const spinBtn = document.getElementById("btnSpin");
+  if (!spinBtn || !currentUser || !myDbKey) return;
+
+  const isMyTurn = !currentTurnState.holderId || currentTurnState.holderId === myDbKey;
+
+  if (currentTurnState.status === "SPINNING") {
+    spinBtn.disabled = true;
+    spinBtn.style.opacity = "0.5";
+    spinBtn.textContent = "🍾 Flaša se vrti...";
+  } else if (isMyTurn) {
+    spinBtn.disabled = false;
+    spinBtn.style.opacity = "1";
+    spinBtn.textContent = "🍾 ZAVRTI FLAŠU";
+  } else {
+    spinBtn.disabled = true;
+    spinBtn.style.opacity = "0.5";
+    spinBtn.textContent = "⏳ Na redu: " + (currentTurnState.holderName || "drugi igrač");
+  }
+}
+
+// Zaključavanje flaše pri kliku na ZAVRTI FLAŠU
+const origBtnSpinTurn = document.getElementById("btnSpin").onclick;
+document.getElementById("btnSpin").onclick = async function(e) {
+  if (currentTurnState.holderId && currentTurnState.holderId !== myDbKey && (Date.now() - currentTurnState.updatedAt < 20000)) {
+    alert("Sačekaj svoj red! Trenutno igra: " + currentTurnState.holderName);
+    return;
+  }
+  const otherPlayers = players.filter(p => p.id !== "me");
+  if (otherPlayers.length === 0) {
+    alert("Sačekaj da uđe još bar jedan igrač za sto!");
+    return;
+  }
+
+  await setRoomTurn(myDbKey, currentUser.name, "SPINNING");
+  if (typeof origBtnSpinTurn === "function") {
+    origBtnSpinTurn.call(this, e);
+  }
+  setTimeout(() => {
+    setRoomTurn(myDbKey, currentUser.name, "ACTION");
+  }, 3300);
+};
+
+// Prebacivanje reda na sledećeg igrača posle poljupca, poklona ili preskakanja
+const origBtnKissTurn = document.getElementById("btnKiss").onclick;
+document.getElementById("btnKiss").onclick = async function(e) {
+  const targetForNext = selectedTargetPlayer;
+  if (typeof origBtnKissTurn === "function") await origBtnKissTurn.call(this, e);
+  advanceTurnToNext(targetForNext);
+};
+
+const origSendGiftTurn = sendGift;
+sendGift = async function(gift) {
+  const targetForNext = selectedTargetPlayer;
+  await origSendGiftTurn(gift);
+  advanceTurnToNext(targetForNext);
+};
+
+document.getElementById("btnSkip").onclick = function() {
+  const targetForNext = selectedTargetPlayer;
+  document.getElementById("actionBar").classList.add("hidden");
+  document.getElementById("actionBar").style.display = "none";
+  document.getElementById("giftTray").classList.add("hidden");
+  advanceTurnToNext(targetForNext);
+};
+
+// Sinhronizacija ko je na redu iz Firebase baze svake 1.5 sekunde
+setInterval(async () => {
+  if (!currentUser || !myDbKey || typeof DB_URL === "undefined") return;
+  try {
+    const res = await fetch(DB_URL + "/room_turn.json");
+    const t = await res.json();
+    if (!t || !t.holderId) {
+      await setRoomTurn(myDbKey, currentUser.name, "IDLE");
+      return;
+    }
+    const holderStillAtTable = players.some(p => (p.id === "me" ? myDbKey : p.id) === t.holderId);
+    const timedOut = (Date.now() - t.updatedAt) > 20000;
+
+    if (!holderStillAtTable || timedOut) {
+      await setRoomTurn(myDbKey, currentUser.name, "IDLE");
+    } else {
+      currentTurnState = t;
+      updateTurnButtonUI();
+    }
+  } catch (e) {}
+}, 1500);
