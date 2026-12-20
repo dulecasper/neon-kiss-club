@@ -494,4 +494,77 @@ button:hover { transform: translateY(-1px); }
   align-items: center !important;
   justify-content: center !important;
 }
+/* === VIP NEONSKI STO I POZADINA === */
+.table-arena {
+  background: radial-gradient(circle at center, rgba(255, 0, 127, 0.08) 0%, rgba(11, 7, 22, 0.95) 75%) !important;
+}
+
+.table-circle {
+  position: relative;
+  background: 
+    radial-gradient(circle at center, rgba(255, 0, 127, 0.22) 0%, rgba(138, 43, 226, 0.14) 38%, rgba(14, 10, 28, 0.92) 78%),
+    repeating-radial-gradient(circle at center, rgba(255, 255, 255, 0.02) 0px, rgba(255, 255, 255, 0.02) 1px, transparent 1px, transparent 18px) !important;
+  border: 2px solid rgba(255, 0, 127, 0.65) !important;
+  border-radius: 32px !important;
+  box-shadow: 
+    0 0 28px rgba(255, 0, 127, 0.35),
+    0 0 55px rgba(0, 240, 255, 0.18),
+    inset 0 0 35px rgba(255, 0, 127, 0.22),
+    inset 0 0 15px rgba(0, 240, 255, 0.15) !important;
+  overflow: hidden;
+}
+
+/* Svetlosni krug i prsten u sredini stola iza flaše */
+.table-circle::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 210px;
+  height: 210px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1.5px dashed rgba(0, 240, 255, 0.35);
+  background: radial-gradient(circle, rgba(255, 0, 127, 0.18) 0%, rgba(0, 240, 255, 0.08) 55%, transparent 75%);
+  box-shadow: 0 0 30px rgba(255, 0, 127, 0.25), inset 0 0 20px rgba(0, 240, 255, 0.2);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Drugi tanki neonski prsten u centru */
+.table-circle::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 145px;
+  height: 145px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1px solid rgba(255, 0, 127, 0.45);
+  box-shadow: 0 0 18px rgba(255, 0, 127, 0.35);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.bottle-wrapper,
+#seatsContainer {
+  position: relative;
+  z-index: 2;
+}
+
+/* Lepši izgled praznih mesta (+) oko stola */
+.seat {
+  background: rgba(24, 18, 48, 0.72) !important;
+  backdrop-filter: blur(6px);
+  border: 1.5px solid rgba(0, 240, 255, 0.32) !important;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.45), inset 0 0 10px rgba(0, 240, 255, 0.08) !important;
+  transition: all 0.25s ease !important;
+}
+
+.seat:hover {
+  border-color: #ff007f !important;
+  box-shadow: 0 0 16px rgba(255, 0, 127, 0.55) !important;
+  transform: scale(1.04);
+}
 
