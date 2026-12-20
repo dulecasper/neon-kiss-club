@@ -666,3 +666,31 @@ openPlayerProfile = async function(p) {
     gate.remove();
   };
 })();
+// === PRIORITET PRAVE SLIKE SA PROFILA IZNAD PODRAZUMEVANOG AVATARA ===
+setInterval(async () => {
+  if (typeof DB_URL === "undefined" || !Array.isArray(players)) return;
+  try {
+    const res = await fetch(DB_URL + "/players.json");
+    const dbPlayers = await res.json();
+    if (!dbPlayers) return;
+
+    let changed = false;
+    players.forEach(p => {
+      const dbKey = (p.id === "me" && typeof myDbKey !== "undefined") ? myDbKey : p.id;
+      const dbUser = dbPlayers[dbKey];
+      const realPic = (p.id === "me" && currentUser && currentUser.photoUrl)
+        ? currentUser.photoUrl
+        : (dbUser && dbUser.photoUrl ? dbUser.photoUrl : "");
+
+      if (realPic && p.photoUrl !== realPic) {
+        p.photoUrl = realPic;
+        if (p.id === "me" && currentUser) currentUser.photoUrl = realPic;
+        changed = true;
+      }
+    });
+
+    if (changed && typeof renderTableSeats === "function") {
+      renderTableSeats();
+    }
+  } catch (e) {}
+}, 2000);
