@@ -1,23 +1,19 @@
-// === STRANICA / MODAL SA SPISKOM SVIH ČLANOVA I SLIKAMA IZ FIREBASE-A ===
+// === STRANICA / MODAL SA SPISKOM SVIH ČLANOVA I SLIKAMA ===
 (function () {
   let cachedMembers = [];
 
   function initMembersPage() {
-    // 1. Dodaj dugme "Članovi" u gornji meni
-    const shopBtn = document.querySelector('[data-open="shopModal"], #btnOpenShop');
-    const topBar = shopBtn ? shopBtn.parentElement : document.querySelector(".top-bar, header, .nav-actions");
-
-    if (topBar && !document.getElementById("btnOpenMembers")) {
+    const controls = document.querySelector(".top-controls");
+    if (controls && !document.getElementById("btnOpenMembers")) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.id = "btnOpenMembers";
-      btn.className = shopBtn ? shopBtn.className : "btn-nav";
-      btn.innerHTML = "👥 Članovi";
+      btn.className = "btn-neon-pink";
+      btn.textContent = "👥 Članovi";
       btn.onclick = openMembersModal;
-      topBar.appendChild(btn);
+      controls.appendChild(btn);
     }
 
-    // 2. Stilovi za kartice i slike članova
     if (!document.getElementById("membersStyles")) {
       const style = document.createElement("style");
       style.id = "membersStyles";
@@ -48,6 +44,7 @@
           padding: 12px 8px;
           text-align: center;
           position: relative;
+          cursor: pointer;
           transition: transform 0.2s ease, border-color 0.2s ease;
         }
         .member-card:hover {
@@ -101,7 +98,6 @@
       document.head.appendChild(style);
     }
 
-    // 3. Modalni prozor
     if (!document.getElementById("membersModal")) {
       const modal = document.createElement("div");
       modal.id = "membersModal";
@@ -135,38 +131,50 @@
     document.getElementById("memberSearchInput").value = "";
     modal.style.display = "flex";
     modal.classList.add("active");
-    grid.innerHTML = `<p style="grid-column:1/-1;text-align:center;">Učitavanje svih članova iz baze...</p>`;
+    grid.innerHTML = `<p style="grid-column:1/-1;text-align:center;">Učitavanje članova iz baze...</p>`;
 
-    try {
-      if (typeof DB_URL !== "undefined") {
-        const res = await fetch(DB_URL + "/players.json");
-        const data = await res.json();
-        const list = [];
+    const mapByName = new Map();
 
-        if (data && typeof data === "object") {
-          Object.keys(data).forEach((key) => {
-            const p = data[key];
-            if (p && p.name) {
-              list.push({ id: key, ...p });
-            }
-          });
-        }
-
-        // Dodaj i trenutnog korisnika ako još nije u listi
-        if (typeof currentUser !== "undefined" && currentUser) {
-          const exists = list.some(x => x.name === currentUser.name);
-          if (!exists) list.unshift(currentUser);
-        }
-
-        // Sortiraj po broju poena/zvezdica od najvećeg ka najmanjem
-        list.sort((a, b) => (Number(b.points) || 0) - (Number(a.points) || 0));
-        cachedMembers = list;
-      } else if (typeof players !== "undefined") {
-        cachedMembers = [...players];
+    // 1. Učitaj sve iz Firebase grane /players.json (i /accounts.json ako postoji)
+    if (typeof DB_URL !== "undefined" && DB_URL) {
+      const endpoints = ["/players.json", "/accounts.json", "/users.json"];
+      for (const ep of endpoints) {
+        try {
+          const res = await fetch(DB_URL + ep);
+          if (!res.ok) continue;
+          const data = await res.json();
+          if (data && typeof data === "object") {
+            Object.keys(data).forEach((key) => {
+              const p = data[key];
+              if (p && p.name) {
+                const prev = mapByName.get(p.name) || {};
+                mapByName.set(p.name, { id: key, ...prev, ...p });
+              }
+            });
+          }
+        } catch (e) {}
       }
-    } catch (e) {
-      console.error("Greška pri učitavanju članova:", e);
     }
+
+    // 2. Dodaj igrače sa stola ako nisu u bazi
+    if (typeof players !== "undefined" && Array.isArray(players)) {
+      players.forEach((p) => {
+        if (p && p.name) {
+          const prev = mapByName.get(p.name) || {};
+          mapByName.set(p.name, { ...prev, ...p });
+        }
+      });
+    }
+
+    // 3. Dodaj trenutnog korisnika
+    if (typeof currentUser !== "undefined" && currentUser && currentUser.name) {
+      const prev = mapByName.get(currentUser.name) || {};
+      mapByName.set(currentUser.name, { ...prev, ...currentUser });
+    }
+
+    const list = Array.from(mapByName.values());
+    list.sort((a, b) => (Number(b.points) || 0) - (Number(a.points) || 0));
+    cachedMembers = list;
 
     renderMembersGrid();
   }
@@ -186,9 +194,9 @@
 
     const now = Date.now();
 
-    grid.innerHTML = filtered.map(m => {
+    grid.innerHTML = filtered.map((m, idx) => {
       const name = m.name || "Član";
-      const avatarVal = m.photo || m.avatar || m.picture || m.img || "";
+      const avatarVal = m.photoUrl || m.photo || m.avatar || "";
       const isImg = typeof avatarVal === "string" && (avatarVal.startsWith("http") || avatarVal.startsWith("data:image"));
       const avatarHtml = isImg
         ? `<img src="${avatarVal}" alt="${name}" class="member-pic" />`
@@ -196,10 +204,10 @@
 
       const rankId = m.rankId || m.rank || 1;
       const rankText = typeof getRankLabel === "function" ? getRankLabel(rankId, m.gender || "M") : `Rang ${rankId}`;
-      const isOnline = m.lastSeen && (now - Number(m.lastSeen) < 120000);
+      const isOnline = m.lastSeen && (now - Number(m.lastSeen) < 180000);
 
       return `
-        <div class="member-card">
+        <div class="member-card" data-idx="${idx}">
           ${isOnline ? `<span class="member-online-dot" title="Trenutno u klubu"></span>` : ""}
           ${avatarHtml}
           <div class="member-name">${name}</div>
@@ -208,6 +216,18 @@
         </div>
       `;
     }).join("");
+
+    // Klik na karticu člana otvara njegov profil
+    grid.querySelectorAll(".member-card").forEach((card) => {
+      card.onclick = () => {
+        const member = filtered[Number(card.dataset.idx)];
+        if (member && typeof openPlayerProfile === "function") {
+          document.getElementById("membersModal").classList.remove("active");
+          document.getElementById("membersModal").style.display = "none";
+          openPlayerProfile(member);
+        }
+      };
+    });
   }
 
   if (document.readyState === "loading") {
