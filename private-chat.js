@@ -161,3 +161,46 @@
     if (changed) { updateBadge(); if (isOpen) renderContacts(); }
   }, 2000);
 })();
+// === MOBILNI PRIKAZ MESSENGERA (USPRAVNI TELEFON BEZ ROTIRANJA) ===
+(function fixMessengerMobileLayout() {
+  const st = document.createElement("style");
+  st.textContent = `
+    #msgInp {
+      min-width: 0 !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+    }
+    #btnSendMsg {
+      flex-shrink: 0 !important;
+      min-width: 48px !important;
+      height: 40px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    @media (max-width: 650px) {
+      #msgModal > div > div:nth-child(2) {
+        flex-direction: column !important;
+      }
+      #msgContacts {
+        width: 100% !important;
+        max-width: 100% !important;
+        max-height: 78px !important;
+        border-right: none !important;
+        border-bottom: 1px solid #334155 !important;
+        display: flex !important;
+        flex-direction: row !important;
+        gap: 6px !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        box-sizing: border-box !important;
+      }
+      #msgContacts > div {
+        flex-shrink: 0 !important;
+        min-width: 115px !important;
+        margin-bottom: 0 !important;
+      }
+    }
+  `;
+  document.head.appendChild(st);
+})();
