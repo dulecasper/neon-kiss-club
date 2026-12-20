@@ -10,7 +10,8 @@
   "orientation": "portrait",
   "icons": [
     {
-      "src": "icon-512.png",
+      "src": "kiss_115205.png",
+
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
