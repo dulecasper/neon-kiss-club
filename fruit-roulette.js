@@ -1,22 +1,21 @@
 // === NEON KISS: VOCNA RULETKA (DEO 1) ===
 (function () {
-  const FRUITS = [
-    { id: 0, name: "Trešnje", emoji: "🍒", mult: 5 },
-    { id: 1, name: "Grožđe", emoji: "🍇", mult: 5 },
+  const FRUITS = new Array(
+    { id: 0, name: "Tresnje", emoji: "🍒", mult: 5 },
+    { id: 1, name: "Grozdje", emoji: "🍇", mult: 5 },
     { id: 2, name: "Limun", emoji: "🍋", mult: 5 },
-    { id: 3, name: "Šljiva", emoji: "🍑", mult: 5 },
+    { id: 3, name: "Sljiva", emoji: "🍑", mult: 5 },
     { id: 4, name: "Lubenica", emoji: "🍉", mult: 10 },
     { id: 5, name: "Kivi", emoji: "🥝", mult: 13 },
     { id: 6, name: "Jabuka", emoji: "🍎", mult: 25 },
     { id: 7, name: "Banana", emoji: "🍌", mult: 45 }
-  ];
+  );
 
-  // Redosled kretanja svetla u krug oko centra (indeksi u FRUITS nizu)
-  const RING_ORDER =;
+  const RING_ORDER = new Array(0, 1, 2, 3, 4, 5, 6, 7);
 
   let selectedChip = 100;
   let bets = {};
-  let history = ["🍑", "🍋", "🍋", "🍋", "🍑", "🍇", "🥝", "🍉"];
+  let history = new Array("🍑", "🍋", "🍋", "🍋", "🍑", "🍇", "🥝", "🍉");
   let roundNum = 1001;
   let todayWin = 0;
   let timeLeft = 15;
@@ -54,7 +53,7 @@
     if (typeof saveUserToDb === "function") {
       try { saveUserToDb(); } catch (e) {}
     } else if (typeof DB_URL !== "undefined" && DB_URL && typeof currentUser !== "undefined" && currentUser && currentUser.name) {
-      const key = String(currentUser.name).trim().toLowerCase().replace(/[.#$\[\]\/]/g, "_");
+      const key = String(currentUser.name).trim().toLowerCase().replace(/[^a-z0-9_-]/g, "_");
       fetch(DB_URL + "/members/" + key + "/coins.json", {
         method: "PUT",
         body: JSON.stringify(safeVal)
@@ -71,7 +70,7 @@
     btn.id = "btnFruitRoulette";
     btn.className = "btn-neon-pink";
     btn.style.cssText = "display:inline-flex;align-items:center;gap:5px;background:linear-gradient(45deg,#ff007f,#ff9100);border:1px solid #ffd700;color:#fff;font-weight:bold;box-shadow:0 0 12px rgba(255,145,0,0.5);";
-    btn.innerHTML = '<span style="font-size:15px;">🎰</span> Voćkice';
+    btn.textContent = "🎰 Vockice";
     btn.onclick = openRouletteModal;
 
     const shopBtn = document.getElementById("btnShop");
@@ -103,17 +102,20 @@
     const box = document.createElement("div");
     box.style.cssText = "max-width:410px;width:100%;background:linear-gradient(180deg,#1e1136 0%,#120924 100%);border:2px solid #9d4edd;border-radius:22px;padding:14px;color:#fff;box-shadow:0 0 40px rgba(157,78,221,0.5);position:relative;";
 
-    // Gornja traka sa novcicima i X dugmetom
     const topBar = document.createElement("div");
     topBar.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;";
 
     const coinPill = document.createElement("div");
     coinPill.style.cssText = "background:rgba(0,0,0,0.5);border:1px solid #ffd700;border-radius:20px;padding:5px 12px;font-weight:bold;color:#ffd700;font-size:14px;";
-    coinPill.innerHTML = '🪙 <span id="frUserCoinsDisplay">0</span>';
+    const coinText = document.createElement("span");
+    coinText.id = "frUserCoinsDisplay";
+    coinText.textContent = "0";
+    coinPill.appendChild(document.createTextNode("🪙 "));
+    coinPill.appendChild(coinText);
 
     const titleSpan = document.createElement("div");
     titleSpan.style.cssText = "font-weight:bold;font-size:17px;color:#fff;text-shadow:0 0 8px #ff007f;";
-    titleSpan.textContent = "🏆 Voćna ruletka";
+    titleSpan.textContent = "🏆 Vocna ruletka";
 
     const closeBtn = document.createElement("button");
     closeBtn.type = "button";
@@ -125,14 +127,20 @@
     topBar.appendChild(titleSpan);
     topBar.appendChild(closeBtn);
 
-    // Info traka: Runda br. i Dobitak za danas
     const statsRow = document.createElement("div");
     statsRow.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;text-align:center;";
-    statsRow.innerHTML =
-      '<div style="background:rgba(255,255,255,0.06);border-radius:10px;padding:6px;"><div style="font-size:11px;color:#bbb;">Runda br.</div><div id="frRoundNum" style="font-weight:bold;font-size:14px;">1001</div></div>' +
-      '<div style="background:rgba(255,255,255,0.06);border-radius:10px;padding:6px;"><div style="font-size:11px;color:#bbb;">Dobitak za danas</div><div style="font-weight:bold;font-size:14px;color:#ffd700;">🪙 <span id="frTodayWin">0</span></div></div>';
 
-    // JACKPOT baner
+    const stat1 = document.createElement("div");
+    stat1.style.cssText = "background:rgba(255,255,255,0.06);border-radius:10px;padding:6px;";
+    stat1.innerHTML = '<div style="font-size:11px;color:#bbb;">Runda br.</div><div id="frRoundNum" style="font-weight:bold;font-size:14px;">1001</div>';
+
+    const stat2 = document.createElement("div");
+    stat2.style.cssText = "background:rgba(255,255,255,0.06);border-radius:10px;padding:6px;";
+    stat2.innerHTML = '<div style="font-size:11px;color:#bbb;">Dobitak za danas</div><div style="font-weight:bold;font-size:14px;color:#ffd700;">🪙 <span id="frTodayWin">0</span></div>';
+
+    statsRow.appendChild(stat1);
+    statsRow.appendChild(stat2);
+
     const jpBanner = document.createElement("div");
     jpBanner.style.cssText = "background:linear-gradient(90deg,#1b6ca8,#ffd700,#d90429);border-radius:12px;padding:6px 10px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;border:1.5px solid #ffd700;box-shadow:0 0 15px rgba(255,215,0,0.4);";
     jpBanner.innerHTML =
@@ -140,7 +148,6 @@
       '<div style="font-weight:900;font-size:18px;color:#fff;text-shadow:0 2px 6px #000;letter-spacing:1px;">JACKPOT</div>' +
       '<div style="font-size:11px;font-weight:bold;text-align:right;"><span style="color:#ffccd5;">GRAND</span><br>🪙 18 807 685</div>';
 
-    // Glavna 3x3 tabla sa LED okvirom
     const boardFrame = document.createElement("div");
     boardFrame.style.cssText = "background:linear-gradient(180deg,#5a189a,#240046);border:3px solid #e0aaff;border-radius:20px;padding:10px;animation:frLedBlink 2s infinite;margin-bottom:10px;";
 
@@ -148,8 +155,7 @@
     grid.id = "frBoardGrid";
     grid.style.cssText = "display:grid;grid-template-columns:repeat(3,1fr);gap:8px;";
 
-    // Raspored 3x3:, [7, CENTAR, 3], [6, 5, 4]
-    const layoutMap = [0, 1, 2, 7, "CENTER", 3, 6, 5, 4];
+    const layoutMap = new Array(0, 1, 2, 7, "CENTER", 3, 6, 5, 4);
     layoutMap.forEach(function (item) {
       if (item === "CENTER") {
         const centerBox = document.createElement("div");
@@ -163,9 +169,10 @@
         const cell = document.createElement("div");
         cell.className = "fr-cell";
         cell.id = "frCell_" + f.id;
-        cell.innerHTML =
-          '<div id="frBetBadge_' + f.id + '" style="display:none;position:absolute;top:4px;right:4px;background:#ffd700;color:#000;font-size:10px;font-weight:900;padding:1px 5px;border-radius:8px;box-shadow:0 0 6px #000;">0</div>' +
-    // === VOCNA RULETKA (DEO 2) ===
+
+        const badge = document.createElement("div");
+        badge.id = "frBetBadge_" + f.id;
+    // === VOCNA RULETKA (DEO 2A) ===
     const hintBar = document.createElement("div");
     hintBar.id = "frMessageBar";
     hintBar.style.cssText = "background:rgba(0,0,0,0.45);border-radius:12px;padding:6px;text-align:center;font-size:12px;color:#ffd700;margin-bottom:8px;font-weight:bold;";
@@ -188,7 +195,7 @@
     const chipsRow = document.createElement("div");
     chipsRow.style.cssText = "display:flex;gap:6px;margin-bottom:10px;";
 
-    const chipValues =;
+    const chipValues = new Array(10, 100, 1000, 10000);
     chipValues.forEach(function (val) {
       const cBtn = document.createElement("button");
       cBtn.type = "button";
@@ -237,7 +244,7 @@
     document.body.appendChild(overlay);
     renderHistory();
   }
-
+  // === VOCNA RULETKA (DEO 2B) ===
   function renderHistory() {
     const row = document.getElementById("frHistoryRow");
     if (!row) return;
@@ -326,7 +333,7 @@
       if (c) c.classList.remove("fr-winner", "fr-lit");
     });
 
-    const weightedPool =;
+    const weightedPool = new Array(0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5, 5, 6, 7);
     const winnerId = weightedPool[Math.floor(Math.random() * weightedPool.length)];
 
     const totalSteps = 24 + ((winnerId - activeRingPos + 8) % 8);
