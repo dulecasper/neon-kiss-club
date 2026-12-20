@@ -744,3 +744,98 @@ renderTableSeats = function() {
   applyBossLabel();
   setInterval(applyBossLabel, 1500);
 })();
+// === OTVARANJE "MOJ PROFIL", "PRODAVNICA" I "RAMOVI" KAO POSEBNIH VELIKIH PROZORA ===
+(function upgradeModalsToFullScreens() {
+  const fullScreenStyle = document.createElement("style");
+  fullScreenStyle.textContent = `
+    #profileModal, #shopModal, #framesModal {
+      padding: 10px !important;
+      background: rgba(5, 8, 22, 0.96) !important;
+      backdrop-filter: blur(10px) !important;
+      z-index: 99985 !important;
+    }
+
+    #profileModal .modal-content,
+    #shopModal .modal-content,
+    #framesModal .modal-content {
+      max-width: 820px !important;
+      width: 100% !important;
+      height: 94vh !important;
+      max-height: 94vh !important;
+      margin: 0 auto !important;
+      border-radius: 18px !important;
+      border: 1px solid #00f0ff !important;
+      background: linear-gradient(180deg, #111827 0%, #090d16 100%) !important;
+      display: flex !important;
+      flex-direction: column !important;
+      overflow-y: auto !important;
+      padding: 16px !important;
+      box-sizing: border-box !important;
+      box-shadow: 0 0 30px rgba(0, 240, 255, 0.25) !important;
+    }
+
+    /* Uredno zaglavlje svakog prozora sa dugmetom "✖ Nazad za sto" */
+    .nkc-fullscreen-bar {
+      display: flex !important;
+      justify-content: space-between !important;
+      align-items: center !important;
+      padding-bottom: 12px !important;
+      margin-bottom: 14px !important;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.15) !important;
+      position: sticky !important;
+      top: 0 !important;
+      background: #111827 !important;
+      z-index: 10 !important;
+    }
+
+    .nkc-fullscreen-title {
+      font-size: 1.15rem !important;
+      font-weight: 800 !important;
+      color: #fff !important;
+    }
+
+    .nkc-fullscreen-close {
+      background: #ff1744 !important;
+      color: #fff !important;
+      border: none !important;
+      border-radius: 10px !important;
+      padding: 7px 14px !important;
+      font-weight: 800 !important;
+      font-size: 0.85rem !important;
+      cursor: pointer !important;
+    }
+  `;
+  document.head.appendChild(fullScreenStyle);
+
+  const modalConfigs = [
+    { id: "profileModal", title: "👤 Profil igrača" },
+    { id: "shopModal", title: "🛒 VIP & Novčići Prodavnica" },
+    { id: "framesModal", title: "🖼️ Luksuzni Ramovi Avatara" }
+  ];
+
+  modalConfigs.forEach(cfg => {
+    const modal = document.getElementById(cfg.id);
+    if (!modal) return;
+    const content = modal.querySelector(".modal-content");
+    if (!content) return;
+
+    // Sakrij staro malo X dugme ako postoji da ne duplira
+    const oldClose = content.querySelector(".close-modal, .btn-close, [id*='close']");
+    if (oldClose) oldClose.style.display = "none";
+
+    // Dodaj veliko gornje zaglavlje sa dugmetom "✖ Nazad za sto"
+    if (!content.querySelector(".nkc-fullscreen-bar")) {
+      const topBar = document.createElement("div");
+      topBar.className = "nkc-fullscreen-bar";
+      topBar.innerHTML = `
+        <span class="nkc-fullscreen-title">${cfg.title}</span>
+        <button type="button" class="nkc-fullscreen-close">✖ Nazad za sto</button>
+      `;
+      topBar.querySelector(".nkc-fullscreen-close").onclick = () => {
+        modal.classList.remove("active");
+        modal.style.display = "";
+      };
+      content.insertBefore(topBar, content.firstChild);
+    }
+  });
+})();
