@@ -75,6 +75,13 @@
           min-width: 72px !important;
           text-align: center !important;
         }
+        header, .top-bar, .top-controls, header * {
+          backdrop-filter: none !important;
+          -webkit-backdrop-filter: none !important;
+          animation: none !important;
+          transition: none !important;
+          transform: translateZ(0);
+        }
 
         .members-search {
           width: 100%;
