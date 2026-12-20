@@ -172,6 +172,27 @@
 
         const badge = document.createElement("div");
         badge.id = "frBetBadge_" + f.id;
+                badge.style.cssText = "display:none;position:absolute;top:4px;right:4px;background:#ffd700;color:#000;font-size:10px;font-weight:900;padding:1px 5px;border-radius:8px;box-shadow:0 0 6px #000;";
+        badge.textContent = "0";
+
+        const emDiv = document.createElement("div");
+        emDiv.style.cssText = "font-size:34px;line-height:1.1;filter:drop-shadow(0 4px 6px rgba(0,0,0,0.5));";
+        emDiv.textContent = f.emoji;
+
+        const multDiv = document.createElement("div");
+        multDiv.style.cssText = "font-size:12px;font-weight:bold;color:#e0aaff;margin-top:3px;";
+        multDiv.textContent = "x" + f.mult;
+
+        cell.appendChild(badge);
+        cell.appendChild(emDiv);
+        cell.appendChild(multDiv);
+        cell.onclick = function () { placeBetOnFruit(f.id); };
+        grid.appendChild(cell);
+      }
+    });
+
+    boardFrame.appendChild(grid);
+
     // === VOCNA RULETKA (DEO 2A) ===
     const hintBar = document.createElement("div");
     hintBar.id = "frMessageBar";
