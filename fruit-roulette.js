@@ -427,8 +427,10 @@
   } else {
     initFruitRoulette();
     }
-}
+  }
+});
 })();
+
 
   
 
