@@ -326,6 +326,17 @@
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js');
   }
+  // Zamena BOSS -> VIP 8 iskljucivo u Prodavnici pored 250.00 €
+  setInterval(() => {
+    const shopList = document.getElementById("rankPackagesList");
+    if (shopList && shopList.innerHTML.includes("250")) {
+      shopList.querySelectorAll("*").forEach(el => {
+        if (el.childNodes.length === 1 && el.textContent.trim() === "BOSS") {
+          el.textContent = "VIP 8";
+        }
+      });
+    }
+  }, 300);
 
 </script>
 
