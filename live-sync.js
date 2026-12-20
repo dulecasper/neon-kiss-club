@@ -332,6 +332,10 @@ if (shopNote) {
 const origRenderShopVIP = renderShop;
 renderShop = function() {
   origRenderShopVIP();
+      document.querySelectorAll("#rankPackagesList .shop-card").forEach(card => {
+      if (card.innerHTML.includes("250")) card.innerHTML = card.innerHTML.replace(/BOSS/g, "VIP 8");
+    });
+
   const rankBtns = document.querySelectorAll("#rankPackagesList .shop-card button");
   const buyableRanks = RANKS.filter(r => r.buyable);
   rankBtns.forEach((btn, idx) => {
