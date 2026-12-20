@@ -93,4 +93,71 @@
     }
   });
 })();
+// === POUZDAN TAJNI BOSS ULAZ (5 KLIKOVA NA VRH EKRANA / LOGO) ===
+(function setupReliableSecretBossTap() {
+  let tapCount = 0;
+  let tapTimer = null;
+
+  document.addEventListener("click", function(e) {
+    // Radi samo dok igrač još nije ušao u igru (na ekranu prijave)
+    if (typeof currentUser !== "undefined" && currentUser) return;
+    // Reaguje na 5 brzih klikova u zoni logotipa/naslova (gornjih 220px ekrana)
+    if (e.clientY > 220) return;
+
+    tapCount++;
+    clearTimeout(tapTimer);
+    tapTimer = setTimeout(() => { tapCount = 0; }, 2500);
+
+    if (tapCount >= 5) {
+      tapCount = 0;
+      openSecretBossModal();
+    }
+  });
+
+  function openSecretBossModal() {
+    if (document.getElementById("secretBossOverlay")) return;
+    const overlay = document.createElement("div");
+    overlay.id = "secretBossOverlay";
+    overlay.style.cssText = "position:fixed;inset:0;z-index:999999;background:rgba(5,3,15,0.92);display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(8px);";
+    overlay.innerHTML = `
+      <div style="max-width:360px;width:100%;background:linear-gradient(160deg,#1a0b2e,#3b0724);border:2px solid #ffd700;border-radius:18px;padding:22px;text-align:center;color:#fff;box-shadow:0 0 25px rgba(255,215,0,0.5);">
+        <div style="font-size:2.6rem;margin-bottom:6px;">👑</div>
+        <h3 style="margin:0 0 12px;color:#ffd700;">BOSS PRISTUP</h3>
+        <input type="password" id="secretBossInput" placeholder="Unesi BOSS lozinku..." style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #ffd700;background:#0d061a;color:#fff;font-size:1rem;margin-bottom:12px;text-align:center;" />
+        <div style="display:flex;gap:8px;">
+          <button type="button" id="btnCancelSecretBoss" style="flex:1;padding:10px;border-radius:10px;border:1px solid #888;background:transparent;color:#ccc;cursor:pointer;">Otkaži</button>
+          <button type="button" id="btnConfirmSecretBoss" style="flex:1;padding:10px;border-radius:10px;border:none;background:linear-gradient(90deg,#ff1744,#ffd700);color:#000;font-weight:900;cursor:pointer;">UĐI KAO BOSS</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+
+    const inp = document.getElementById("secretBossInput");
+    inp.focus();
+
+    document.getElementById("btnCancelSecretBoss").onclick = () => overlay.remove();
+
+    document.getElementById("btnConfirmSecretBoss").onclick = () => {
+      const val = inp.value.trim();
+      if (!val) return;
+
+      // Probaj prvo kroz postojeće skriveno BOSS polje ako postoji
+      const origInput = document.getElementById("bossPassInput") || document.querySelector("input[placeholder*='BOSS' i], input[id*='boss' i]");
+      const origBtn = document.getElementById("btnBossLogin") || document.querySelector("button[id*='boss' i]");
+
+      if (origInput && origBtn) {
+        origInput.value = val;
+        origBtn.click();
+        setTimeout(() => {
+          if (typeof currentUser !== "undefined" && currentUser) overlay.remove();
+        }, 300);
+      } else if (val === "duki123" || val === "BOSS2026" || val === "neonboss") {
+        overlay.remove();
+        if (typeof finishLogin === "function") finishLogin(null, "boss_duki", true, "Duki", "M");
+      } else {
+        alert("❌ Pogrešna BOSS lozinka!");
+      }
+    };
+  }
+})();
 
