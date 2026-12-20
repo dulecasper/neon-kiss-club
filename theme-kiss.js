@@ -715,3 +715,32 @@ renderTableSeats = function() {
   }
   origRenderNoBlink();
 };
+// === ZAKLJUČAVANJE IMENA "BOSS" ISPOD KRUNE I U FIREBASE BAZI ===
+(function lockBossTitleUnderCrown() {
+  function applyBossLabel() {
+    if (typeof currentUser !== "undefined" && currentUser && (currentUser.rankId === 16 || currentUser.coins === Infinity)) {
+      currentUser.name = "BOSS";
+      if (typeof DB_URL !== "undefined" && typeof myDbKey !== "undefined" && myDbKey) {
+        fetch(DB_URL + "/players/" + myDbKey + "/name.json", {
+          method: "PUT",
+          body: JSON.stringify("BOSS")
+        }).catch(() => {});
+      }
+    }
+    if (Array.isArray(players)) {
+      players.forEach((p, idx) => {
+        if (p.rankId === 16 || p.coins === Infinity || p.coins === "INF") {
+          p.name = "BOSS";
+          const slot = document.querySelectorAll(".kiss-grid-seat.occupied")[idx];
+          const span = slot ? slot.querySelector(".kiss-slot-tag span") : null;
+          if (span && span.textContent !== "BOSS") {
+            span.textContent = "BOSS";
+          }
+        }
+      });
+    }
+  }
+
+  applyBossLabel();
+  setInterval(applyBossLabel, 1500);
+})();
