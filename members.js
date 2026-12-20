@@ -1,7 +1,9 @@
-// === STRANICA / MODAL SA SPISKOM SVIH ČLANOVA I SLIKAMA ===
+// === STRANICA / MODAL SA SPISKOM SVIH ČLANOVA I SLIKAMA IZ FIREBASE-A ===
 (function () {
+  let cachedMembers = [];
+
   function initMembersPage() {
-    // 1. Dodaj dugme "Članovi" u gornji meni pored Prodavnice i Ramova
+    // 1. Dodaj dugme "Članovi" u gornji meni
     const shopBtn = document.querySelector('[data-open="shopModal"], #btnOpenShop');
     const topBar = shopBtn ? shopBtn.parentElement : document.querySelector(".top-bar, header, .nav-actions");
 
@@ -15,7 +17,7 @@
       topBar.appendChild(btn);
     }
 
-    // 2. Dodaj stilove za kartice i slike članova
+    // 2. Stilovi za kartice i slike članova
     if (!document.getElementById("membersStyles")) {
       const style = document.createElement("style");
       style.id = "membersStyles";
@@ -45,7 +47,7 @@
           border-radius: 14px;
           padding: 12px 8px;
           text-align: center;
-          cursor: pointer;
+          position: relative;
           transition: transform 0.2s ease, border-color 0.2s ease;
         }
         .member-card:hover {
@@ -54,8 +56,8 @@
           box-shadow: 0 0 15px rgba(0, 240, 255, 0.35);
         }
         .member-pic {
-          width: 74px;
-          height: 74px;
+          width: 76px;
+          height: 76px;
           border-radius: 50%;
           object-fit: cover;
           border: 3px solid #ff2a85;
@@ -63,8 +65,18 @@
           display: flex;
           align-items: center;
           justify-content: center;
-          font-size: 2rem;
+          font-size: 2.2rem;
           background: #140924;
+        }
+        .member-online-dot {
+          position: absolute;
+          top: 10px;
+          right: 10px;
+          width: 11px;
+          height: 11px;
+          border-radius: 50%;
+          background: #00ff66;
+          box-shadow: 0 0 8px #00ff66;
         }
         .member-name {
           font-weight: 800;
@@ -79,17 +91,17 @@
           color: #ff85bc;
           margin-top: 3px;
         }
-        .member-stars {
+        .member-stats {
           font-size: 0.8rem;
           color: #ffd700;
-          margin-top: 4px;
+          margin-top: 5px;
           font-weight: 700;
         }
       `;
       document.head.appendChild(style);
     }
 
-    // 3. Napravi modalni prozor u istom stilu kao ostali na sajtu
+    // 3. Modalni prozor
     if (!document.getElementById("membersModal")) {
       const modal = document.createElement("div");
       modal.id = "membersModal";
@@ -100,7 +112,7 @@
             <h2>👥 Članovi Kluba (<span id="membersTotalCount">0</span>)</h2>
             <button type="button" class="close-modal" id="btnCloseMembers">✖</button>
           </div>
-          <input type="text" id="memberSearchInput" class="members-search" placeholder="🔍 Pretraži člana po imenu..." />
+          <input type="text" id="memberSearchInput" class="members-search" placeholder="🔍 Pretraži člana po nadimku..." />
           <div id="membersGridList" class="members-grid"></div>
         </div>
       `;
@@ -115,25 +127,48 @@
     }
   }
 
-  function getAllMembersData() {
-    let list = [];
-    if (typeof players !== "undefined" && Array.isArray(players)) {
-      list = [...players];
-    }
-    if (typeof currentUser !== "undefined" && currentUser) {
-      const exists = list.some(p => p.id === currentUser.id || p.name === currentUser.name);
-      if (!exists) list.unshift(currentUser);
-    }
-    return list;
-  }
-
-  function openMembersModal() {
+  async function openMembersModal() {
     const modal = document.getElementById("membersModal");
+    const grid = document.getElementById("membersGridList");
     if (!modal) return;
+
     document.getElementById("memberSearchInput").value = "";
-    renderMembersGrid();
     modal.style.display = "flex";
     modal.classList.add("active");
+    grid.innerHTML = `<p style="grid-column:1/-1;text-align:center;">Učitavanje svih članova iz baze...</p>`;
+
+    try {
+      if (typeof DB_URL !== "undefined") {
+        const res = await fetch(DB_URL + "/players.json");
+        const data = await res.json();
+        const list = [];
+
+        if (data && typeof data === "object") {
+          Object.keys(data).forEach((key) => {
+            const p = data[key];
+            if (p && p.name) {
+              list.push({ id: key, ...p });
+            }
+          });
+        }
+
+        // Dodaj i trenutnog korisnika ako još nije u listi
+        if (typeof currentUser !== "undefined" && currentUser) {
+          const exists = list.some(x => x.name === currentUser.name);
+          if (!exists) list.unshift(currentUser);
+        }
+
+        // Sortiraj po broju poena/zvezdica od najvećeg ka najmanjem
+        list.sort((a, b) => (Number(b.points) || 0) - (Number(a.points) || 0));
+        cachedMembers = list;
+      } else if (typeof players !== "undefined") {
+        cachedMembers = [...players];
+      }
+    } catch (e) {
+      console.error("Greška pri učitavanju članova:", e);
+    }
+
+    renderMembersGrid();
   }
 
   function renderMembersGrid() {
@@ -141,33 +176,35 @@
     const countEl = document.getElementById("membersTotalCount");
     const query = (document.getElementById("memberSearchInput")?.value || "").toLowerCase();
 
-    const all = getAllMembersData();
-    const filtered = all.filter(m => (m.name || m.nick || "").toLowerCase().includes(query));
-
-    if (countEl) countEl.textContent = all.length;
+    const filtered = cachedMembers.filter(m => (m.name || "").toLowerCase().includes(query));
+    if (countEl) countEl.textContent = cachedMembers.length;
 
     if (filtered.length === 0) {
       grid.innerHTML = `<p style="grid-column:1/-1;text-align:center;opacity:0.7;">Nema pronađenih članova.</p>`;
       return;
     }
 
+    const now = Date.now();
+
     grid.innerHTML = filtered.map(m => {
-      const name = m.name || m.nick || "Član";
-      const avatarVal = m.photo || m.avatar || m.pic || "";
+      const name = m.name || "Član";
+      const avatarVal = m.photo || m.avatar || m.picture || m.img || "";
       const isImg = typeof avatarVal === "string" && (avatarVal.startsWith("http") || avatarVal.startsWith("data:image"));
       const avatarHtml = isImg
         ? `<img src="${avatarVal}" alt="${name}" class="member-pic" />`
         : `<div class="member-pic">${avatarVal || "💋"}</div>`;
 
-      const rankText = typeof getRankLabel === "function" ? getRankLabel(m.rank || 1, m.gender || "M") : `Rang ${m.rank || 1}`;
-      const vipBadge = m.vip > 0 ? ` • VIP ${m.vip}` : "";
+      const rankId = m.rankId || m.rank || 1;
+      const rankText = typeof getRankLabel === "function" ? getRankLabel(rankId, m.gender || "M") : `Rang ${rankId}`;
+      const isOnline = m.lastSeen && (now - Number(m.lastSeen) < 120000);
 
       return `
-        <div class="member-card" data-member-id="${m.id || ""}">
+        <div class="member-card">
+          ${isOnline ? `<span class="member-online-dot" title="Trenutno u klubu"></span>` : ""}
           ${avatarHtml}
           <div class="member-name">${name}</div>
-          <div class="member-rank">${rankText}${vipBadge}</div>
-          <div class="member-stars">⭐ ${m.stars || 0}</div>
+          <div class="member-rank">${rankText}</div>
+          <div class="member-stats">⭐ ${m.points || 0} • 🎁 ${m.giftsReceived || 0}</div>
         </div>
       `;
     }).join("");
