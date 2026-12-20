@@ -426,5 +426,9 @@
     document.addEventListener("DOMContentLoaded", initFruitRoulette);
   } else {
     initFruitRoulette();
-  }
+    }
+}
 })();
+
+  
+
