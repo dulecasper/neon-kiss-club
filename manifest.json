@@ -1,1 +1,20 @@
+{
+  "name": "Neon Kiss Club",
+  "short_name": "Neon Kiss",
+  "description": "Online društvena igra i klub za ćaskanje",
+  "start_url": "/neon-kiss-club/",
+  "scope": "/neon-kiss-club/",
+  "display": "standalone",
+  "background_color": "#0b0716",
+  "theme_color": "#ff007f",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
 
