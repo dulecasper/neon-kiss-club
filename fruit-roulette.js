@@ -448,8 +448,7 @@
   } else {
     initFruitRoulette();
     }
-  }
-});
+  
 })();
 
 
