@@ -694,3 +694,24 @@ setInterval(async () => {
     }
   } catch (e) {}
 }, 2000);
+// === TRAJNO PAMĆENJE SLIKA IGRAČA (ZAUSTAVLJA BLINKANJE AVATAR/SLIKA) ===
+const savedMemberPhotos = {};
+
+const origRenderNoBlink = renderTableSeats;
+renderTableSeats = function() {
+  if (Array.isArray(players)) {
+    players.forEach(p => {
+      const key = (p.id === "me" && typeof myDbKey !== "undefined") ? myDbKey : p.id;
+      if (p.photoUrl) {
+        savedMemberPhotos[key] = p.photoUrl;
+      } else if (savedMemberPhotos[key]) {
+        p.photoUrl = savedMemberPhotos[key];
+      }
+      if (p.id === "me" && currentUser && currentUser.photoUrl) {
+        p.photoUrl = currentUser.photoUrl;
+        savedMemberPhotos[key] = currentUser.photoUrl;
+      }
+    });
+  }
+  origRenderNoBlink();
+};
