@@ -55,6 +55,26 @@
       style.id = "membersStyles";
       style.textContent = `
       
+        header {
+          flex-wrap: wrap !important;
+          justify-content: space-between !important;
+          gap: 6px !important;
+        }
+        .top-controls {
+          flex-wrap: wrap !important;
+          gap: 6px !important;
+          max-width: 100% !important;
+        }
+        .top-controls button, .top-controls .btn-neon-pink {
+          padding: 6px 10px !important;
+          font-size: 0.82rem !important;
+        }
+        .league-timer, [id*="timer"], [id*="Timer"] {
+          font-variant-numeric: tabular-nums !important;
+          display: inline-block !important;
+          min-width: 72px !important;
+          text-align: center !important;
+        }
 
         .members-search {
           width: 100%;
