@@ -73,12 +73,12 @@
     btn.textContent = "🎰 Vockice";
     btn.onclick = openRouletteModal;
 
-    const shopBtn = document.getElementById("btnShop");
-    if (shopBtn) {
-      controls.insertBefore(btn, shopBtn);
-    } else {
+    
+    
+      
+    
       controls.appendChild(btn);
-    }
+    
   }
 
   function buildRouletteModal() {
