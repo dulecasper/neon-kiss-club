@@ -208,3 +208,15 @@
   }
 
   function initBanSystem() {
+  function initBanSystem() {
+    injectBossBanControls();
+    checkIfBanned();
+    setInterval(checkIfBanned, 8000);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initBanSystem);
+  } else {
+    initBanSystem();
+  }
+})();
