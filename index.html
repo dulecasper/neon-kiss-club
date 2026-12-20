@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="sr">
 
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ff007f">
+<link rel="apple-touch-icon" href="icon-512.png">
 
 <head>
   <script>
@@ -267,6 +270,9 @@
 <script src="ban-system.js?v=4"></script>
 
 <script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
+  }
 
 </script>
 
