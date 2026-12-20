@@ -475,21 +475,23 @@ button:hover { transform: translateY(-1px); }
   font-size: 1rem !important;
 }
 .neon-icon {
-  width: 16px;
-  height: 16px;
-  stroke: currentColor;
-  stroke-width: 2;
-  fill: none;
+  width: 15px !important;
+  height: 15px !important;
+  min-width: 15px !important;
+  stroke: currentColor !important;
+  stroke-width: 2 !important;
+  fill: none !important;
   stroke-linecap: round;
   stroke-linejoin: round;
+  display: inline-block !important;
   vertical-align: middle;
-  margin-right: 4px;
-  filter: drop-shadow(0 0 4px currentColor);
+  margin-right: 5px;
 }
 
 .top-controls button,
 .wallet-box span {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
 }
+
