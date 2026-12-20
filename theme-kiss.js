@@ -839,3 +839,38 @@ renderTableSeats = function() {
     }
   });
 })();
+// === DNEVNI BONUS PODIGNUT NA 1.000 NOVČIĆA DNEVNO ===
+(function setDailyBonusTo1000() {
+  const COOLDOWN_MS = 24 * 60 * 60 * 1000;
+  const NEW_BONUS = 1000;
+
+  setInterval(() => {
+    const btn = document.getElementById("btnDailyBonus");
+    if (!btn || typeof currentUser === "undefined" || !currentUser) return;
+
+    const key = "nkc_last_bonus_" + (currentUser.storageKey || currentUser.name);
+    const lastClaim = Number(localStorage.getItem(key) || 0);
+    const remaining = COOLDOWN_MS - (Date.now() - lastClaim);
+
+    if (remaining <= 0) {
+      btn.textContent = `🎁 +${NEW_BONUS} 🪙`;
+      btn.onclick = async () => {
+        if (Date.now() - Number(localStorage.getItem(key) || 0) < COOLDOWN_MS) return;
+        localStorage.setItem(key, String(Date.now()));
+        if (currentUser.coins !== Infinity) {
+          currentUser.coins = (Number(currentUser.coins) || 0) + NEW_BONUS;
+          if (typeof updateHeaderUI === "function") updateHeaderUI();
+          if (typeof DB_URL !== "undefined" && typeof myDbKey !== "undefined" && myDbKey) {
+            await fetch(DB_URL + "/players/" + myDbKey + "/coins.json", {
+              method: "PUT",
+              body: JSON.stringify(currentUser.coins)
+            }).catch(() => {});
+          }
+        }
+        if (typeof sendLiveMessage === "function") {
+          sendLiveMessage("SYSTEM", `🎁 ${currentUser.name} je preuzeo dnevni bonus od +${NEW_BONUS} 🪙!`);
+        }
+      };
+    }
+  }, 500);
+})();
