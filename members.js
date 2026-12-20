@@ -1,6 +1,42 @@
-// === STRANICA / MODAL SA SPISKOM SVIH ČLANOVA I SLIKAMA ===
+// === STRANICA / MODAL SA TRAJNIM SPISKOM SVIH ČLANOVA I SLIKAMA ===
 (function () {
   let cachedMembers = [];
+
+  function makeSafeKey(name) {
+    return String(name || "")
+      .trim()
+      .toLowerCase()
+      .replace(/[.#$\[\]\/]/g, "_");
+  }
+
+  // Automatski sačuvaj trenutnog člana trajno u /members/ bazu
+  async function syncCurrentUserToMembers() {
+    if (typeof DB_URL === "undefined" || !DB_URL) return;
+    if (typeof currentUser === "undefined" || !currentUser || !currentUser.name) return;
+
+    const key = makeSafeKey(currentUser.name);
+    if (!key) return;
+
+    const payload = {
+      name: currentUser.name,
+      gender: currentUser.gender || "M",
+      rankId: currentUser.rankId || 1,
+      points: Number(currentUser.points) || 0,
+      giftsReceived: Number(currentUser.giftsReceived) || 0,
+      kissesReceived: Number(currentUser.kissesReceived) || 0,
+      clan: currentUser.clan || "",
+      bio: currentUser.bio || "",
+      photoUrl: currentUser.photoUrl || "",
+      lastSeen: Date.now()
+    };
+
+    try {
+      await fetch(`${DB_URL}/members/${key}.json`, {
+        method: "PATCH",
+        body: JSON.stringify(payload)
+      });
+    } catch (e) {}
+  }
 
   function initMembersPage() {
     const controls = document.querySelector(".top-controls");
@@ -121,6 +157,10 @@
 
       document.getElementById("memberSearchInput").oninput = renderMembersGrid;
     }
+
+    // Periodično čuvanje trenutnog korisnika (slika, poeni, rang) u trajnu listu članova
+    setTimeout(syncCurrentUserToMembers, 2500);
+    setInterval(syncCurrentUserToMembers, 20000);
   }
 
   async function openMembersModal() {
@@ -133,11 +173,13 @@
     modal.classList.add("active");
     grid.innerHTML = `<p style="grid-column:1/-1;text-align:center;">Učitavanje članova iz baze...</p>`;
 
+    await syncCurrentUserToMembers();
+
     const mapByName = new Map();
 
-    // 1. Učitaj sve iz Firebase grane /players.json (i /accounts.json ako postoji)
     if (typeof DB_URL !== "undefined" && DB_URL) {
-      const endpoints = ["/players.json", "/accounts.json", "/users.json"];
+      // Učitaj trajnu arhivu članova (/members.json) i trenutno aktivne (/players.json)
+      const endpoints = ["/members.json", "/players.json"];
       for (const ep of endpoints) {
         try {
           const res = await fetch(DB_URL + ep);
@@ -147,8 +189,9 @@
             Object.keys(data).forEach((key) => {
               const p = data[key];
               if (p && p.name) {
-                const prev = mapByName.get(p.name) || {};
-                mapByName.set(p.name, { id: key, ...prev, ...p });
+                const norm = makeSafeKey(p.name);
+                const prev = mapByName.get(norm) || {};
+                mapByName.set(norm, { id: key, ...prev, ...p });
               }
             });
           }
@@ -156,20 +199,20 @@
       }
     }
 
-    // 2. Dodaj igrače sa stola ako nisu u bazi
     if (typeof players !== "undefined" && Array.isArray(players)) {
       players.forEach((p) => {
         if (p && p.name) {
-          const prev = mapByName.get(p.name) || {};
-          mapByName.set(p.name, { ...prev, ...p });
+          const norm = makeSafeKey(p.name);
+          const prev = mapByName.get(norm) || {};
+          mapByName.set(norm, { ...prev, ...p });
         }
       });
     }
 
-    // 3. Dodaj trenutnog korisnika
     if (typeof currentUser !== "undefined" && currentUser && currentUser.name) {
-      const prev = mapByName.get(currentUser.name) || {};
-      mapByName.set(currentUser.name, { ...prev, ...currentUser });
+      const norm = makeSafeKey(currentUser.name);
+      const prev = mapByName.get(norm) || {};
+      mapByName.set(norm, { ...prev, ...currentUser });
     }
 
     const list = Array.from(mapByName.values());
@@ -217,7 +260,6 @@
       `;
     }).join("");
 
-    // Klik na karticu člana otvara njegov profil
     grid.querySelectorAll(".member-card").forEach((card) => {
       card.onclick = () => {
         const member = filtered[Number(card.dataset.idx)];
