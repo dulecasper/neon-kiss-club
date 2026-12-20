@@ -207,7 +207,7 @@
     } catch (e) {}
   }
 
-  function initBanSystem() {
+
   function initBanSystem() {
     injectBossBanControls();
     checkIfBanned();
