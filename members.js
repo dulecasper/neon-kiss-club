@@ -54,6 +54,22 @@
       const style = document.createElement("style");
       style.id = "membersStyles";
       style.textContent = `
+              header, .top-bar, .top-controls {
+          flex-wrap: nowrap !important;
+          overflow-x: auto !important;
+          scrollbar-width: none;
+          gap: 6px !important;
+        }
+        header::-webkit-scrollbar, .top-bar::-webkit-scrollbar, .top-controls::-webkit-scrollbar {
+          display: none;
+        }
+        .top-controls button, .top-controls .btn-neon-pink {
+          padding: 6px 10px !important;
+          font-size: 0.82rem !important;
+          white-space: nowrap !important;
+          flex-shrink: 0 !important;
+        }
+
         .members-search {
           width: 100%;
           padding: 10px 14px;
