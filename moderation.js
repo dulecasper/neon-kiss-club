@@ -71,4 +71,26 @@
     }
   }
 })();
+// === POTPUNO SAKRIVANJE BOSS ULAZA SA EKRANA PRIJAVE ===
+(function hideBossLoginCompletely() {
+  const loginScreen = document.getElementById("loginModal") || document.querySelector(".login-screen, .auth-modal");
+  if (!loginScreen) return;
+
+  // Sakrij sve elemente koji pominju BOSS na ekranu prijave
+  loginScreen.querySelectorAll("*").forEach(el => {
+    if (el.children.length === 0 && /boss/i.test(el.textContent)) {
+      const parentBox = el.closest("div, section, form");
+      if (parentBox && parentBox !== loginScreen && !parentBox.querySelector(".g_id_signin")) {
+        parentBox.style.display = "none";
+      } else {
+        el.style.display = "none";
+      }
+    }
+    if (el.tagName === "INPUT" && /boss/i.test(el.placeholder || el.id || "")) {
+      const parentBox = el.closest("div, section, form");
+      if (parentBox && parentBox !== loginScreen) parentBox.style.display = "none";
+      else el.style.display = "none";
+    }
+  });
+})();
 
