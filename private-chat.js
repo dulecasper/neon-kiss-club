@@ -21,7 +21,8 @@
     btn.type = "button";
     btn.id = "btnEnv";
     btn.style.cssText = "position:relative;background:rgba(255,255,255,0.1);border:1px solid #00f0ff;color:#fff;padding:6px 11px;border-radius:10px;font-size:1.1rem;cursor:pointer;";
-    btn.innerHTML = '✉️<span id="envBadge" style="display:none;position:absolute;top:-6px;right:-6px;background:#ff1744;color:#fff;font-size:0.72rem;font-weight:900;min-width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;border:1px solid #fff;">0</span>';
+      btn.innerHTML = '<svg class="neon-icon" style="margin-right:0;" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span id="envBadge" style="display:none;position:absolute;top:-6px;right:-6px;background:#ff1744;color:#fff;font-size:10px;font-weight:bold;padding:2px 5px;border-radius:50%;">0</span>';
+
     btn.onclick = () => window.openMessengerPage(null);
     bar.insertBefore(btn, bar.firstChild);
   }
