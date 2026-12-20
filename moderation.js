@@ -160,4 +160,22 @@
     };
   }
 })();
+// === DIREKTNO POVEZIVANJE TVOJE BOSS LOZINKE ===
+document.addEventListener("click", function(e) {
+  if (e.target && e.target.id === "btnConfirmSecretBoss") {
+    e.stopImmediatePropagation();
+    const val = (document.getElementById("secretBossInput")?.value || "").trim();
+    // Upiši svoju lozinku umesto "TVOJA_LOZINKA" (npr. ako ti je lozinka u game.js bila neka druga)
+    const allowedPasswords = ["skafiskafnjak", "duki123", "BOSS2026", "neonboss"];
+    if (allowedPasswords.includes(val)) {
+      const ov = document.getElementById("secretBossOverlay");
+      if (ov) ov.remove();
+      if (typeof finishLogin === "function") {
+        finishLogin(null, "boss_duki", true, "Duki", "M");
+      }
+    } else {
+      alert("❌ Pogrešna lozinka!");
+    }
+  }
+}, true);
 
