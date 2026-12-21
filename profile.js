@@ -70,6 +70,8 @@ openPlayerProfile = async function(p) {
         if (dbData.kissesReceived !== undefined) extra.kissesReceived = dbData.kissesReceived;
         if (dbData.giftsReceived !== undefined) extra.giftsReceived = dbData.giftsReceived;
         if (dbData.clan !== undefined) extra.clan = dbData.clan;
+                if (dbData.chatColor !== undefined) extra.chatColor = dbData.chatColor;
+
         if (dbData.photoUrl !== undefined && dbData.photoUrl !== "") extra.photoUrl = dbData.photoUrl;
       }
     } catch (e) {}
