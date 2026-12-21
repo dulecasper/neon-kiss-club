@@ -17,7 +17,6 @@ const RANKS = [
   { id: 99, srM: "BOSS", srF: "BOSS", en: "BOSS", minPoints: 999999999, buyable: false }
 ];
 
-];
 
 
 const COIN_PACKAGES = [
