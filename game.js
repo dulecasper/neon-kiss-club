@@ -757,7 +757,8 @@ async function fetchLiveState() {
     if (dataM) {
       const keys = Object.keys(dataM);
       const newestKey = keys[keys.length - 1];
-              if (newestKey && newestKey !== lastMsgId) {
+  
+        if (newestKey && newestKey !== lastMsgId) {
           const list = document.getElementById("publicMessages");
           list.style.background = "#ffffff";
           list.style.color = "#111111";
