@@ -1219,6 +1219,16 @@ finishLogin = function(saved, storageKey, isBossMode, fallbackNick, fallbackGend
 };
 setInterval(() => {
   const wb = document.querySelector(".wallet-box");
-  if (wb && wb.children[0]) { wb.children[0].style.color = "#ffd700"; wb.children[0].querySelectorAll("*").forEach(el => { el.style.color = "#ffd700"; el.style.stroke = "#ffd700"; }); }
-  if (wb && wb.children[1]) { wb.children[1].style.color = "#00f0ff"; wb.children[1].querySelectorAll("*").forEach(el => { el.style.color = "#00f0ff"; el.style.stroke = "#00f0ff"; }); }
+  if (!wb) return;
+  const cVal = document.getElementById("userCoins")?.textContent || wb.children[0]?.textContent?.trim() || "0";
+  const pVal = document.getElementById("userPoints")?.textContent || wb.children[1]?.textContent?.trim() || "0";
+  if (wb.children[0] && wb.children[0].querySelector("svg")) {
+    wb.children[0].innerHTML = `🪙 <span id="userCoins">${cVal}</span>`;
+    wb.children[0].style.cssText = "display:inline-flex;align-items:center;gap:5px;color:#ffd700;font-weight:900;font-size:1rem;";
+  }
+  if (wb.children[1] && wb.children[1].querySelector("svg")) {
+    wb.children[1].innerHTML = `⭐ <span id="userPoints">${pVal}</span>`;
+    wb.children[1].style.cssText = "display:inline-flex;align-items:center;gap:5px;color:#00f0ff;font-weight:900;font-size:1rem;";
+  }
 }, 1000);
+
