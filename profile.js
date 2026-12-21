@@ -376,4 +376,113 @@ openPlayerProfile = async function(p) {
 
   document.getElementById("profileModal").classList.add("active");
 };
+// === 4. OBAVEŠTENJE UŽIVO KADA NEKO OTVORI TVOJ PROFIL (VIP 8+) ===
+(function startLiveProfileViewWatcher() {
+  let lastNotifiedTimestamp = Date.now();
+  let isFirstCheck = true;
+
+  // Blagi prijatan ton (bez potrebe za eksternim mp3 fajlom)
+  function playViewAlertSound() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(660, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(990, ctx.currentTime + 0.18);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.25);
+    } catch (e) {}
+  }
+
+  // Prikaz zlatnog neonskog obaveštenja na vrhu ekrana
+  function showProfileViewToast(visitor) {
+    let oldToast = document.getElementById("liveProfileViewToast");
+    if (oldToast) oldToast.remove();
+
+    const toast = document.createElement("div");
+    toast.id = "liveProfileViewToast";
+    toast.style.cssText = [
+      "position:fixed",
+      "top:68px",
+      "left:50%",
+      "transform:translateX(-50%)",
+      "z-index:99999",
+      "background:linear-gradient(135deg, #1a0b2e, #2d124d)",
+      "border:2px solid #ffd700",
+      "box-shadow:0 0 20px rgba(255,215,0,0.65)",
+      "color:#fff",
+      "padding:10px 18px",
+      "border-radius:30px",
+      "font-size:0.9rem",
+      "font-weight:700",
+      "display:flex",
+      "align-items:center",
+      "gap:8px",
+      "cursor:pointer",
+      "animation:fadeInDown 0.3s ease"
+    ].join(";");
+
+    const vRank = typeof getRankLabel === "function" ? getRankLabel(visitor.rankId || 1, visitor.gender || "M") : "";
+    toast.innerHTML = `<span>👁️</span><span><strong style="color:#ffd700;">${visitor.name}</strong> (${vRank}) upravo gleda tvoj profil!</span>`;
+
+    toast.onclick = function() {
+      toast.remove();
+      if (typeof currentUser !== "undefined" && currentUser) {
+        openPlayerProfile(currentUser);
+      }
+    };
+
+    document.body.appendChild(toast);
+    playViewAlertSound();
+
+    setTimeout(function() {
+      if (toast && toast.parentNode) toast.remove();
+    }, 5000);
+  }
+
+  setInterval(async function() {
+    if (typeof currentUser === "undefined" || !currentUser) return;
+    if (typeof DB_URL === "undefined" || typeof myDbKey === "undefined" || !myDbKey) return;
+
+    // Važi za VIP 8+ (rankId >= 12), Moderatora i BOSS-a
+    const uName = (currentUser.name || "").trim().toLowerCase();
+    const isEligible = (Number(currentUser.rankId) >= 12) || currentUser.isBoss || currentUser.role === "boss" || uName === "boss" || uName === "duki";
+    if (!isEligible) return;
+
+    try {
+      const res = await fetch(DB_URL + "/players/" + myDbKey + "/profileViews.json");
+      const data = await res.json();
+      if (!data) {
+        isFirstCheck = false;
+        return;
+      }
+
+      const views = Object.values(data);
+      let newest = null;
+      for (let i = 0; i < views.length; i++) {
+        if (!newest || (views[i].timestamp || 0) > (newest.timestamp || 0)) {
+          newest = views[i];
+        }
+      }
+
+      if (newest && newest.timestamp) {
+        if (isFirstCheck) {
+          // Pri prvom učitavanju samo zapamtimo poslednje vreme da ne zvoni za stare posete
+          lastNotifiedTimestamp = Math.max(lastNotifiedTimestamp, newest.timestamp);
+          isFirstCheck = false;
+        } else if (newest.timestamp > lastNotifiedTimestamp) {
+          lastNotifiedTimestamp = newest.timestamp;
+          showProfileViewToast(newest);
+        }
+      }
+    } catch (e) {}
+  }, 4000);
+})();
 
