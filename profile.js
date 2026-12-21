@@ -96,6 +96,8 @@ openPlayerProfile = async function(p) {
     currentUser.clan = extra.clan;
     currentUser.bio = extra.bio;
   }
+      currentUser.chatColor = extra.chatColor || "";
+
 
   const badgeHtml = typeof getRankBadgeSVG === "function" ? getRankBadgeSVG(target.rankId) : "";
   const clanObj = (typeof INITIAL_CLANS !== "undefined" ? INITIAL_CLANS : []).find(c => c.tag === extra.clan);
