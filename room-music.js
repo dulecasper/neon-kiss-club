@@ -24,7 +24,6 @@
       if (vipMatch) return Number(vipMatch[1]) >= 8;
     }
 
-    // 12 = VIP 8+, 99 = BOSS
     return rId >= 12;
   }
 
@@ -42,6 +41,7 @@
         platform: "youtube",
         embedUrl:
           "https://youtube.com" +
+          "/embed/" +
           vid +
           "?autoplay=1&loop=1&playlist=" +
           vid +
@@ -58,6 +58,7 @@
         platform: "spotify",
         embedUrl:
           "https://spotify.com" +
+          "/embed/" +
           spMatch[1] +
           "/" +
           spMatch[2] +
@@ -202,7 +203,7 @@
     isSongActive = true;
     const height = data.platform === "spotify" ? "80" : "155";
     wrap.style.display = "block";
-    wrap.innerHTML = `<iframe src="${data.embedUrl}" width="100%" height="${height}" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+    wrap.innerHTML = `<iframe src="${data.embedUrl}" width="100%" height="${height}" frameborder="0" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
     nowText.textContent = "🎧 DJ: " + (data.djName || "VIP");
     if (btnLabel) btnLabel.textContent = "Svira (" + (data.djName || "VIP") + ")";
 
