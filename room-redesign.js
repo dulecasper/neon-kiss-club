@@ -249,6 +249,18 @@ setInterval(() => {
     if (bg.includes("kiss_115205")) el.style.setProperty("background-image", "none", "important");
   });
 }, 800);
+// === KRUPNIJI PORTRETI IGRAČA ZA STOLOM (88x88px KAO NA REFERENTNOJ SLICI) ===
+(function enlargePlayerSeats() {
+  const bigSeatsStyle = document.createElement("style");
+  bigSeatsStyle.textContent = [
+    ".seat { width: 96px !important; height: 108px !important; }",
+    ".seat-avatar-box { width: 88px !important; height: 88px !important; border-radius: 18px !important; font-size: 2.6rem !important; border-width: 2.5px !important; }",
+    ".seat-avatar-box img { border-radius: 15px !important; }",
+    ".seat-crown-badge { font-size: 0.72rem !important; padding: 2px 7px !important; top: -8px !important; right: -6px !important; }",
+    ".seat-name-tag { font-size: 0.76rem !important; padding: 2px 8px !important; max-width: 96px !important; margin-top: 4px !important; }"
+  ].join("\n");
+  document.head.appendChild(bigSeatsStyle);
+})();
 
 
 
