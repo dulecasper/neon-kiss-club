@@ -176,7 +176,7 @@ function updateHeaderUI() {
   if (!currentUser) return;
   document.getElementById("userCoins").textContent = currentUser.coins === Infinity ? "∞" : currentUser.coins.toLocaleString();
   document.getElementById("userPoints").textContent = currentUser.points === Infinity ? "∞" : currentUser.points.toLocaleString();
-  if (currentUser.rankId !== 12 && currentUser.storageKey) {
+  if (currentUser.rankId !== 99 && currentUser.storageKey) {
     let accounts = JSON.parse(localStorage.getItem("nkc_users") || "{}");
     if (accounts[currentUser.storageKey]) {
       accounts[currentUser.storageKey].coins = currentUser.coins;
@@ -248,7 +248,7 @@ document.getElementById("btnKiss").onclick = () => {
     currentUser.points += 50;
     checkAutoRankUp();
   }
-  if (leagueDay === 2 && currentUser.rankId !== 12) addClanLeaguePoints(currentUser.clan, 100);
+  if (leagueDay === 2 && currentUser.rankId !== 99) addClanLeaguePoints(currentUser.clan, 100);
   addSystemMsg("💋 " + currentUser.name + " i " + selectedTargetPlayer.name + " su se poljubili!");
   updateHeaderUI();
   renderTableSeats();
@@ -293,7 +293,7 @@ function sendGift(gift) {
     checkAutoRankUp();
   }
   triggerViberKissAnimation(gift.icon);
-  if (leagueDay === 1 && currentUser.rankId !== 12) addClanLeaguePoints(currentUser.clan, gift.leaguePts);
+  if (leagueDay === 1 && currentUser.rankId !== 99) addClanLeaguePoints(currentUser.clan, gift.leaguePts);
   addSystemMsg("🎁 " + currentUser.name + " šalje " + gift.icon + " igraču " + selectedTargetPlayer.name + "!");
   updateHeaderUI();
   renderTableSeats();
