@@ -261,32 +261,63 @@ setInterval(() => {
   ].join("\n");
   document.head.appendChild(bigSeatsStyle);
 })();
-// === LUKSUZNI 3D VIP RAMOVI ZA STOLOM (PO UZORU NA REFERENTNU SLIKU) ===
-(function addLuxuryTableFrames() {
-  const frameCSS = document.createElement("style");
-  frameCSS.textContent = [
-    "@keyframes nkGoldShimmer { 0%,100% { box-shadow: 0 0 14px rgba(255,215,0,0.75), inset 0 0 10px rgba(255,215,0,0.5); } 50% { box-shadow: 0 0 26px rgba(255,235,100,1), inset 0 0 16px rgba(255,215,0,0.85); } }",
-    "@keyframes nkDiamondGlow { 0%,100% { box-shadow: 0 0 14px rgba(0,229,255,0.75), inset 0 0 10px rgba(0,229,255,0.5); } 50% { box-shadow: 0 0 26px rgba(130,245,255,1), inset 0 0 16px rgba(0,229,255,0.85); } }",
+// === PRAVI RELJEFNI 3D VIP RAMOVI (DETALJNA SVG GRAVURA SA KRUNOM I DRAGULJIMA) ===
+(function addSculpted3DFrames() {
+  const css = document.createElement("style");
+  css.textContent = [
     ".seat { overflow: visible !important; }",
-    /* Zlatni kraljevski okvir (BOSS & VIP 9-10) */
-    ".nk-frame-boss, .nk-frame-vip10 { border: 3.5px solid #ffd700 !important; outline: 2px solid #8a5a00 !important; outline-offset: -5px !important; animation: nkGoldShimmer 2.8s infinite ease-in-out !important; }",
-    /* Dijamantski / Plavi kraljevski okvir (VIP 7-8) */
-    ".nk-frame-vip8 { border: 3.5px solid #00e5ff !important; outline: 2px solid #006080 !important; outline-offset: -5px !important; animation: nkDiamondGlow 2.8s infinite ease-in-out !important; }",
-    /* Ljubičasti ametist okvir (VIP 5-6) */
-    ".nk-frame-vip6 { border: 3px solid #d500f9 !important; outline: 2px solid #4a0072 !important; outline-offset: -5px !important; box-shadow: 0 0 16px rgba(213,0,249,0.75) !important; }",
-    /* Smaragdni / Srebrni okvir (VIP 2-4 & Mod) */
-    ".nk-frame-vip2 { border: 3px solid #00e676 !important; box-shadow: 0 0 12px rgba(0,230,118,0.6) !important; }",
-    ".nk-frame-mod { border: 3.5px solid #29b6f6 !important; box-shadow: 0 0 18px rgba(41,182,246,0.85) !important; }",
-    /* Velika reljefna kruna / dragulj na vrhu okvira */
-    ".nk-top-jewel { position: absolute !important; top: -18px !important; left: 50% !important; transform: translateX(-50%) !important; z-index: 30 !important; font-size: 1.35rem !important; filter: drop-shadow(0 2px 5px rgba(0,0,0,0.9)) !important; pointer-events: none !important; }",
-    /* Ugaoni zlatni/dijamantski ornamenti na sva 4 ugla rama */
-    ".nk-corner-gem { position: absolute !important; width: 10px !important; height: 10px !important; border-radius: 50% !important; z-index: 28 !important; pointer-events: none !important; }",
-    ".nk-corner-tl { top: -3px !important; left: -3px !important; }",
-    ".nk-corner-tr { top: -3px !important; right: -3px !important; }",
-    ".nk-corner-bl { bottom: 18px !important; left: -3px !important; }",
-    ".nk-corner-br { bottom: 18px !important; right: -3px !important; }"
+    ".nk-svg-frame { position: absolute !important; top: -22px !important; left: -12px !important; width: 112px !important; height: 116px !important; pointer-events: none !important; z-index: 25 !important; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.85)); }"
   ].join("\n");
-  document.head.appendChild(frameCSS);
+  document.head.appendChild(css);
+
+  function buildFrameSVG(theme) {
+    const palettes = {
+      gold: { c1: "#fff6b3", c2: "#ffd700", c3: "#b8860b", c4: "#5c3d00", gem: "#ff1744", gem2: "#00e5ff" },
+      diamond: { c1: "#e0f7fa", c2: "#00e5ff", c3: "#00838f", c4: "#00363a", gem: "#2979ff", gem2: "#ffffff" },
+      royal: { c1: "#f3e5f5", c2: "#e040fb", c3: "#7b1fa2", c4: "#311b92", gem: "#ff4081", gem2: "#ffd700" },
+      emerald: { c1: "#e8f5e9", c2: "#00e676", c3: "#00897b", c4: "#004d40", gem: "#ffd700", gem2: "#00e5ff" }
+    };
+    const p = palettes[theme] || palettes.gold;
+    const gid = "g_" + theme + "_" + Math.floor(Math.random() * 9999);
+
+    return '<svg class="nk-svg-frame" viewBox="0 0 120 124" fill="none" xmlns="http://w3.org">' +
+      '<defs>' +
+        '<linearGradient id="' + gid + '" x1="0" y1="0" x2="120" y2="124" gradientUnits="userSpaceOnUse">' +
+          '<stop offset="0%" stop-color="' + p.c1 + '"/>' +
+          '<stop offset="35%" stop-color="' + p.c2 + '"/>' +
+          '<stop offset="70%" stop-color="' + p.c3 + '"/>' +
+          '<stop offset="100%" stop-color="' + p.c4 + '"/>' +
+        '</linearGradient>' +
+      '</defs>' +
+      /* Spoljašnji reljefni metalni okvir */
+      '<rect x="14" y="22" width="92" height="92" rx="18" stroke="url(#' + gid + ')" stroke-width="6.5"/>' +
+      '<rect x="18" y="26" width="84" height="84" rx="14" stroke="' + p.c4 + '" stroke-width="1.5"/>' +
+      /* Bočna krila / filigran ornamenti */
+      '<path d="M14 52 C4 52, 4 68, 14 68 C7 64, 7 56, 14 52 Z" fill="url(#' + gid + ')"/>' +
+      '<path d="M106 52 C116 52, 116 68, 106 68 C113 64, 113 56, 106 52 Z" fill="url(#' + gid + ')"/>' +
+      /* 4 ugaona reljefna štita sa draguljima */
+      '<polygon points="15,19 25,23 19,33 11,25" fill="url(#' + gid + ')" stroke="' + p.c4 + '" stroke-width="1"/>' +
+      '<circle cx="17" cy="25" r="2.8" fill="' + p.gem2 + '"/>' +
+      '<polygon points="105,19 95,23 101,33 109,25" fill="url(#' + gid + ')" stroke="' + p.c4 + '" stroke-width="1"/>' +
+      '<circle cx="103" cy="25" r="2.8" fill="' + p.gem2 + '"/>' +
+      '<polygon points="15,117 25,113 19,103 11,111" fill="url(#' + gid + ')" stroke="' + p.c4 + '" stroke-width="1"/>' +
+      '<circle cx="17" cy="111" r="2.8" fill="' + p.gem2 + '"/>' +
+      '<polygon points="105,117 95,113 101,103 109,111" fill="url(#' + gid + ')" stroke="' + p.c4 + '" stroke-width="1"/>' +
+      '<circle cx="103" cy="111" r="2.8" fill="' + p.gem2 + '"/>' +
+      /* Velika 3D kraljevska kruna na vrhu */
+      '<path d="M36 23 L32 9 L47 16 L60 4 L73 16 L88 9 L84 23 Z" fill="url(#' + gid + ')" stroke="' + p.c4 + '" stroke-width="1.5" stroke-linejoin="round"/>' +
+      '<rect x="36" y="20" width="48" height="5" rx="2.5" fill="url(#' + gid + ')" stroke="' + p.c4 + '" stroke-width="1"/>' +
+      '<circle cx="32" cy="8" r="2.2" fill="' + p.c1 + '"/>' +
+      '<circle cx="60" cy="3.5" r="2.8" fill="' + p.c1 + '"/>' +
+      '<circle cx="88" cy="8" r="2.2" fill="' + p.c1 + '"/>' +
+      '<polygon points="60,11 63.5,15.5 60,20 56.5,15.5" fill="' + p.gem + '"/>' +
+      '<circle cx="46" cy="16.5" r="2" fill="' + p.gem2 + '"/>' +
+      '<circle cx="74" cy="16.5" r="2" fill="' + p.gem2 + '"/>' +
+      /* Donji centralni dragulj */
+      '<polygon points="60,110 65,115 60,120 55,115" fill="url(#' + gid + ')" stroke="' + p.c4 + '" stroke-width="1"/>' +
+      '<circle cx="60" cy="115" r="2.3" fill="' + p.gem + '"/>' +
+    '</svg>';
+  }
 
   const prevRender = window.renderTableSeats;
   window.renderTableSeats = function() {
@@ -305,60 +336,24 @@ setInterval(() => {
       const pLow = (p.name || "").trim().toLowerCase();
       const isBoss = rId === 99 || p.isBoss || pLow === "boss" || pLow === "duki";
 
-      let frameClass = "";
-      let topJewel = "";
-      let cornerColor = "";
+      let theme = "";
+      if (isBoss || rId >= 13) theme = "gold";
+      else if (rId === 15 || rId >= 11) theme = "diamond";
+      else if (rId >= 9) theme = "royal";
+      else if (rId >= 6) theme = "emerald";
 
-      if (isBoss || rId >= 13) {
-        frameClass = "nk-frame-boss";
-        topJewel = "👑";
-        cornerColor = "radial-gradient(circle, #fff59d, #ffd700 60%, #8a5a00)";
-      } else if (rId === 15) {
-        frameClass = "nk-frame-mod";
-        topJewel = "🛡️";
-        cornerColor = "radial-gradient(circle, #b3e5fc, #00b0ff 60%, #01579b)";
-      } else if (rId >= 11) {
-        frameClass = "nk-frame-vip8";
-        topJewel = "💎";
-        cornerColor = "radial-gradient(circle, #e0f7fa, #00e5ff 60%, #006064)";
-      } else if (rId >= 9) {
-        frameClass = "nk-frame-vip6";
-        topJewel = "🔮";
-        cornerColor = "radial-gradient(circle, #f3e5f5, #d500f9 60%, #4a148c)";
-      } else if (rId >= 6) {
-        frameClass = "nk-frame-vip2";
-        topJewel = "⭐";
-        cornerColor = "radial-gradient(circle, #e8f5e9, #00e676 60%, #1b5e20)";
-      }
-
-      if (frameClass) {
-        box.classList.add(frameClass);
-        // Ukloni stari mali bedž sa strane ako postoji, jer sad ide velika kruna na vrh
+      if (theme && !seat.querySelector(".nk-svg-frame")) {
+        box.style.border = "none";
         const oldBadge = seat.querySelector(".seat-crown-badge");
         if (oldBadge && !isBoss) oldBadge.style.display = "none";
-
-        if (topJewel && !seat.querySelector(".nk-top-jewel")) {
-          const jEl = document.createElement("div");
-          jEl.className = "nk-top-jewel";
-          jEl.textContent = topJewel;
-          seat.appendChild(jEl);
-        }
-
-        if (cornerColor && !seat.querySelector(".nk-corner-gem")) {
-          ["tl", "tr", "bl", "br"].forEach(pos => {
-            const cEl = document.createElement("div");
-            cEl.className = "nk-corner-gem nk-corner-" + pos;
-            cEl.style.background = cornerColor;
-            cEl.style.boxShadow = "0 0 6px rgba(0,0,0,0.8)";
-            seat.appendChild(cEl);
-          });
-        }
+        seat.insertAdjacentHTML("beforeend", buildFrameSVG(theme));
       }
     });
   };
 
   setTimeout(() => { if (typeof renderTableSeats === "function") renderTableSeats(); }, 500);
 })();
+
 
 
 
