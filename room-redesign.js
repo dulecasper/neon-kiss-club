@@ -212,102 +212,20 @@
 
   setTimeout(() => { if (typeof renderTableSeats === "function") renderTableSeats(); }, 400);
 })();
-// === DORADA FULLSCREEN SOBE (100% BEZ ROZE OKVIRA + NOĆNI MOST I GRAD NA VODI) ===
+// === DORADA FULLSCREEN SOBE (PLAŽA SA SRCEM U PESKU PREKO CELOG EKRANA) ===
 (function polishModernRoom() {
   const fixStyle = document.createElement("style");
   fixStyle.textContent = [
-    "html, body { background: #050d21 !important; }",
-    /* Ubij roze okvir i pseudo-elemente na svim roditeljskim kontejnerima stola */
+    "html, body { background: linear-gradient(180deg, rgba(10,16,34,0.22) 0%, rgba(10,16,34,0.32) 65%, rgba(6,10,24,0.68) 100%), url('view-beach-sand-summertime-with-message-written-it.jpg') center center / cover no-repeat fixed !important; }",
     ".no-neon-box, .no-neon-box::before, .no-neon-box::after { background: transparent !important; background-image: none !important; border: none !important; outline: none !important; box-shadow: none !important; }",
-    /* Sredi natpis Sto #1 dole levo iznad dugmeta Muzika u sobi */
+    ".bottle-wrapper::before, .bottle-wrapper::after, .lips-bg, .table-center, .center-logo, .table-watermark { display: none !important; opacity: 0 !important; }",
     ".room-info, #roomInfo { position: fixed !important; bottom: 56px !important; left: 14px !important; top: auto !important; z-index: 95 !important; background: rgba(8,16,38,0.78) !important; border: 1px solid rgba(255,255,255,0.15) !important; padding: 5px 12px !important; border-radius: 14px !important; font-size: 0.75rem !important; }",
-    /* Jasni portreti igrača */
+    "#musicBar, .music-controls, #btnMusicToggle { bottom: 12px !important; left: 12px !important; z-index: 96 !important; }",
     ".seat { opacity: 1 !important; filter: none !important; }",
-    ".seat-avatar-box { background: rgba(14, 28, 60, 0.85) !important; border: 2px solid rgba(110, 190, 255, 0.8) !important; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65) !important; }"
+    ".seat-avatar-box { background: rgba(14, 28, 60, 0.85) !important; border: 2px solid rgba(110, 190, 255, 0.85) !important; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65) !important; }"
   ].join("\n");
   document.head.appendChild(fixStyle);
 
-  // 1. Nacrtaj noćnu scenu grada, mosta, vode i plutajućih lampiona u pozadini
-  const bgCanvas = document.createElement("canvas");
-  bgCanvas.id = "nkNightHarborBg";
-  bgCanvas.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;";
-  document.body.insertBefore(bgCanvas, document.body.firstChild);
-
-  function drawNightBridgeScene() {
-    const w = bgCanvas.width = window.innerWidth;
-    const h = bgCanvas.height = window.innerHeight;
-    const ctx = bgCanvas.getContext("2d");
-    const horizon = h * 0.62;
-
-    // Nebo
-    const sky = ctx.createLinearGradient(0, 0, 0, horizon);
-    sky.addColorStop(0, "#07132c");
-    sky.addColorStop(0.55, "#123266");
-    sky.addColorStop(1, "#1e508a");
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, w, horizon);
-
-    // Zvezdice
-    ctx.fillStyle = "rgba(255,255,255,0.65)";
-    for (let i = 0; i < 55; i++) {
-      const sx = (i * 197) % w;
-      const sy = (i * 89) % (horizon * 0.75);
-      ctx.fillRect(sx, sy, (i % 2) + 1, (i % 2) + 1);
-    }
-
-    // Voda / more
-    const sea = ctx.createLinearGradient(0, horizon, 0, h);
-    sea.addColorStop(0, "#133a6b");
-    sea.addColorStop(0.5, "#0b2247");
-    sea.addColorStop(1, "#051026");
-    ctx.fillStyle = sea;
-    ctx.fillRect(0, horizon, w, h - horizon);
-
-    // Horizont grada u daljini
-    ctx.fillStyle = "#081733";
-    for (let x = 0; x < w; x += 26) {
-      const bh = 18 + ((x * 13) % 42);
-      ctx.fillRect(x, horizon - bh, 22, bh);
-      ctx.fillStyle = "rgba(255, 215, 110, 0.35)";
-      ctx.fillRect(x + 5, horizon - bh + 6, 3, 4);
-      ctx.fillRect(x + 13, horizon - bh + 14, 3, 4);
-      ctx.fillStyle = "#081733";
-    }
-
-    // Svetleći viseći most
-    const p1 = w * 0.28, p2 = w * 0.72;
-    const towerTop = horizon - h * 0.24;
-    ctx.strokeStyle = "rgba(255, 220, 130, 0.75)";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(p1, horizon); ctx.lineTo(p1, towerTop);
-    ctx.moveTo(p2, horizon); ctx.lineTo(p2, towerTop);
-    ctx.stroke();
-
-    // Glavni lukovi mosta i kolovoz
-    ctx.strokeStyle = "rgba(255, 210, 110, 0.65)";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(0, horizon - 14);
-    ctx.lineTo(w, horizon - 14);
-    ctx.moveTo(0, horizon - 20);
-    ctx.quadraticCurveTo(p1 * 0.5, horizon - 18, p1, towerTop);
-    ctx.quadraticCurveTo(w * 0.5, horizon - 16, p2, towerTop);
-    ctx.quadraticCurveTo(p2 + (w - p2) * 0.5, horizon - 18, w, horizon - 20);
-    ctx.stroke();
-
-    // Odsjaj svetala u vodi
-    for (let i = 0; i < 38; i++) {
-      const rx = (i * 53) % w;
-      const ry = horizon + 8 + ((i * 37) % (h - horizon - 15));
-      ctx.fillStyle = i % 3 === 0 ? "rgba(255, 200, 90, 0.35)" : "rgba(100, 210, 255, 0.25)";
-      ctx.fillRect(rx, ry, 18 + (i % 24), 2);
-    }
-  }
-  drawNightBridgeScene();
-  window.addEventListener("resize", drawNightBridgeScene);
-
-  // 2. Ukloni roze okvir sa SVIH elemenata iznad #seatsContainer
   function stripPinkBorder() {
     let el = document.getElementById("seatsContainer");
     while (el && el !== document.body) {
@@ -321,6 +239,7 @@
   stripPinkBorder();
   setInterval(stripPinkBorder, 1000);
 })();
+
 
 
 
