@@ -477,6 +477,8 @@ playFrSound("chip");
 
     } else {
       setMessage("Palo je: " + winFruit.emoji + " " + winFruit.name + " (x" + winFruit.mult + "). Pokusajte ponovo!");
+      playFrSound("lose");
+
     }
 
     history.unshift(winFruit.emoji);
