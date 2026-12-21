@@ -95,8 +95,9 @@ openPlayerProfile = async function(p) {
   if (isMe) {
     currentUser.clan = extra.clan;
     currentUser.bio = extra.bio;
+    currentUser.chatColor = extra.chatColor || "";
   }
-      currentUser.chatColor = extra.chatColor || "";
+    
 
 
   const badgeHtml = typeof getRankBadgeSVG === "function" ? getRankBadgeSVG(target.rankId) : "";
