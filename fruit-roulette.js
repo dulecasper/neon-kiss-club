@@ -445,6 +445,7 @@ playFrSound("chip");
       activeRingPos = (activeRingPos + 1) % 8;
       const currCell = document.getElementById("frCell_" + RING_ORDER[activeRingPos]);
       if (currCell) currCell.classList.add("fr-lit");
+     playFrSound("tick"); 
 
       step++;
       if (step < totalSteps) {
@@ -472,6 +473,8 @@ playFrSound("chip");
       const twEl = document.getElementById("frTodayWin");
       if (twEl) twEl.textContent = todayWin.toLocaleString("sr-RS");
       setMessage("🎉 POBEDA! " + winFruit.emoji + " " + winFruit.name + " (x" + winFruit.mult + ") -> Osvojili ste +" + payout.toLocaleString("sr-RS") + " 🪙!");
+      playFrSound("win");
+
     } else {
       setMessage("Palo je: " + winFruit.emoji + " " + winFruit.name + " (x" + winFruit.mult + "). Pokusajte ponovo!");
     }
