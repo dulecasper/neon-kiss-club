@@ -346,6 +346,57 @@ openPlayerProfile = async function(p) {
       alert("✅ Pol je promenjen u " + (newGender === "F" ? "Žensko ♀️" : "Muško ♂️") + "!");
       openPlayerProfile(currentUser);
     };
+    // === VIP 6+ BOJA TEKSTA U ČETU (BOJE RANGOVA + ZLATNA SAMO ZA BOSS-A) ===
+    const uNameBoss = (currentUser.name || "").trim().toLowerCase();
+    const isBossAccount = (Number(currentUser.rankId) === 99) || currentUser.isBoss || currentUser.role === "boss" || uNameBoss === "boss" || uNameBoss === "duki";
+    const canPickChatColor = (Number(currentUser.rankId) >= 10) || isBossAccount;
+
+    if (canPickChatColor) {
+      const VIP_CHAT_COLORS = [
+        { name: "Podrazumevana (Crna)", hex: "" },
+        { name: "💚 Smaragdno zelena (VIP 6)", hex: "#00897b" },
+        { name: "💙 Sajber plava (VIP 7)", hex: "#0066ff" },
+        { name: "💜 Kraljevsko ljubičasta (VIP 8)", hex: "#7b1fa2" },
+        { name: "💖 Neonsko pink (VIP 9)", hex: "#d81b60" },
+        { name: "❤️ Vatreno crvena (VIP 10)", hex: "#d50000" },
+        { name: "🩵 Duboko tirkizna (Moderator)", hex: "#00838f" }
+      ];
+
+      if (isBossAccount) {
+        VIP_CHAT_COLORS.unshift({ name: "👑 Kraljevsko zlatna (Samo BOSS)", hex: "#d4a017" });
+      }
+
+      const curColor = isBossAccount && !currentUser.chatColor ? "#d4a017" : (currentUser.chatColor || "");
+      const colorOptions = VIP_CHAT_COLORS
+        .map(c => `<option value="${c.hex}" ${c.hex === curColor ? "selected" : ""}>${c.name}</option>`)
+        .join("");
+
+      const colorBox = document.createElement("div");
+      colorBox.style.marginTop = "10px";
+      colorBox.innerHTML = `
+        <label style="font-size:0.82rem;display:block;margin-bottom:4px;color:#ffd700;font-weight:700;">🎨 Boja teksta u četu (VIP 6+):</label>
+        <div style="display:flex;gap:6px;">
+          <select id="profChatColorSelect" style="flex:1;padding:8px;border-radius:8px;background:#1a0b2e;color:#fff;border:1px solid rgba(255,215,0,0.4);">
+            ${colorOptions}
+          </select>
+          <button type="button" id="btnSaveChatColor" class="btn-neon-cyan">Sačuvaj</button>
+        </div>
+      `;
+      actions.appendChild(colorBox);
+
+      document.getElementById("btnSaveChatColor").onclick = async function() {
+        const chosenColor = document.getElementById("profChatColorSelect").value;
+        currentUser.chatColor = chosenColor;
+        if (typeof DB_URL !== "undefined" && typeof myDbKey !== "undefined" && myDbKey) {
+          await fetch(DB_URL + "/players/" + myDbKey + "/chatColor.json", {
+            method: "PUT",
+            body: JSON.stringify(chosenColor)
+          }).catch(() => {});
+        }
+        alert("✅ Boja teksta u četu je sačuvana!");
+        openPlayerProfile(currentUser);
+      };
+    }
 
   } else {
     const dmBtn = document.createElement("button");
