@@ -366,7 +366,10 @@ function addPublicMsg(sender, text, color) {
   }
   const div = document.createElement("div");
   div.className = "msg-item";
-  const textStyle = color ? ` style="color:${color};font-weight:700;"` : ` style="color:#111111;"`;
+  const isGold = color === "#d4a017";
+  const textStyle = isGold
+    ? ` style="color:#b8860b;font-weight:900;text-shadow:0 0 6px rgba(255,215,0,0.65);"`
+    : (color ? ` style="color:${color};font-weight:700;"` : ` style="color:#111111;"`);
   div.innerHTML = `<strong style="color:#000;">${sender}:</strong> <span${textStyle}>${text}</span>`;
   list.appendChild(div);
   list.scrollTop = list.scrollHeight;
