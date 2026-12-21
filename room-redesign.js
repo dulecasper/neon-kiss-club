@@ -261,6 +261,104 @@ setInterval(() => {
   ].join("\n");
   document.head.appendChild(bigSeatsStyle);
 })();
+// === LUKSUZNI 3D VIP RAMOVI ZA STOLOM (PO UZORU NA REFERENTNU SLIKU) ===
+(function addLuxuryTableFrames() {
+  const frameCSS = document.createElement("style");
+  frameCSS.textContent = [
+    "@keyframes nkGoldShimmer { 0%,100% { box-shadow: 0 0 14px rgba(255,215,0,0.75), inset 0 0 10px rgba(255,215,0,0.5); } 50% { box-shadow: 0 0 26px rgba(255,235,100,1), inset 0 0 16px rgba(255,215,0,0.85); } }",
+    "@keyframes nkDiamondGlow { 0%,100% { box-shadow: 0 0 14px rgba(0,229,255,0.75), inset 0 0 10px rgba(0,229,255,0.5); } 50% { box-shadow: 0 0 26px rgba(130,245,255,1), inset 0 0 16px rgba(0,229,255,0.85); } }",
+    ".seat { overflow: visible !important; }",
+    /* Zlatni kraljevski okvir (BOSS & VIP 9-10) */
+    ".nk-frame-boss, .nk-frame-vip10 { border: 3.5px solid #ffd700 !important; outline: 2px solid #8a5a00 !important; outline-offset: -5px !important; animation: nkGoldShimmer 2.8s infinite ease-in-out !important; }",
+    /* Dijamantski / Plavi kraljevski okvir (VIP 7-8) */
+    ".nk-frame-vip8 { border: 3.5px solid #00e5ff !important; outline: 2px solid #006080 !important; outline-offset: -5px !important; animation: nkDiamondGlow 2.8s infinite ease-in-out !important; }",
+    /* Ljubičasti ametist okvir (VIP 5-6) */
+    ".nk-frame-vip6 { border: 3px solid #d500f9 !important; outline: 2px solid #4a0072 !important; outline-offset: -5px !important; box-shadow: 0 0 16px rgba(213,0,249,0.75) !important; }",
+    /* Smaragdni / Srebrni okvir (VIP 2-4 & Mod) */
+    ".nk-frame-vip2 { border: 3px solid #00e676 !important; box-shadow: 0 0 12px rgba(0,230,118,0.6) !important; }",
+    ".nk-frame-mod { border: 3.5px solid #29b6f6 !important; box-shadow: 0 0 18px rgba(41,182,246,0.85) !important; }",
+    /* Velika reljefna kruna / dragulj na vrhu okvira */
+    ".nk-top-jewel { position: absolute !important; top: -18px !important; left: 50% !important; transform: translateX(-50%) !important; z-index: 30 !important; font-size: 1.35rem !important; filter: drop-shadow(0 2px 5px rgba(0,0,0,0.9)) !important; pointer-events: none !important; }",
+    /* Ugaoni zlatni/dijamantski ornamenti na sva 4 ugla rama */
+    ".nk-corner-gem { position: absolute !important; width: 10px !important; height: 10px !important; border-radius: 50% !important; z-index: 28 !important; pointer-events: none !important; }",
+    ".nk-corner-tl { top: -3px !important; left: -3px !important; }",
+    ".nk-corner-tr { top: -3px !important; right: -3px !important; }",
+    ".nk-corner-bl { bottom: 18px !important; left: -3px !important; }",
+    ".nk-corner-br { bottom: 18px !important; right: -3px !important; }"
+  ].join("\n");
+  document.head.appendChild(frameCSS);
+
+  const prevRender = window.renderTableSeats;
+  window.renderTableSeats = function() {
+    if (typeof prevRender === "function") prevRender();
+    const container = document.getElementById("seatsContainer");
+    if (!container || typeof players === "undefined") return;
+
+    const seatEls = container.querySelectorAll(".seat");
+    seatEls.forEach((seat, idx) => {
+      const p = players[idx];
+      if (!p || seat.classList.contains("seat-empty")) return;
+      const box = seat.querySelector(".seat-avatar-box");
+      if (!box) return;
+
+      const rId = Number(p.rankId) || 1;
+      const pLow = (p.name || "").trim().toLowerCase();
+      const isBoss = rId === 99 || p.isBoss || pLow === "boss" || pLow === "duki";
+
+      let frameClass = "";
+      let topJewel = "";
+      let cornerColor = "";
+
+      if (isBoss || rId >= 13) {
+        frameClass = "nk-frame-boss";
+        topJewel = "👑";
+        cornerColor = "radial-gradient(circle, #fff59d, #ffd700 60%, #8a5a00)";
+      } else if (rId === 15) {
+        frameClass = "nk-frame-mod";
+        topJewel = "🛡️";
+        cornerColor = "radial-gradient(circle, #b3e5fc, #00b0ff 60%, #01579b)";
+      } else if (rId >= 11) {
+        frameClass = "nk-frame-vip8";
+        topJewel = "💎";
+        cornerColor = "radial-gradient(circle, #e0f7fa, #00e5ff 60%, #006064)";
+      } else if (rId >= 9) {
+        frameClass = "nk-frame-vip6";
+        topJewel = "🔮";
+        cornerColor = "radial-gradient(circle, #f3e5f5, #d500f9 60%, #4a148c)";
+      } else if (rId >= 6) {
+        frameClass = "nk-frame-vip2";
+        topJewel = "⭐";
+        cornerColor = "radial-gradient(circle, #e8f5e9, #00e676 60%, #1b5e20)";
+      }
+
+      if (frameClass) {
+        box.classList.add(frameClass);
+        // Ukloni stari mali bedž sa strane ako postoji, jer sad ide velika kruna na vrh
+        const oldBadge = seat.querySelector(".seat-crown-badge");
+        if (oldBadge && !isBoss) oldBadge.style.display = "none";
+
+        if (topJewel && !seat.querySelector(".nk-top-jewel")) {
+          const jEl = document.createElement("div");
+          jEl.className = "nk-top-jewel";
+          jEl.textContent = topJewel;
+          seat.appendChild(jEl);
+        }
+
+        if (cornerColor && !seat.querySelector(".nk-corner-gem")) {
+          ["tl", "tr", "bl", "br"].forEach(pos => {
+            const cEl = document.createElement("div");
+            cEl.className = "nk-corner-gem nk-corner-" + pos;
+            cEl.style.background = cornerColor;
+            cEl.style.boxShadow = "0 0 6px rgba(0,0,0,0.8)";
+            seat.appendChild(cEl);
+          });
+        }
+      }
+    });
+  };
+
+  setTimeout(() => { if (typeof renderTableSeats === "function") renderTableSeats(); }, 500);
+})();
 
 
 
