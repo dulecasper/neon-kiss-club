@@ -1,146 +1,240 @@
-// === NEON KISS CLUB - MODERN MOBILE SPIN ROOM (KORAK 1: SOBA I STO) ===
-(function initModernSpinRoom() {
+// === NEON KISS CLUB - FULLSCREEN MOBILE GAME ROOM (PO UZORU NA REFERENTNU SLIKU) ===
+(function buildFullscreenGameRoom() {
   const style = document.createElement("style");
-  style.id = "modernSpinRoomStyle";
+  style.id = "fullscreenGameRoomCSS";
   style.textContent = `
-    body {
-      background: radial-gradient(circle at 50% 25%, #163b66 0%, #0b1b36 55%, #060d1f 100%) !important;
-      color: #ffffff !important;
-      overflow-x: hidden !important;
-    }
-
-    /* Gornji moderni bar */
-    header, .club-header {
-      background: rgba(8, 18, 40, 0.72) !important;
-      backdrop-filter: blur(12px) !important;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
-      padding: 8px 10px !important;
-    }
-
-    .league-banner {
-      background: linear-gradient(90deg, rgba(45, 27, 105, 0.9), rgba(118, 38, 168, 0.9)) !important;
-      border: 1px solid rgba(255, 255, 255, 0.18) !important;
-      border-radius: 22px !important;
-      padding: 6px 14px !important;
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.35) !important;
-    }
-
-    .top-controls button {
-      border-radius: 20px !important;
-      background: rgba(20, 35, 70, 0.85) !important;
-      border: 1px solid rgba(255, 255, 255, 0.16) !important;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3) !important;
-      font-weight: 700 !important;
-    }
-
-    /* Arena stola - raspored po ivicama ekrana sa čistom sredinom */
-    .table-arena {
-      position: relative !important;
+    /* 1. Fullscreen noćna pozadina grada, mosta i mora (bez bočnih panela) */
+    html, body {
+      margin: 0 !important;
+      padding: 0 !important;
       width: 100% !important;
-      max-width: 520px !important;
-      margin: 0 auto !important;
-      padding: 6px 8px !important;
+      height: 100% !important;
+      overflow: hidden !important;
+      background:
+        radial-gradient(circle at 50% 35%, rgba(30, 95, 160, 0.42) 0%, rgba(10, 25, 58, 0.78) 60%, rgba(5, 11, 28, 0.96) 100%),
+        url('https://unsplash.com') center/cover no-repeat fixed !important;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif !important;
+      color: #fff !important;
+    }
+
+    /* Sakrij stari pretrpani header i stari desni chat panel */
+    header, .club-header, .chat-panel, .right-panel, aside, #chatSection {
+      display: none !important;
+    }
+
+    /* Glavni kontejner ide preko celog ekrana */
+    main, .game-container, .club-layout, .app-container {
+      display: block !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      max-width: 100vw !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+
+    /* 2. Novi čist GORNJI BAR (kao u mobilnoj igri) */
+    #nkTopHud {
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      z-index: 100 !important;
+      padding: 8px 12px !important;
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 6px !important;
+      pointer-events: none !important;
+    }
+    #nkTopHud * {
+      pointer-events: auto !important;
+    }
+    .nk-hud-row1 {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 6px !important;
+    }
+    .nk-coin-pill {
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+      background: rgba(12, 22, 48, 0.82) !important;
+      border: 1px solid rgba(255, 215, 0, 0.45) !important;
+      border-radius: 20px !important;
+      padding: 4px 6px 4px 10px !important;
+      font-weight: 800 !important;
+      font-size: 0.85rem !important;
+      color: #ffd700 !important;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.4) !important;
+    }
+    .nk-plus-btn {
+      background: linear-gradient(135deg, #00e676, #00c853) !important;
+      color: #052010 !important;
+      border: none !important;
+      border-radius: 50% !important;
+      width: 22px !important;
+      height: 22px !important;
+      font-weight: 900 !important;
+      font-size: 1rem !important;
+      line-height: 1 !important;
+      cursor: pointer !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    .nk-badges-group {
+      display: flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+    }
+    .nk-stat-card {
+      background: rgba(14, 26, 56, 0.82) !important;
+      border: 1px solid rgba(255, 255, 255, 0.16) !important;
+      border-radius: 12px !important;
+      padding: 3px 9px !important;
+      text-align: center !important;
+      font-size: 0.72rem !important;
+      font-weight: 800 !important;
+      line-height: 1.15 !important;
+      cursor: pointer !important;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.35) !important;
+    }
+    .nk-stat-card small {
+      display: block !important;
+      font-size: 0.6rem !important;
+      opacity: 0.75 !important;
+      font-weight: 600 !important;
+    }
+    .nk-events-bar {
+      align-self: center !important;
+      background: linear-gradient(90deg, rgba(66, 39, 138, 0.88), rgba(142, 45, 198, 0.88)) !important;
+      border: 1px solid rgba(255, 255, 255, 0.22) !important;
+      border-radius: 20px !important;
+      padding: 4px 16px !important;
+      font-size: 0.78rem !important;
+      font-weight: 800 !important;
+      color: #fff !important;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.4) !important;
+      cursor: pointer !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 8px !important;
+    }
+
+    /* 3. STO PREKO CELOG EKRANA (bez ljubičastog okvira) */
+    .table-arena {
+      position: fixed !important;
+      top: 72px !important;
+      bottom: 64px !important;
+      left: 0 !important;
+      right: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      height: auto !important;
+      margin: 0 !important;
+      padding: 0 !important;
       background: transparent !important;
       border: none !important;
       box-shadow: none !important;
     }
 
     .room-info {
-      background: rgba(10, 22, 48, 0.65) !important;
-      border: 1px solid rgba(255, 255, 255, 0.12) !important;
-      border-radius: 20px !important;
-      padding: 4px 12px !important;
-      margin-bottom: 8px !important;
-      font-size: 0.78rem !important;
+      position: fixed !important;
+      bottom: 14px !important;
+      left: 12px !important;
+      z-index: 90 !important;
+      background: rgba(10, 18, 40, 0.72) !important;
+      border: 1px solid rgba(255, 255, 255, 0.14) !important;
+      border-radius: 16px !important;
+      padding: 4px 10px !important;
+      font-size: 0.7rem !important;
+      margin: 0 !important;
     }
 
     .table-circle {
       position: relative !important;
       width: 100% !important;
-      height: 430px !important;
-      border-radius: 28px !important;
-      background: radial-gradient(circle at 50% 45%, rgba(36, 98, 158, 0.35) 0%, rgba(10, 24, 52, 0.55) 70%, rgba(6, 14, 34, 0.8) 100%) !important;
-      border: 1px solid rgba(120, 190, 255, 0.18) !important;
-      box-shadow: inset 0 0 45px rgba(0, 180, 255, 0.12), 0 10px 30px rgba(0, 0, 0, 0.45) !important;
+      height: 100% !important;
+      max-width: 680px !important;
       margin: 0 auto !important;
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
     }
 
-    /* Sredina ekrana - flaša i dugme */
+    /* Sredina stola: flaša + dugme */
     .bottle-wrapper {
       position: absolute !important;
-      top: 43% !important;
+      top: 44% !important;
       left: 50% !important;
       margin-left: -26px !important;
       margin-top: -55px !important;
-      z-index: 15 !important;
-      filter: drop-shadow(0 0 14px rgba(0, 220, 255, 0.6)) !important;
+      z-index: 20 !important;
+      filter: drop-shadow(0 0 18px rgba(0, 229, 255, 0.75)) !important;
     }
 
-    #btnSpin.btn-spin {
+    #btnSpin.btn-spin, .action-bar {
       position: absolute !important;
       top: 63% !important;
       left: 50% !important;
       transform: translateX(-50%) !important;
-      z-index: 20 !important;
+      z-index: 25 !important;
       background: linear-gradient(135deg, #7c4dff, #651fff) !important;
-      border: 1px solid rgba(255, 255, 255, 0.28) !important;
+      border: 1px solid rgba(255, 255, 255, 0.3) !important;
       border-radius: 24px !important;
-      padding: 10px 22px !important;
-      font-size: 0.9rem !important;
+      padding: 9px 22px !important;
+      font-size: 0.88rem !important;
       font-weight: 800 !important;
       color: #fff !important;
-      box-shadow: 0 6px 20px rgba(101, 31, 255, 0.55) !important;
+      box-shadow: 0 6px 20px rgba(101, 31, 255, 0.6) !important;
       white-space: nowrap !important;
     }
 
-    /* Kvadratni portreti igrača uz ivice ekrana */
+    /* 10 KVADRATNIH AVATARA UZ IVICE EKRANA */
     .seat {
       position: absolute !important;
-      width: 74px !important;
-      height: 86px !important;
+      width: 72px !important;
+      height: 84px !important;
       transform: translate(-50%, -50%) !important;
       display: flex !important;
       flex-direction: column !important;
       align-items: center !important;
-      justify-content: flex-start !important;
       background: transparent !important;
       border: none !important;
       box-shadow: none !important;
       padding: 0 !important;
-      z-index: 10 !important;
-      transition: transform 0.2s ease !important;
-    }
-
-    .seat.target-active {
-      transform: translate(-50%, -50%) scale(1.1) !important;
-      z-index: 25 !important;
+      z-index: 15 !important;
+      cursor: pointer !important;
     }
 
     .seat-avatar-box {
       position: relative !important;
-      width: 66px !important;
-      height: 66px !important;
+      width: 64px !important;
+      height: 64px !important;
       border-radius: 14px !important;
-      background: rgba(15, 30, 65, 0.85) !important;
-      border: 2px solid rgba(130, 180, 255, 0.45) !important;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55) !important;
+      background: rgba(14, 28, 60, 0.78) !important;
+      border: 2px solid rgba(140, 195, 255, 0.5) !important;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.6) !important;
       display: flex !important;
       align-items: center !important;
       justify-content: center !important;
       overflow: hidden !important;
-      font-size: 1.9rem !important;
+      font-size: 1.85rem !important;
     }
 
     .seat.target-active .seat-avatar-box {
       border-color: #ffd700 !important;
-      box-shadow: 0 0 18px rgba(255, 215, 0, 0.85) !important;
+      box-shadow: 0 0 20px rgba(255, 215, 0, 0.9) !important;
     }
 
     .seat-avatar-box img {
       width: 100% !important;
       height: 100% !important;
       object-fit: cover !important;
-      border-radius: 12px !important;
     }
 
     .seat-crown-badge {
@@ -149,103 +243,57 @@
       right: -6px !important;
       background: linear-gradient(135deg, #ffd700, #ff9800) !important;
       color: #1a0b2e !important;
-      font-size: 0.65rem !important;
+      font-size: 0.62rem !important;
       font-weight: 900 !important;
       padding: 1px 5px !important;
       border-radius: 8px !important;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6) !important;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.6) !important;
       z-index: 5 !important;
     }
 
     .seat-name-tag {
       margin-top: 3px !important;
-      background: rgba(8, 16, 36, 0.82) !important;
-      border: 1px solid rgba(255, 255, 255, 0.14) !important;
+      background: rgba(8, 16, 36, 0.85) !important;
+      border: 1px solid rgba(255, 255, 255, 0.16) !important;
       border-radius: 8px !important;
       padding: 1px 6px !important;
-      font-size: 0.68rem !important;
+      font-size: 0.66rem !important;
       font-weight: 700 !important;
       color: #fff !important;
-      max-width: 76px !important;
+      max-width: 74px !important;
       white-space: nowrap !important;
       overflow: hidden !important;
       text-overflow: ellipsis !important;
-      text-align: center !important;
-    }
-  `;
-  document.head.appendChild(style);
-
-  // Koordinate za 10 mesta uz ivice ekrana (4 gore, 2 levo, 2 desno, 2 dole)
-  const EDGE_POSITIONS = [
-    { x: 14, y: 12 }, // 0: Gore levo
-    { x: 38, y: 12 }, // 1: Gore sredina-levo
-    { x: 62, y: 12 }, // 2: Gore sredina-desno
-    { x: 86, y: 12 }, // 3: Gore desno
-    { x: 13, y: 37 }, // 4: Levo gore
-    { x: 87, y: 37 }, // 5: Desno gore
-    { x: 13, y: 63 }, // 6: Levo dole
-    { x: 87, y: 63 }, // 7: Desno dole
-    { x: 26, y: 88 }, // 8: Dole levo
-    { x: 74, y: 88 }  // 9: Dole desno
-  ];
-
-  const origRender = window.renderTableSeats;
-  window.renderTableSeats = function() {
-    const container = document.getElementById("seatsContainer");
-    if (!container || typeof players === "undefined") {
-      if (typeof origRender === "function") origRender();
-      return;
     }
 
-    container.innerHTML = "";
-
-    for (let idx = 0; idx < 10; idx++) {
-      const pos = EDGE_POSITIONS[idx];
-      const p = players[idx];
-      const seat = document.createElement("div");
-      seat.style.left = pos.x + "%";
-      seat.style.top = pos.y + "%";
-
-      if (p) {
-        const isTarget = typeof selectedTargetPlayer !== "undefined" && selectedTargetPlayer && selectedTargetPlayer.id === p.id;
-        seat.className = "seat" + (isTarget ? " target-active" : "");
-
-        const rId = Number(p.rankId) || 1;
-        const pLow = (p.name || "").trim().toLowerCase();
-        const isBoss = rId === 99 || p.isBoss || pLow === "boss" || pLow === "duki";
-
-        let badge = "";
-        if (isBoss) badge = `<span class="seat-crown-badge">👑 BOSS</span>`;
-        else if (rId === 15) badge = `<span class="seat-crown-badge" style="background:#00e5ff;">🛡️ MOD</span>`;
-        else if (rId >= 7) badge = `<span class="seat-crown-badge">VIP ${rId - 4}</span>`;
-
-        const avatarContent = ((p.photo && p.photo.startsWith("data:")) || (p.photo && p.photo.startsWith("http")))
-          ? `<img src="${p.photo}" alt="${p.name}">`
-          : `<span>${p.avatar || "😎"}</span>`;
-
-        seat.innerHTML = `
-          <div class="seat-avatar-box">
-            ${avatarContent}
-          </div>
-          ${badge}
-          <div class="seat-name-tag" style="${isBoss ? "color:#ffd700;border-color:#ffd700;" : ""}">${p.name}</div>
-        `;
-
-        seat.onclick = function() {
-          if (typeof openPlayerProfile === "function") openPlayerProfile(p);
-        };
-      } else {
-        seat.className = "seat seat-empty";
-        seat.innerHTML = `
-          <div class="seat-avatar-box" style="background:rgba(255,255,255,0.06) !important;border:1px dashed rgba(255,255,255,0.22) !important;color:rgba(255,255,255,0.35);font-size:1.6rem;">+</div>
-        `;
-      }
-
-      container.appendChild(seat);
+    /* 4. DONJE 3 IKONICE DOLE DESNO (Poklon, Čet, Meni) + POPUP ČET */
+    #nkBottomDock {
+      position: fixed !important;
+      bottom: 12px !important;
+      right: 12px !important;
+      z-index: 120 !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 10px !important;
     }
-  };
+    .nk-dock-btn {
+      width: 46px !important;
+      height: 46px !important;
+      border-radius: 14px !important;
+      background: rgba(14, 26, 56, 0.88) !important;
+      border: 1px solid rgba(255, 255, 255, 0.22) !important;
+      color: #fff !important;
+      font-size: 1.3rem !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      cursor: pointer !important;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.5) !important;
+    }
 
-  setTimeout(() => {
-    if (typeof renderTableSeats === "function") renderTableSeats();
-  }, 400);
-})();
+    /* Čet na izvlačenje (otvara se klikom na 💬) */
+    #nkDrawerChat {
+      position: fixed !important;
+      bottom: 66px !important;
+      right: 12px !important;
+      left: 12px !important;
