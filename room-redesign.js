@@ -221,6 +221,7 @@
     ".bottle-wrapper::before, .bottle-wrapper::after, .lips-bg, .table-center, .center-logo, .table-watermark { display: none !important; opacity: 0 !important; }",
         ".table-circle > *:not(#seatsContainer):not(.bottle-wrapper):not(#btnSpin):not(.action-bar) { display: none !important; }",
     ".bottle-wrapper > *:not(#bottle):not(.bottle), img[src*='kiss_115205'] { display: none !important; opacity: 0 !important; }",
+    "#bottleWrapper, #bottleWrapper::before, #bottleWrapper::after, #bottle, #bottle::before, #bottle::after, #tableCircle::before, #tableCircle::after { background: transparent !important; background-image: none !important; box-shadow: none !important; border: none !important; clip-path: none !important; content: none !important; }",
 
     ".room-info, #roomInfo { position: fixed !important; bottom: 56px !important; left: 14px !important; top: auto !important; z-index: 95 !important; background: rgba(8,16,38,0.78) !important; border: 1px solid rgba(255,255,255,0.15) !important; padding: 5px 12px !important; border-radius: 14px !important; font-size: 0.75rem !important; }",
     "#musicBar, .music-controls, #btnMusicToggle { bottom: 12px !important; left: 12px !important; z-index: 96 !important; }",
