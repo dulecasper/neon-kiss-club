@@ -754,16 +754,17 @@ async function fetchLiveState() {
     if (dataM) {
       const keys = Object.keys(dataM);
       const newestKey = keys[keys.length - 1];
-      if (newestKey && newestKey !== lastMsgId) {
-        const list = document.getElementById("publicMessages");
-        list.innerHTML = "";
-        keys.forEach(k => {
-          const m = dataM[k];
-          if (m.sender === "SYSTEM") addSystemMsg(m.text);
-          else addPublicMsg(m.sender, m.text);
-        });
-        lastMsgId = newestKey;
-      }
+              if (newestKey && newestKey !== lastMsgId) {
+          const list = document.getElementById("publicMessages");
+          list.innerHTML = "";
+          keys.forEach(k => {
+            const m = dataM[k];
+            if (m.sender === "SYSTEM") addSystemMsg(m.text);
+            else addPublicMsg(m.sender, m.text);
+          });
+          lastMsgId = newestKey;
+        }
+
     }
   } catch (e) {}
 }
