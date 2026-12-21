@@ -358,14 +358,20 @@ function addSystemMsg(text) {
   list.scrollTop = list.scrollHeight;
 }
 
-function addPublicMsg(sender, text) {
+function addPublicMsg(sender, text, color) {
   const list = document.getElementById("publicMessages");
+  if (list) {
+    list.style.background = "#ffffff";
+    list.style.color = "#111111";
+  }
   const div = document.createElement("div");
   div.className = "msg-item";
-  div.innerHTML = "<strong>" + sender + ":</strong> " + text;
+  const textStyle = color ? ` style="color:${color};font-weight:700;"` : ` style="color:#111111;"`;
+  div.innerHTML = `<strong style="color:#000;">${sender}:</strong> <span${textStyle}>${text}</span>`;
   list.appendChild(div);
   list.scrollTop = list.scrollHeight;
 }
+
 
 document.getElementById("btnSendPublic").onclick = () => {
   const input = document.getElementById("publicInput");
