@@ -366,7 +366,7 @@ function playFrSound(type) {
 
     setCoins(currentCoins - selectedChip);
     bets[fruitId] = (bets[fruitId] || 0) + selectedChip;
-
+playFrSound("chip");
     const badge = document.getElementById("frBetBadge_" + fruitId);
     if (badge) {
       badge.style.display = "block";
