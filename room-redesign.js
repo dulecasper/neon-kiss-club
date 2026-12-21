@@ -242,6 +242,12 @@
   stripPinkBorder();
   setInterval(stripPinkBorder, 1000);
 })();
+setInterval(() => {
+  document.querySelectorAll("*").forEach(el => {
+    const bg = getComputedStyle(el).backgroundImage || "";
+    if (bg.includes("kiss_115205")) el.style.setProperty("background-image", "none", "important");
+  });
+}, 800);
 
 
 
