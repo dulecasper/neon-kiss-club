@@ -182,11 +182,12 @@ openPlayerProfile = async function(p) {
               return;
             }
             const visitorsList = Object.values(vData).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-            viewsContainer.innerHTML = `
-              <div style="font-size:0.8rem;font-weight:700;color:#ffd700;margin-bottom:6px;">Poslednji posetioci (${visitorsList.length}):</div>
-              ${visitorsList.map(v => {
-                const vRank = typeof getRankLabel === "function" ? getRankLabel(v.rankId || 1, v.gender || "M") : "";
-                const vBadge = typeof getRankBadgeSVG === "function" ? getRankBadgeSVG(v.rankId || 1) : "";
+                        let listHtml = '<div style="font-size:0.8rem;font-weight:700;color:#ffd700;margin-bottom:6px;">Poslednji posetioci (' + visitorsList.length + '):</div>';
+            for (let i = 0; i < visitorsList.length; i++) {
+              const v = visitorsList[i];
+              const vRank = typeof getRankLabel === "function" ? getRankLabel(v.rankId || 1, v.gender || "M") : "";
+              const vBadge = typeof getRankBadgeSVG === "function" ? getRankBadgeSVG(v.rankId || 1) : "";
+
                               const vPic = v.photoUrl
                 ? '<img src="' + v.photoUrl + '" style="width:28px;height:28px;border-radius:50%;object-fit:cover;margin-right:8px;">'
                 : '<div style="width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;font-size:0.9rem;margin-right:8px;">👤</div>';
