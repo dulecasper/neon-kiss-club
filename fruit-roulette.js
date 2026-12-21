@@ -21,6 +21,8 @@
   let timeLeft = 15;
   let isSpinning = false;
   let timerInterval = null;
+  playFrSound("win");
+
   let activeRingPos = 0;
 
   function isBossPlayer() {
