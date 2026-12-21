@@ -381,25 +381,35 @@ openPlayerProfile = async function(p) {
   let lastNotifiedTimestamp = Date.now();
   let isFirstCheck = true;
 
-  // Blagi prijatan ton (bez potrebe za eksternim mp3 fajlom)
+    // Jače dvostruko VIP zvonce obaveštenja
   function playViewAlertSound() {
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
       const ctx = new AudioCtx();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(660, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(990, ctx.currentTime + 0.18);
-      gain.gain.setValueAtTime(0.08, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.25);
+      if (ctx.state === "suspended") ctx.resume();
+
+      const notes = [880, 1174.66]; // Dva jasna tona (A5 -> D6)
+      notes.forEach(function(freq, index) {
+        const startTime = ctx.currentTime + index * 0.14;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = "triangle"; // Puniji i prodorniji zvuk od "sine"
+        osc.frequency.setValueAtTime(freq, startTime);
+
+        gain.gain.setValueAtTime(0.45, startTime); // Puno jači volumen
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.35);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(startTime);
+        osc.stop(startTime + 0.35);
+      });
     } catch (e) {}
   }
+
 
   // Prikaz zlatnog neonskog obaveštenja na vrhu ekrana
   function showProfileViewToast(visitor) {
