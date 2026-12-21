@@ -11,7 +11,6 @@
     const vipNum = Number(currentUser.vip || currentUser.vipLevel || 0);
     if (vipNum >= 8) return true;
 
-    // Provera preko funkcije getRankLabel(rId)
     let label = "";
     if (typeof getRankLabel === "function") {
       try {
@@ -25,7 +24,7 @@
       if (vipMatch) return Number(vipMatch[1]) >= 8;
     }
 
-    // 5=VIP1, 6=VIP2, 7=VIP3, 8=VIP4, 9=VIP5, 10=VIP6, 11=VIP7, 12=VIP8+
+    // 12 = VIP 8+, 99 = BOSS
     return rId >= 12;
   }
 
@@ -42,7 +41,6 @@
       return {
         platform: "youtube",
         embedUrl:
-          "https://" +
           "https://youtube.com" +
           vid +
           "?autoplay=1&loop=1&playlist=" +
@@ -59,7 +57,6 @@
       return {
         platform: "spotify",
         embedUrl:
-          "https://" +
           "https://spotify.com" +
           spMatch[1] +
           "/" +
