@@ -1,36 +1,11 @@
 // === NEON KISS CLUB - OTVORENI DIZAJN SOBE, IZBOR SOBA I CIST MENI ===
 (function () {
   const CLUB_ROOMS = [
-    {
-      id: "midnight",
-      name: "🌌 Neon Ponoć",
-      bg: "radial-gradient(circle at 50% 35%, rgba(255, 0, 127, 0.25) 0%, rgba(114, 9, 183, 0.22) 45%, #070512 92%)",
-      glow: "#ff2a85"
-    },
-    {
-      id: "yacht",
-      name: "🛥️ Zlatna Jahta",
-      bg: "radial-gradient(circle at 50% 30%, rgba(255, 195, 0, 0.22) 0%, rgba(13, 27, 42, 0.85) 55%, #040811 95%)",
-      glow: "#ffb703"
-    },
-    {
-      id: "city",
-      name: "🌆 Grad Svetlosti",
-      bg: "radial-gradient(circle at 50% 35%, rgba(0, 245, 212, 0.2) 0%, rgba(58, 12, 163, 0.35) 50%, #060614 95%)",
-      glow: "#00f5d4"
-    },
-    {
-      id: "crimson",
-      name: "🔥 Crveni VIP",
-      bg: "radial-gradient(circle at 50% 35%, rgba(230, 57, 70, 0.28) 0%, rgba(60, 9, 25, 0.65) 55%, #090206 95%)",
-      glow: "#ff4d6d"
-    },
-    {
-      id: "ocean",
-      name: "🌊 Okean Mesečina",
-      bg: "radial-gradient(circle at 50% 30%, rgba(72, 202, 228, 0.24) 0%, rgba(3, 4, 94, 0.65) 55%, #020312 95%)",
-      glow: "#48cae4"
-    }
+    { id: "midnight", name: "🌌 Neon Ponoć", bg: "radial-gradient(circle at 50% 40%, rgba(255, 0, 127, 0.25) 0%, rgba(114, 9, 183, 0.22) 48%, #070512 95%)" },
+    { id: "yacht", name: "🛥️ Zlatna Jahta", bg: "radial-gradient(circle at 50% 35%, rgba(255, 195, 0, 0.24) 0%, rgba(13, 27, 42, 0.88) 55%, #040811 95%)" },
+    { id: "city", name: "🌆 Grad Svetlosti", bg: "radial-gradient(circle at 50% 40%, rgba(0, 245, 212, 0.22) 0%, rgba(58, 12, 163, 0.35) 52%, #060614 95%)" },
+    { id: "crimson", name: "🔥 Crveni VIP", bg: "radial-gradient(circle at 50% 40%, rgba(230, 57, 70, 0.3) 0%, rgba(60, 9, 25, 0.68) 55%, #090206 95%)" },
+    { id: "ocean", name: "🌊 Okean Mesečina", bg: "radial-gradient(circle at 50% 35%, rgba(72, 202, 228, 0.25) 0%, rgba(3, 4, 94, 0.68) 55%, #020312 95%)" }
   ];
 
   let currentRoomIdx = Number(localStorage.getItem("nk_room_theme_idx") || 0);
@@ -41,69 +16,53 @@
     const style = document.createElement("style");
     style.id = "nkRedesignStyles";
     style.textContent = `
-      /* Cistija i kompaktnija gornja traka */
+      .nk-hidden-top {
+        display: none !important;
+      }
       .top-bar {
-        padding: 6px 12px !important;
-        min-height: 46px !important;
-        background: rgba(8, 6, 20, 0.88) !important;
+        padding: 6px 14px !important;
+        min-height: 48px !important;
+        background: rgba(8, 6, 20, 0.9) !important;
         backdrop-filter: blur(12px) !important;
-        border-bottom: 1px solid rgba(255, 42, 133, 0.25) !important;
-        gap: 8px !important;
+        border-bottom: 1px solid rgba(255, 42, 133, 0.28) !important;
+        gap: 10px !important;
         flex-wrap: nowrap !important;
+        align-items: center !important;
       }
       .top-bar .brand h1 {
         font-size: 14px !important;
-        letter-spacing: 0.5px !important;
       }
-
-      /* Otvorena arena bez zatvorene roze kutije oko stola */
       .table-arena {
         position: relative !important;
-        transition: background 0.5s ease !important;
-        padding-top: 44px !important;
+        transition: background 0.4s ease !important;
       }
+      /* Skidamo roze okvir oko stola, ali cuvamo tacne dimenzije da se vide svi igraci */
       #tableCircle, .table-circle {
         background: transparent !important;
         border: none !important;
         box-shadow: none !important;
-        border-radius: 0 !important;
-        width: 100% !important;
-        max-width: 460px !important;
-        padding: 4px !important;
+        min-height: 360px !important;
       }
       #tableCircle::before, .table-circle::before {
-        opacity: 0.24 !important;
-        width: 210px !important;
-        height: 210px !important;
+        opacity: 0.22 !important;
+        width: 190px !important;
+        height: 190px !important;
       }
-
-      /* Vece i luksuznije kartice igraca za stolom */
-      .seat, .player-seat, [id^="seat"] {
+      .seat, .player-seat {
         border-radius: 16px !important;
-        background: rgba(15, 11, 32, 0.65) !important;
+        background: rgba(15, 11, 32, 0.72) !important;
         backdrop-filter: blur(6px) !important;
-        border: 1px solid rgba(255, 255, 255, 0.14) !important;
-        transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+        border: 1px solid rgba(255, 255, 255, 0.16) !important;
       }
-      .seat:hover, .player-seat:hover {
-        transform: scale(1.04) !important;
-      }
-
-      /* Dugme za izbor sobe na vrhu arene */
       #nkRoomSwitcherBar {
-        position: absolute;
-        top: 8px;
-        left: 50%;
-        transform: translateX(-50%);
-        z-index: 20;
-        display: flex;
+        display: inline-flex;
         align-items: center;
-        gap: 6px;
-        background: rgba(14, 10, 32, 0.85);
+        gap: 4px;
+        background: rgba(14, 10, 32, 0.88);
         border: 1px solid rgba(255, 42, 133, 0.45);
         border-radius: 999px;
-        padding: 4px 10px;
-        box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+        padding: 3px 10px;
+        margin: 0 auto;
       }
       #nkRoomSwitcherBar button {
         background: none;
@@ -114,13 +73,11 @@
         cursor: pointer;
         padding: 2px 6px;
       }
-
-      /* Moderan iskakajući meni (⊞) za sve ostale opcije */
       #nkHubMenuOverlay {
         display: none;
         position: fixed;
         inset: 0;
-        background: rgba(5, 3, 15, 0.78);
+        background: rgba(5, 3, 15, 0.8);
         backdrop-filter: blur(8px);
         z-index: 9999;
         align-items: center;
@@ -150,8 +107,8 @@
         gap: 6px;
         padding: 12px 10px;
         border-radius: 12px;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        background: rgba(255, 255, 255, 0.07);
         color: #fff;
         font-weight: 700;
         font-size: 13px;
@@ -159,7 +116,7 @@
       }
       .nk-hub-item:hover {
         border-color: #ff2a85;
-        background: rgba(255, 42, 133, 0.18);
+        background: rgba(255, 42, 133, 0.2);
       }
     `;
     document.head.appendChild(style);
@@ -170,9 +127,7 @@
     localStorage.setItem("nk_room_theme_idx", String(currentRoomIdx));
     const room = CLUB_ROOMS[currentRoomIdx];
     const arena = document.querySelector(".table-arena");
-    if (arena) {
-      arena.style.background = room.bg;
-    }
+    if (arena) arena.style.background = room.bg;
     const label = document.getElementById("nkCurrentRoomName");
     if (label) label.textContent = room.name;
   }
@@ -187,14 +142,17 @@
       '<button id="nkPrevRoom" title="Prethodna soba">◀</button>' +
       '<span id="nkCurrentRoomName" style="font-size:12px;font-weight:800;color:#fff;min-width:125px;text-align:center;"></span>' +
       '<button id="nkNextRoom" title="Sledeća soba">▶</button>';
-    arena.appendChild(bar);
 
-    document.getElementById("nkPrevRoom").onclick = function () {
-      applyRoomTheme(currentRoomIdx - 1);
-    };
-    document.getElementById("nkNextRoom").onclick = function () {
-      applyRoomTheme(currentRoomIdx + 1);
-    };
+    // Ubacujemo birac soba u gornju status traku arene (pored Sto #1) da ne smeta igracima
+    const arenaHeader = arena.querySelector(".arena-header, .table-header") || arena.firstElementChild;
+    if (arenaHeader && arenaHeader.id !== "tableCircle") {
+      arenaHeader.appendChild(bar);
+    } else {
+      arena.insertBefore(bar, arena.firstChild);
+    }
+
+    document.getElementById("nkPrevRoom").onclick = function () { applyRoomTheme(currentRoomIdx - 1); };
+    document.getElementById("nkNextRoom").onclick = function () { applyRoomTheme(currentRoomIdx + 1); };
     applyRoomTheme(currentRoomIdx);
   }
 
@@ -202,7 +160,6 @@
     const topBar = document.querySelector(".top-bar");
     if (!topBar || document.getElementById("nkOpenHubBtn")) return;
 
-    // Napravi centralni Meni prozor
     const overlay = document.createElement("div");
     overlay.id = "nkHubMenuOverlay";
     overlay.innerHTML =
@@ -215,14 +172,9 @@
       '</div>';
     document.body.appendChild(overlay);
 
-    overlay.onclick = function (e) {
-      if (e.target === overlay) overlay.style.display = "none";
-    };
-    document.getElementById("nkCloseHubBtn").onclick = function () {
-      overlay.style.display = "none";
-    };
+    overlay.onclick = function (e) { if (e.target === overlay) overlay.style.display = "none"; };
+    document.getElementById("nkCloseHubBtn").onclick = function () { overlay.style.display = "none"; };
 
-    // Dugmad koja selimo iz pretrpanog vrha u uredan Meni (zadrzavamo klik na originalno dugme!)
     const menuItems = [
       { id: "btnProfile", label: "👤 Moj Profil" },
       { id: "btnShop", label: "🛍️ Prodavnica" },
@@ -240,8 +192,7 @@
       const origBtn = document.getElementById(item.id);
       if (!origBtn) return;
 
-      // Sakrij originalno dugme iz gornje trake (ostaje u DOM-u da sve skripte rade!)
-      origBtn.style.setProperty("display", "none", "important");
+      origBtn.classList.add("nk-hidden-top");
 
       const tile = document.createElement("button");
       tile.type = "button";
@@ -259,27 +210,12 @@
       grid.appendChild(tile);
     });
 
-    // Dodaj samo 2 cista dugmeta na vrh: Vockice i Meni (⊞)
-    const actionsWrap = document.createElement("div");
-    actionsWrap.style.cssText = "display:flex;align-items:center;gap:6px;margin-left:auto;";
-
-    const quickSpinBtn = document.createElement("button");
-    quickSpinBtn.type = "button";
-    quickSpinBtn.innerHTML = "🍒";
-    quickSpinBtn.title = "Voćkice";
-    quickSpinBtn.style.cssText =
-      "padding:7px 11px;border-radius:12px;border:1px solid #ff2a85;background:rgba(255,42,133,0.18);color:#fff;font-size:15px;cursor:pointer;";
-    quickSpinBtn.onclick = function () {
-      const rBtn = document.getElementById("btnRoulette");
-      if (rBtn) rBtn.click();
-    };
-
     const hubBtn = document.createElement("button");
     hubBtn.id = "nkOpenHubBtn";
     hubBtn.type = "button";
     hubBtn.innerHTML = "⊞ Meni";
     hubBtn.style.cssText =
-      "padding:7px 13px;border-radius:12px;border:1px solid #00f5d4;background:rgba(0,245,212,0.16);color:#fff;font-weight:800;font-size:13px;cursor:pointer;";
+      "margin-left:auto;padding:8px 14px;border-radius:12px;border:1px solid #00f5d4;background:rgba(0,245,212,0.16);color:#fff;font-weight:800;font-size:13px;cursor:pointer;";
     hubBtn.onclick = function () {
       const origBoss = document.getElementById("btnBossPanel");
       const hubBoss = document.getElementById("nkHubBossTile");
@@ -289,9 +225,7 @@
       overlay.style.display = "flex";
     };
 
-    actionsWrap.appendChild(quickSpinBtn);
-    actionsWrap.appendChild(hubBtn);
-    topBar.appendChild(actionsWrap);
+    topBar.appendChild(hubBtn);
   }
 
   window.addEventListener("load", function () {
