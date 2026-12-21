@@ -33,11 +33,12 @@ setInterval(() => {
   if (!currentUser) return;
   const afkEl = document.getElementById("afkCountdown");
 
-  // BOSS (rankId === 99) je zaštićen i nikada ne ispada zbog neaktivnosti
-  if (currentUser.rankId === 99) {
+    const uName = (currentUser.name || "").trim().toLowerCase();
+  if (Number(currentUser.rankId) === 99 || currentUser.isBoss || currentUser.role === "boss" || uName === "boss" || uName === "duki") {
     if (afkEl) afkEl.textContent = "👑 BOSS (Bez AFK)";
     return;
   }
+
 
   const idleMs = Date.now() - lastActivityTime;
   const remainingSec = Math.max(0, Math.floor((15 * 60 * 1000 - idleMs) / 1000));
