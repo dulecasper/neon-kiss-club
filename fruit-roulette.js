@@ -18,7 +18,7 @@
   let history = new Array("🍑", "🍋", "🍋", "🍋", "🍑", "🍇", "🥝", "🍉");
   let roundNum = 1001;
   let todayWin = 0;
-  let timeLeft = 15;
+  let timeLeft = 30;
   let isSpinning = false;
   let timerInterval = null;
     let isSoundOn = true;
@@ -397,7 +397,7 @@ playFrSound("chip");
 
   function startRoundTimer() {
     clearInterval(timerInterval);
-    timeLeft = 15;
+    timeLeft = 30;
     updateTimerUi();
 
     timerInterval = setInterval(function () {
@@ -497,7 +497,7 @@ playFrSound("chip");
         if (c) c.classList.remove("fr-winner", "fr-lit");
       });
       isSpinning = false;
-      timeLeft = 15;
+      timeLeft = 30;
       updateTimerUi();
     }, 3000);
   }
