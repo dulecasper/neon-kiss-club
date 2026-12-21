@@ -212,3 +212,21 @@
 
   setTimeout(() => { if (typeof renderTableSeats === "function") renderTableSeats(); }, 400);
 })();
+// === DORADA FULLSCREEN SOBE (ČISTA POZADINA BEZ ZATAMNJENJA I ŠIRI RASPORED) ===
+(function polishModernRoom() {
+  const fixStyle = document.createElement("style");
+  fixStyle.textContent = [
+    /* Ukloni stari ljubičasti kvadrat i tamne slojeve preko stola */
+    ".table-board, .table-wrap, .table-area, .table-circle, #tableBoard { background: transparent !important; border: none !important; box-shadow: none !important; max-width: 96vw !important; width: 96vw !important; }",
+    /* Skloni tamnu pozadinu iza stola ako postoji */
+    ".club-main, .room-container, .main-stage { background: transparent !important; border: none !important; box-shadow: none !important; }",
+    /* Sredi natpis Sto #1 da ne dira novčiće gore levo */
+    ".room-info, #roomInfo { position: fixed !important; bottom: 56px !important; left: 14px !important; top: auto !important; z-index: 95 !important; background: rgba(8,16,38,0.85) !important; padding: 5px 12px !important; border-radius: 14px !important; font-size: 0.75rem !important; }",
+    /* Jasniji i svetliji portreti igrača */
+    ".seat { opacity: 1 !important; filter: none !important; }",
+    ".seat-avatar-box { background: rgba(18, 36, 78, 0.92) !important; border: 2px solid rgba(110, 190, 255, 0.75) !important; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65) !important; }",
+    /* Lepša noćna panorama pozadine preko celog ekrana */
+    "body { background: radial-gradient(circle at 50% 40%, #1d4e89 0%, #0e2752 55%, #061026 100%) !important; }"
+  ].join("\n");
+  document.head.appendChild(fixStyle);
+})();
