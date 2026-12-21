@@ -902,7 +902,7 @@ function getRankBadgeSVG(rankId) {
     <polygon points="32,8 52,18 48,46 32,58 16,46 12,18" fill="url(#${gid})" stroke="${s.rim}" stroke-width="3.5"/>
     <polygon points="32,14 46,22 43,43 32,52 21,43 18,22" fill="none" stroke="#ffffff" stroke-opacity="0.45" stroke-width="1.5"/>
     ${s.crown ? `<polygon points="22,10 26,3 32,8 38,3 42,10" fill="#ffd700" stroke="#fff" stroke-width="1"/>` : ""}
-    <text x="32" y="38" text-anchor="middle" fill="#ffffff" font-size="${rankId === 12 ? 18 : 13}" font-weight="bold" font-family="Arial">${s.stars}</text>
+    <text x="32" y="38" text-anchor="middle" fill="#ffffff" font-size="${rankId === 99 ? 18 : 13}" font-weight="bold" font-family="Arial">${s.stars}</text>
   </svg>`;
 }
 
