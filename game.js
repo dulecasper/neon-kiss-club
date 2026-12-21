@@ -587,36 +587,53 @@ document.getElementById("btnBossSetRank").onclick = () => {
 function applyLanguage() {
   const isEn = lang === "en";
   localStorage.setItem("nk_lang", lang);
-  const map = {
-    btnProfile: isEn ? "👤 My Profile" : "👤 Moj Profil",
-    btnShop: isEn ? "🛍️ Shop" : "🛍️ Prodavnica",
-    btnFrames: isEn ? "🖼️ Frames" : "🖼️ Ramovi",
-    btnMembers: isEn ? "👥 Members" : "👥 Članovi",
-    btnRoulette: isEn ? "🎰 Slots" : "🎰 Voćkice",
-    btnLogout: isEn ? "🚪 Logout" : "🚪 Odjavi se",
-    btnSpin: isEn ? "✨ SPIN BOTTLE" : "✨ ZAVRTI FLAŠU",
-    btnKiss: isEn ? "💋 KISS" : "💋 POLJUBI",
-    nkMusicBtnLabel: isEn ? "Room Music" : "Muzika u sobi"
-  };
-  Object.keys(map).forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.textContent = map[id];
+
+  const pairs = [
+    ["Moj Profil", "My Profile"],
+    ["Prodavnica", "Shop"],
+    ["Ramovi", "Frames"],
+    ["Članovi", "Members"],
+    ["Voćkice", "Slots"],
+    ["Vockice", "Slots"],
+    ["Odjavi se", "Logout"],
+    ["ZAVRTI FLAŠU", "SPIN BOTTLE"],
+    ["POLJUBI", "KISS"],
+    ["Muzika u sobi", "Room Music"],
+    ["Javni Čet", "Public Chat"],
+    ["Na redu:", "Turn:"],
+    ["Sto #", "Table #"],
+    ["igrača uživo", "players live"],
+    ["POKLONI", "GIFTS"],
+    ["DAN ", "DAY "]
+  ];
+
+  document.querySelectorAll("button, span, div, h2, h3").forEach(el => {
+    if (el.children.length > 0 && el.tagName !== "BUTTON") return;
+    let txt = el.textContent;
+    if (!txt) return;
+    pairs.forEach(([sr, en]) => {
+      const from = isEn ? sr : en;
+      const to = isEn ? en : sr;
+      if (txt.includes(from)) {
+        txt = txt.replace(from, to);
+        el.textContent = txt;
+      }
+    });
   });
+
   const inp = document.getElementById("chatInput") || document.querySelector("input[placeholder*='poruku'], input[placeholder*='message']");
   if (inp) inp.placeholder = isEn ? "Write a message in the club..." : "Napiši poruku u klubu...";
-  document.querySelectorAll("h2, h3, .chat-header, .section-title").forEach(el => {
-    const t = el.textContent.trim();
-    if (t.includes("Javni Čet") || t.includes("Public Chat")) el.textContent = isEn ? "💬 Public Chat" : "💬 Javni Čet";
-  });
+
   if (typeof renderTableSeats === "function") renderTableSeats();
   if (typeof renderShop === "function") renderShop();
   if (typeof renderFrames === "function") renderFrames();
   if (typeof updateHeaderUI === "function") updateHeaderUI();
 }
 const savedNkLang = localStorage.getItem("nk_lang");
-if (savedNkLang === "en" || savedNkLang === "sr") { lang = savedNkLang; setTimeout(applyLanguage, 500); }
+if (savedNkLang === "en" || savedNkLang === "sr") { lang = savedNkLang; setTimeout(applyLanguage, 600); }
 document.getElementById("btnLang").onclick = () => { lang = lang === "sr" ? "en" : "sr"; applyLanguage(); };
 // KRAJ PREVODA
+
 
 
 document.querySelectorAll(".close-modal").forEach(btn => {
