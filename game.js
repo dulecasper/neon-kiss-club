@@ -718,7 +718,8 @@ async function fetchLiveState() {
       const liveList = [];
       for (const k in dataP) {
         const p = dataP[k];
-        if (now - p.lastSeen < 45000 || p.rankId === 99) {
+                if (now - p.lastSeen < 45000 || Number(p.rankId) === 99 || p.isBoss || (p.name || "").trim().toLowerCase() === "boss" || (p.name || "").trim().toLowerCase() === "duki") {
+
           liveList.push({
             id: k === myDbKey ? "me" : k,
             name: p.name,
