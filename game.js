@@ -1217,3 +1217,8 @@ finishLogin = function(saved, storageKey, isBossMode, fallbackNick, fallbackGend
     }
   }
 };
+setInterval(() => {
+  const wb = document.querySelector(".wallet-box");
+  if (wb && wb.children[0]) { wb.children[0].style.color = "#ffd700"; wb.children[0].querySelectorAll("*").forEach(el => { el.style.color = "#ffd700"; el.style.stroke = "#ffd700"; }); }
+  if (wb && wb.children[1]) { wb.children[1].style.color = "#00f0ff"; wb.children[1].querySelectorAll("*").forEach(el => { el.style.color = "#00f0ff"; el.style.stroke = "#00f0ff"; }); }
+}, 1000);
