@@ -772,11 +772,11 @@ async function fetchLiveState() {
   } catch (e) {}
 }
 
-async function sendLiveMessage(sender, text) {
+async function sendLiveMessage(sender, text, color) {
   try {
     await fetch(DB_URL + "/chat.json", {
       method: "POST",
-      body: JSON.stringify({ sender: sender, text: text, time: Date.now() })
+      body: JSON.stringify({ sender: sender, text: text, color: color || "", time: Date.now() })
     });
     fetchLiveState();
   } catch (e) {}
@@ -787,8 +787,9 @@ document.getElementById("btnSendPublic").onclick = () => {
   const txt = input.value.trim();
   if (!txt || !currentUser) return;
   input.value = "";
-  sendLiveMessage(currentUser.name, txt);
+  sendLiveMessage(currentUser.name, txt, currentUser.chatColor || "");
 };
+
 
 window.addEventListener("beforeunload", () => {
   if (myDbKey && (!currentUser || currentUser.rankId !== 99)) {
