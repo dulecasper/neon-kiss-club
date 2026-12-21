@@ -270,25 +270,35 @@ openPlayerProfile = async function(p) {
     actions.appendChild(fileInput);
     actions.appendChild(uploadBtn);
 
-    // Uređivanje statusa i klana
+        // Uređivanje statusa, klana i pola
     const editBox = document.createElement("div");
     editBox.style.marginTop = "12px";
     const clansOptions = (typeof INITIAL_CLANS !== "undefined" ? INITIAL_CLANS : [])
       .map(c => `<option value="${c.tag}" ${c.tag === extra.clan ? "selected" : ""}>[${c.tag}] ${c.name}</option>`)
       .join("");
 
+    const currentGender = target.gender || "M";
+
     editBox.innerHTML = `
       <label style="font-size:0.82rem;display:block;margin-bottom:4px;opacity:0.9;">✍️ Tvoj status (bio):</label>
       <div style="display:flex;gap:6px;margin-bottom:10px;">
-        <input type="text" id="profBioInput" maxlength="60" value="${extra.bio.replace(/"/g, '&quot;')}" style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(0,0,0,0.4);color:#fff;">
+        <input type="text" id="profBioInput" maxlength="60" value="${extra.bio.replace(/"/g, "&quot;")}" style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(0,0,0,0.4);color:#fff;">
         <button type="button" id="btnSaveBio" class="btn-neon-cyan">Sačuvaj</button>
       </div>
       <label style="font-size:0.82rem;display:block;margin-bottom:4px;opacity:0.9;">🛡️ Izaberi klan:</label>
-      <div style="display:flex;gap:6px;">
-        <select id="profClanSelect" style="flex:1;padding:8px;border-radius:8px;background:rgba(0,0,0,0.6);color:#fff;border:1px solid rgba(255,255,255,0.2);">
+      <div style="display:flex;gap:6px;margin-bottom:10px;">
+        <select id="profClanSelect" style="flex:1;padding:8px;border-radius:8px;background:#1a0b2e;color:#fff;border:1px solid rgba(255,255,255,0.2);">
           ${clansOptions}
         </select>
         <button type="button" id="btnSaveClan" class="btn-neon-purple">Promeni</button>
+      </div>
+      <label style="font-size:0.82rem;display:block;margin-bottom:4px;opacity:0.9;">⚧️ Izaberi pol:</label>
+      <div style="display:flex;gap:6px;">
+        <select id="profGenderSelect" style="flex:1;padding:8px;border-radius:8px;background:#1a0b2e;color:#fff;border:1px solid rgba(255,255,255,0.2);">
+          <option value="M" ${currentGender === "M" ? "selected" : ""}>Muško ♂️</option>
+          <option value="F" ${currentGender === "F" ? "selected" : ""}>Žensko ♀️</option>
+        </select>
+        <button type="button" id="btnSaveGender" class="btn-neon-pink">Promeni</button>
       </div>
     `;
     actions.appendChild(editBox);
@@ -318,6 +328,21 @@ openPlayerProfile = async function(p) {
       alert("✅ Promenio si klan u [" + newClan + "]!");
       openPlayerProfile(currentUser);
     };
+
+    document.getElementById("btnSaveGender").onclick = async function() {
+      const newGender = document.getElementById("profGenderSelect").value;
+      currentUser.gender = newGender;
+      if (typeof DB_URL !== "undefined" && typeof myDbKey !== "undefined" && myDbKey) {
+        await fetch(DB_URL + "/players/" + myDbKey + "/gender.json", {
+          method: "PUT",
+          body: JSON.stringify(newGender)
+        }).catch(() => {});
+      }
+      if (typeof renderTableSeats === "function") renderTableSeats();
+      alert("✅ Pol je promenjen u " + (newGender === "F" ? "Žensko ♀️" : "Muško ♂️") + "!");
+      openPlayerProfile(currentUser);
+    };
+
   } else {
     const dmBtn = document.createElement("button");
     dmBtn.type = "button";
