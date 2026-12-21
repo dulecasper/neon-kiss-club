@@ -358,7 +358,7 @@ function addSystemMsg(text) {
   list.scrollTop = list.scrollHeight;
 }
 
-function addPublicMsg(sender, text, color) {
+function addPublicMsg(sender, text, color, rankId) {
   const list = document.getElementById("publicMessages");
   if (list) {
     list.style.background = "#ffffff";
@@ -366,14 +366,35 @@ function addPublicMsg(sender, text, color) {
   }
   const div = document.createElement("div");
   div.className = "msg-item";
-  const isGold = color === "#d4a017";
-  const textStyle = isGold
-    ? ` style="color:#b8860b;font-weight:900;text-shadow:0 0 6px rgba(255,215,0,0.65);"`
-    : (color ? ` style="color:${color};font-weight:700;"` : ` style="color:#111111;"`);
-  div.innerHTML = `<strong style="color:#000;">${sender}:</strong> <span${textStyle}>${text}</span>`;
+
+  const sLow = (sender || "").trim().toLowerCase();
+  const rId = Number(rankId) || 1;
+  const isBossMsg = color === "#d4a017" || rId === 99 || sLow === "boss" || sLow === "duki";
+
+  // Određivanje VIP ikonice ispred imena
+  let icon = "";
+  if (isBossMsg) icon = "👑 ";
+  else if (rId === 15) icon = "🛡️ ";
+  else if (rId >= 12) icon = "💎 ";
+  else if (rId >= 9) icon = "⭐ ";
+
+  if (isBossMsg) {
+    // Ekskluzivna kraljevsko zlatna kartica samo za BOSS-a
+    div.style.cssText = "background:linear-gradient(90deg, #fff6d1, #ffeaa0) !important;border-left:4px solid #c59b08 !important;padding:6px 10px !important;border-radius:8px !important;margin:4px 0 !important;box-shadow:0 2px 6px rgba(197,155,8,0.25) !important;";
+    div.innerHTML = `<strong style="color:#7a5200 !important;font-weight:900 !important;">${icon}${sender}:</strong> <span style="color:#8a5a00 !important;font-weight:900 !important;">${text}</span>`;
+  } else {
+    // Blagi VIP okvir za VIP 8+ i Moderatora
+    if (rId >= 12) {
+      div.style.cssText = "background:rgba(123,31,162,0.07) !important;border-left:3px solid #9c27b0 !important;padding:5px 8px !important;border-radius:6px !important;margin:3px 0 !important;";
+    }
+    const textStyle = color ? ` style="color:${color} !important;font-weight:700 !important;"` : ` style="color:#111111 !important;"`;
+    div.innerHTML = `<strong style="color:#000 !important;">${icon}${sender}:</strong> <span${textStyle}>${text}</span>`;
+  }
+
   list.appendChild(div);
   list.scrollTop = list.scrollHeight;
 }
+
 
 
 document.getElementById("btnSendPublic").onclick = () => {
@@ -765,22 +786,36 @@ async function fetchLiveState() {
           list.innerHTML = "";
           keys.forEach(k => {
             const m = dataM[k];
-            if (m.sender === "SYSTEM") addSystemMsg(m.text);
-            else addPublicMsg(m.sender, m.text, m.color || "");
+            if (m.sender === "SYSTEM") {
+              addSystemMsg(m.text);
+              const lastSys = list.lastElementChild;
+              if (lastSys && (m.text.includes("BOSS") || m.text.includes("VIP"))) {
+                lastSys.style.cssText = "background:linear-gradient(90deg, #fff8dc, #ffecb3) !important;color:#8a5a00 !important;font-weight:800 !important;border:1px solid #d4af37 !important;border-radius:8px !important;padding:5px 8px !important;text-align:center !important;";
+              }
+            } else {
+              addPublicMsg(m.sender, m.text, m.color || "", m.rankId || 1);
+            }
           });
           lastMsgId = newestKey;
         }
+
 
 
     }
   } catch (e) {}
 }
 
-async function sendLiveMessage(sender, text, color) {
+async function sendLiveMessage(sender, text, color, rankId) {
   try {
     await fetch(DB_URL + "/chat.json", {
       method: "POST",
-      body: JSON.stringify({ sender: sender, text: text, color: color || "", time: Date.now() })
+      body: JSON.stringify({
+        sender: sender,
+        text: text,
+        color: color || "",
+        rankId: rankId || 1,
+        time: Date.now()
+      })
     });
     fetchLiveState();
   } catch (e) {}
@@ -791,8 +826,15 @@ document.getElementById("btnSendPublic").onclick = () => {
   const txt = input.value.trim();
   if (!txt || !currentUser) return;
   input.value = "";
-  sendLiveMessage(currentUser.name, txt, currentUser.chatColor || "");
+
+  const uName = (currentUser.name || "").trim().toLowerCase();
+  const isBoss = Number(currentUser.rankId) === 99 || currentUser.isBoss || currentUser.role === "boss" || uName === "boss" || uName === "duki";
+  const finalColor = isBoss ? "#d4a017" : (currentUser.chatColor || "");
+  const finalRank = isBoss ? 99 : (Number(currentUser.rankId) || 1);
+
+  sendLiveMessage(currentUser.name, txt, finalColor, finalRank);
 };
+
 
 
 window.addEventListener("beforeunload", () => {
