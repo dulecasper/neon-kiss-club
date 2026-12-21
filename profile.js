@@ -1,6 +1,6 @@
-// === PRAVI PROFIL ZA IGRAČE (DUGME U MENIJU, STATISTIKA, STATUS, KLAN I SLIKA) ===
+// === PRAVI PROFIL ZA IGRAČE (DUGME U MENIJU, STATISTIKA, STATUS, KLAN, SLIKA I VIP 8+ POSETIOCI) ===
 
-// 1. Dodaj dugme "👤 Moj Profil" u gornju traku
+// 1. Dodaj dugme "Moj Profil" u gornju traku
 (function addMyProfileHeaderBtn() {
   const controls = document.querySelector(".top-controls");
   if (!controls || document.getElementById("btnMyProfile")) return;
@@ -8,9 +8,7 @@
   btn.type = "button";
   btn.id = "btnMyProfile";
   btn.className = "btn-neon-pink";
-  btn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:4px;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Moj Profil';
-
-
+  btn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:4px;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Profil';
 
   btn.onclick = function() {
     if (currentUser) openPlayerProfile(currentUser);
@@ -37,9 +35,20 @@ window.addEventListener("load", function() {
   }, 800);
 });
 
+// Pomoćna funkcija za formatiranje vremena posete
+function formatVisitTime(ts) {
+  if (!ts) return "Nedavno";
+  const diff = Math.floor((Date.now() - ts) / 1000);
+  if (diff < 60) return "Upravo sada";
+  if (diff < 3600) return `Pre ${Math.floor(diff / 60)} min`;
+  if (diff < 86400) return `Pre ${Math.floor(diff / 3600)} h`;
+  const d = new Date(ts);
+  return d.toLocaleDateString("sr-RS", { day: "2-digit", month: "2-digit" }) + " u " + d.toLocaleTimeString("sr-RS", { hour: "2-digit", minute: "2-digit" });
+}
+
 // 3. Kompletan prikaz profila (za tebe i za druge igrače)
 openPlayerProfile = async function(p) {
-  const isMe = (p.id === "me" || (typeof myDbKey !== "undefined" && myDbKey && p.id === myDbKey));
+  const isMe = (p.id === "me") || (typeof myDbKey !== "undefined" && myDbKey && p.id === myDbKey);
   const target = isMe ? currentUser : p;
   const dbId = isMe ? (typeof myDbKey !== "undefined" ? myDbKey : null) : p.id;
 
@@ -64,6 +73,21 @@ openPlayerProfile = async function(p) {
         if (dbData.photoUrl !== undefined && dbData.photoUrl !== "") extra.photoUrl = dbData.photoUrl;
       }
     } catch (e) {}
+
+    // Zabeleži posetu u Firebase ako gledamo tuđi profil (a nismo bot/gost bez ključa)
+    if (!isMe && typeof myDbKey !== "undefined" && myDbKey && currentUser) {
+      fetch(DB_URL + "/players/" + dbId + "/profileViews/" + myDbKey + ".json", {
+        method: "PUT",
+        body: JSON.stringify({
+          id: myDbKey,
+          name: currentUser.name || "Igrač",
+          rankId: currentUser.rankId || 1,
+          gender: currentUser.gender || "M",
+          photoUrl: currentUser.photoUrl || "",
+          timestamp: Date.now()
+        })
+      }).catch(function() {});
+    }
   }
 
   if (isMe) {
@@ -78,11 +102,11 @@ openPlayerProfile = async function(p) {
   document.getElementById("profName").innerHTML = `${badgeHtml} ${target.name}`;
 
   const avatarHtml = extra.photoUrl
-    ? `<img src="${extra.photoUrl}" style="width:104px;height:104px;border-radius:50%;object-fit:cover;border:4px solid #ff2a85;box-shadow:0 0 18px #ff2a85;display:block;margin:0 auto;" />`
-    : `<div style="width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,0.1);border:4px solid #ff2a85;box-shadow:0 0 18px #ff2a85;display:flex;align-items:center;justify-content:center;font-size:2.8rem;margin:0 auto;">${target.avatar || "😎"}</div>`;
+    ? `<img src="${extra.photoUrl}" style="width:104px;height:104px;border-radius:50%;object-fit:cover;border:3px solid #ff2a85;box-shadow:0 0 18px rgba(255,42,133,0.6);">`
+    : `<div style="width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;font-size:3.2rem;margin:0 auto;border:3px solid #ff2a85;">${target.avatar || "😎"}</div>`;
 
   document.getElementById("profDetails").innerHTML = `
-    <div style="background:linear-gradient(135deg, rgba(255,42,133,0.22), rgba(0,240,255,0.18));border:1px solid rgba(255,255,255,0.15);border-radius:14px;padding:14px;margin-bottom:12px;text-align:center;">
+    <div style="background:linear-gradient(135deg, rgba(255,42,133,0.22), rgba(0,240,255,0.15));border-radius:14px;padding:14px;margin-bottom:12px;text-align:center;">
       ${avatarHtml}
       <div style="margin-top:10px;font-size:1.05rem;font-weight:800;color:#fff;">
         ${getRankLabel(target.rankId, target.gender)}
@@ -90,7 +114,7 @@ openPlayerProfile = async function(p) {
       <div style="margin-top:4px;font-size:0.85rem;color:#00f0ff;font-weight:700;">
         🛡️ Klan: ${clanFullName} • ${target.gender === "F" ? "Žensko ♀️" : "Muško ♂️"}
       </div>
-      <div style="margin-top:8px;padding:6px 10px;background:rgba(0,0,0,0.35);border-radius:8px;font-style:italic;color:#ffd1e8;font-size:0.9rem;">
+      <div style="margin-top:8px;padding:6px 10px;background:rgba(0,0,0,0.35);border-radius:8px;font-size:0.85rem;color:#ffd1e8;font-style:italic;">
         "${extra.bio ? extra.bio : "Igrač još nije upisao status..."}"
       </div>
     </div>
@@ -106,11 +130,11 @@ openPlayerProfile = async function(p) {
       </div>
       <div style="background:rgba(255,255,255,0.06);padding:8px;border-radius:10px;text-align:center;">
         <div style="font-size:0.8rem;opacity:0.8;">⭐ Poeni ranga</div>
-        <div style="font-size:1.15rem;font-weight:800;color:#ffd700;">${target.points === Infinity ? "∞" : Number(target.points).toLocaleString()}</div>
+        <div style="font-size:1.15rem;font-weight:800;color:#ffd700;">${target.points === undefined ? 0 : target.points}</div>
       </div>
       <div style="background:rgba(255,255,255,0.06);padding:8px;border-radius:10px;text-align:center;">
         <div style="font-size:0.8rem;opacity:0.8;">🪙 Novčići</div>
-        <div style="font-size:1.15rem;font-weight:800;color:#00e676;">${target.coins === Infinity ? "∞" : Number(target.coins).toLocaleString()}</div>
+        <div style="font-size:1.15rem;font-weight:800;color:#00e676;">${target.coins === undefined ? 0 : target.coins}</div>
       </div>
     </div>
   `;
@@ -119,6 +143,76 @@ openPlayerProfile = async function(p) {
   actions.innerHTML = "";
 
   if (isMe) {
+    // === VIP 8+ DUGME: KO MI GLEDA PROFIL (rankId >= 12 pokriva VIP 8, VIP 9, VIP 10, MODERATOR i BOSS) ===
+    if ((currentUser.rankId || 1) >= 12) {
+      const viewsBtn = document.createElement("button");
+      viewsBtn.type = "button";
+      viewsBtn.className = "btn-neon-cyan full-width";
+      viewsBtn.style.marginBottom = "10px";
+      viewsBtn.style.background = "linear-gradient(135deg, #ffd700, #ff8c00)";
+      viewsBtn.style.color = "#000";
+      viewsBtn.style.fontWeight = "800";
+      viewsBtn.style.border = "none";
+      viewsBtn.textContent = "👁️ Ko mi gleda profil (VIP 8+)";
+
+      const viewsContainer = document.createElement("div");
+      viewsContainer.style.display = "none";
+      viewsContainer.style.background = "rgba(0,0,0,0.45)";
+      viewsContainer.style.border = "1px solid rgba(255,215,0,0.4)";
+      viewsContainer.style.borderRadius = "10px";
+      viewsContainer.style.padding = "10px";
+      viewsContainer.style.marginBottom = "12px";
+      viewsContainer.style.maxHeight = "190px";
+      viewsContainer.style.overflowY = "auto";
+
+      viewsBtn.onclick = async function() {
+        if (viewsContainer.style.display === "block") {
+          viewsContainer.style.display = "none";
+          return;
+        }
+        viewsContainer.style.display = "block";
+        viewsContainer.innerHTML = '<div style="text-align:center;font-size:0.85rem;color:#ffd700;">Učitavanje posetilaca...</div>';
+
+        if (typeof DB_URL !== "undefined" && myDbKey) {
+          try {
+            const vRes = await fetch(DB_URL + "/players/" + myDbKey + "/profileViews.json");
+            const vData = await vRes.json();
+            if (!vData) {
+              viewsContainer.innerHTML = '<div style="text-align:center;font-size:0.85rem;opacity:0.8;">Još niko nije gledao tvoj profil.</div>';
+              return;
+            }
+            const visitorsList = Object.values(vData).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+            viewsContainer.innerHTML = `
+              <div style="font-size:0.8rem;font-weight:700;color:#ffd700;margin-bottom:6px;">Poslednji posetioci (${visitorsList.length}):</div>
+              ${visitorsList.map(v => {
+                const vRank = typeof getRankLabel === "function" ? getRankLabel(v.rankId || 1, v.gender || "M") : "";
+                const vBadge = typeof getRankBadgeSVG === "function" ? getRankBadgeSVG(v.rankId || 1) : "";
+                              const vPic = v.photoUrl
+                ? '<img src="' + v.photoUrl + '" style="width:28px;height:28px;border-radius:50%;object-fit:cover;margin-right:8px;">'
+                : '<div style="width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;font-size:0.9rem;margin-right:8px;">👤</div>';
+
+              listHtml += '<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.08);">' +
+                '<div style="display:flex;align-items:center;">' +
+                  vPic +
+                  '<div>' +
+                    '<div style="font-size:0.85rem;font-weight:700;color:#fff;">' + vBadge + ' ' + v.name + '</div>' +
+                    '<div style="font-size:0.72rem;color:#00f0ff;">' + vRank + '</div>' +
+                  '</div>' +
+                '</div>' +
+                '<div style="font-size:0.72rem;opacity:0.75;">' + formatVisitTime(v.timestamp) + '</div>' +
+              '</div>';
+            }
+            viewsContainer.innerHTML = listHtml;
+          } catch (err) {
+            viewsContainer.innerHTML = '<div style="text-align:center;font-size:0.85rem;color:#ff4d4d;">Greška pri učitavanju liste.</div>';
+          }
+        }
+      };
+
+      actions.appendChild(viewsBtn);
+      actions.appendChild(viewsContainer);
+    }
+
     // Upload slike iz galerije
     const fileInput = document.createElement("input");
     fileInput.type = "file";
@@ -178,16 +272,20 @@ openPlayerProfile = async function(p) {
     // Uređivanje statusa i klana
     const editBox = document.createElement("div");
     editBox.style.marginTop = "12px";
+    const clansOptions = (typeof INITIAL_CLANS !== "undefined" ? INITIAL_CLANS : [])
+      .map(c => `<option value="${c.tag}" ${c.tag === extra.clan ? "selected" : ""}>[${c.tag}] ${c.name}</option>`)
+      .join("");
+
     editBox.innerHTML = `
-      <label style="font-size:0.82rem;display:block;margin-bottom:4px;opacity:0.9;">✏️ Tvoj status / opis:</label>
+      <label style="font-size:0.82rem;display:block;margin-bottom:4px;opacity:0.9;">✍️ Tvoj status (bio):</label>
       <div style="display:flex;gap:6px;margin-bottom:10px;">
-        <input type="text" id="profBioInput" maxlength="60" value="${extra.bio.replace(/"/g, '&quot;')}" placeholder="Napiši svoj status..." style="flex:1;padding:8px;border-radius:8px;border:1px solid #ff2a85;background:#1a0b2e;color:#fff;" />
+        <input type="text" id="profBioInput" maxlength="60" value="${extra.bio.replace(/"/g, '&quot;')}" style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(0,0,0,0.4);color:#fff;">
         <button type="button" id="btnSaveBio" class="btn-neon-cyan">Sačuvaj</button>
       </div>
-      <label style="font-size:0.82rem;display:block;margin-bottom:4px;opacity:0.9;">🛡️ Izaberi svoj klan:</label>
+      <label style="font-size:0.82rem;display:block;margin-bottom:4px;opacity:0.9;">🛡️ Izaberi klan:</label>
       <div style="display:flex;gap:6px;">
-        <select id="profClanSelect" style="flex:1;padding:8px;border-radius:8px;background:#1a0b2e;color:#fff;border:1px solid #00f0ff;">
-          ${(typeof INITIAL_CLANS !== "undefined" ? INITIAL_CLANS : []).map(c => `<option value="${c.tag}" ${c.tag === extra.clan ? "selected" : ""}>[${c.tag}] ${c.name}</option>`).join("")}
+        <select id="profClanSelect" style="flex:1;padding:8px;border-radius:8px;background:rgba(0,0,0,0.6);color:#fff;border:1px solid rgba(255,255,255,0.2);">
+          ${clansOptions}
         </select>
         <button type="button" id="btnSaveClan" class="btn-neon-purple">Promeni</button>
       </div>
@@ -223,7 +321,7 @@ openPlayerProfile = async function(p) {
     const dmBtn = document.createElement("button");
     dmBtn.type = "button";
     dmBtn.className = "btn-neon-cyan full-width";
-    dmBtn.textContent = "🔒 Pošalji privatnu poruku (DM)";
+    dmBtn.textContent = "💬 Pošalji privatnu poruku (DM)";
     dmBtn.onclick = function() {
       document.getElementById("profileModal").classList.remove("active");
       openPrivateChat(target);
@@ -252,3 +350,4 @@ openPlayerProfile = async function(p) {
 
   document.getElementById("profileModal").classList.add("active");
 };
+
