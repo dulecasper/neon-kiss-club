@@ -717,7 +717,7 @@ async function fetchLiveState() {
       const liveList = [];
       for (const k in dataP) {
         const p = dataP[k];
-        if (now - p.lastSeen < 45000) {
+        if  (if (now - p.lastSeen < 45000 || p.rankId === 99) {
           liveList.push({
             id: k === myDbKey ? "me" : k,
             name: p.name,
@@ -779,8 +779,11 @@ document.getElementById("btnSendPublic").onclick = () => {
 };
 
 window.addEventListener("beforeunload", () => {
-  if (myDbKey) navigator.sendBeacon(DB_URL + "/players/" + myDbKey + ".json", "");
+  if (myDbKey && (!currentUser || currentUser.rankId !== 99)) {
+    navigator.sendBeacon(DB_URL + "/players/" + myDbKey + ".json", "");
+  }
 });
+
 // === LIVE BOSS PANEL (ISPRAVLJENO SLANJE PARICA UŽIVO) ===
 document.getElementById("btnBossSendCoins").onclick = async () => {
   const targetId = document.getElementById("bossTargetCoins").value;
