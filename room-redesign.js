@@ -212,30 +212,25 @@
 
   setTimeout(() => { if (typeof renderTableSeats === "function") renderTableSeats(); }, 400);
 })();
-// === DORADA FULLSCREEN SOBE (BEZ IKAKVOG RAMA OKO STOLA I FLAŠE + NOĆNA PANORAMA) ===
+// === DORADA FULLSCREEN SOBE (SKLANJANJE ROZE OKVIRA + PRAVA NOĆNA PANORAMA) ===
 (function polishModernRoom() {
   const fixStyle = document.createElement("style");
   fixStyle.textContent = [
-    /* 1. Ukloni veliki roze-ljubičasti okvir i sve senke oko stola */
-    ".table-arena, .table-board, .table-wrap, .table-area, .table-circle, #tableBoard, .arena-box, .club-main, .room-container, .main-stage, section { background: transparent !important; border: none !important; outline: none !important; box-shadow: none !important; max-width: 98vw !important; width: 98vw !important; }",
-    /* 2. Ukloni providni poligon/ram iza same flaše u centru */
-    ".bottle-wrapper::before, .bottle-wrapper::after, .table-circle::before, .table-circle::after, .table-arena::before, .table-arena::after, .bottle-stage, .center-gem { display: none !important; background: transparent !important; border: none !important; box-shadow: none !important; }",
-    /* 3. Sredi natpis Sto #1 dole levo iznad dugmeta Muzika u sobi */
+    /* 1. Prava noćna panorama mosta, grada i vode preko celog ekrana */
+    "html, body { background-color: #08152e !important; background-image: linear-gradient(180deg, rgba(10,24,54,0.35) 0%, rgba(8,18,42,0.45) 65%, rgba(5,12,30,0.85) 100%), url('https://unsplash.com') !important; background-size: cover !important; background-position: center center !important; background-attachment: fixed !important; }",
+    /* 2. Skini roze-ljubičasti okvir sa SVIH kontejnera oko stola */
+    "body > div, body > main, body > section, #gameScreen, .game-screen, .table-arena, .table-board, .table-wrap, .table-area, .table-circle, #tableBoard, .arena-box, .club-main, .room-container, .main-stage { background: transparent !important; border: none !important; outline: none !important; box-shadow: none !important; }",
+    /* 3. Vrati tamnu pozadinu samo gornjem HUD-u, četu i meniju */
+    "#nkTopHud { background: transparent !important; }",
+    "#nkDrawerChat { background: rgba(10,18,42,0.95) !important; border: 1px solid rgba(255,255,255,0.2) !important; }",
+    "#nkQuickMenu { background: rgba(12,22,48,0.96) !important; border: 1px solid rgba(255,215,0,0.35) !important; }",
+    /* 4. Sredi natpis Sto #1 dole levo iznad dugmeta Muzika u sobi */
     ".room-info, #roomInfo { position: fixed !important; bottom: 56px !important; left: 14px !important; top: auto !important; z-index: 95 !important; background: rgba(8,16,38,0.78) !important; border: 1px solid rgba(255,255,255,0.15) !important; padding: 5px 12px !important; border-radius: 14px !important; font-size: 0.75rem !important; }",
-    /* 4. Jasni i svetli portreti igrača */
+    /* 5. Jasni i svetli portreti igrača */
     ".seat { opacity: 1 !important; filter: none !important; }",
-    ".seat-avatar-box { background: rgba(14, 28, 60, 0.85) !important; border: 2px solid rgba(110, 190, 255, 0.75) !important; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65) !important; }",
-    /* 5. Noćni grad, most i voda preko celog ekrana (kao na uzor slici) */
-    "html, body { background: linear-gradient(180deg, rgba(10,24,54,0.45) 0%, rgba(8,18,42,0.55) 65%, rgba(5,12,30,0.88) 100%), url('https://unsplash.com') center/cover no-repeat fixed !important; }"
+    ".seat-avatar-box { background: rgba(14, 28, 60, 0.85) !important; border: 2px solid rgba(110, 190, 255, 0.75) !important; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65) !important; }"
   ].join("\n");
   document.head.appendChild(fixStyle);
-
-  // Obriši i eventualni <svg> oblik nacrtan direktno iza flaše u centru stola
-  setTimeout(() => {
-    const tc = document.querySelector(".table-circle");
-    if (tc) {
-      tc.querySelectorAll(":scope > svg, :scope > .table-bg, :scope > .neon-ring").forEach(el => el.remove());
-    }
-  }, 300);
 })();
+
 
