@@ -31,17 +31,25 @@ function resetAfkTimer() {
 
 setInterval(() => {
   if (!currentUser) return;
+  const afkEl = document.getElementById("afkCountdown");
+
+  // BOSS (rankId === 99) je zaštićen i nikada ne ispada zbog neaktivnosti
+  if (currentUser.rankId === 99) {
+    if (afkEl) afkEl.textContent = "👑 BOSS (Bez AFK)";
+    return;
+  }
+
   const idleMs = Date.now() - lastActivityTime;
   const remainingSec = Math.max(0, Math.floor((15 * 60 * 1000 - idleMs) / 1000));
   const min = Math.floor(remainingSec / 60);
   const sec = remainingSec % 60;
-  const afkEl = document.getElementById("afkCountdown");
   if (afkEl) afkEl.textContent = "AFK: " + min + ":" + (sec < 10 ? "0" : "") + sec;
   if (idleMs >= 15 * 60 * 1000) {
     alert("Izbačeni ste sa stola zbog 15 minuta neaktivnosti.");
     location.reload();
   }
 }, 1000);
+
 
 window.addEventListener("click", resetAfkTimer);
 window.addEventListener("keydown", resetAfkTimer);
