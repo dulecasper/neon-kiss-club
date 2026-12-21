@@ -38,8 +38,10 @@
   function parseMusicUrl(raw) {
     const url = (raw || "").trim();
     const yt = url.match(/(?:youtu\.be\/|(?:www\.|m\.)?youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([a-zA-Z0-9_-]{11})/);
-    if (yt && yt[1]) return { platform: "youtube", embedUrl: "https://youtube.com" + yt[1] + "?autoplay=1&loop=1&playlist=" + yt[1] + "&playsinline=1&enablejsapi=1" };
-    const sp = url.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(track|playlist|album)\/([a-zA-Z0-9]+)/);
+        if (yt && yt[1]) return { platform: "youtube", embedUrl: "https://www." + "https://youtube.com" + yt[1] + "?autoplay=1&loop=1&playlist=" + yt[1] + "&playsinline=1&enablejsapi=1" };
+
+        if (sp && sp[1] && sp[2]) return { platform: "spotify", embedUrl: "https://open." + "https://spotify.com" + sp[1] + "/" + sp[2] + "?utm_source=generator&theme=0" };
+
     if (sp && sp[1] && sp[2]) return { platform: "spotify", embedUrl: "https://spotify.com" + sp[1] + "/" + sp[2] + "?utm_source=generator&theme=0" };
     return null;
   }
