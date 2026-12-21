@@ -307,8 +307,8 @@ document.getElementById("btnSkip").onclick = () => {
 };
 
 function checkAutoRankUp() {
-  if (currentUser.rankId >= 4) return;
-  for (let r = 4; r >= 2; r--) {
+  if (currentUser.rankId >= 14) return;
+  for (let r = 14; r >= 2; r--) {
     const rankObj = RANKS.find(x => x.id === r);
     if (currentUser.points >= rankObj.minPoints && currentUser.rankId < r) {
       currentUser.rankId = r;
