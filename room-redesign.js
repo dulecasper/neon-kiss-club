@@ -432,84 +432,80 @@ setInterval(() => {
     ".seat-name-tag { margin-top: 14px !important; z-index: 30 !important; position: relative !important; }"
   ].join("\n");
   document.head.appendChild(wideStyle);
+// === JEDINSTVEN RASPORED ZA TABLET + TELEFON / APLIKACIJU ===
+(function unifiedResponsiveSeats() {
+  const uCSS = document.createElement("style");
+  uCSS.textContent = [
+    ".nk-svg-frame { display: none !important; }",
+    ".table-circle { max-width: 100vw !important; width: 100vw !important; }",
+    ".seat-name-tag { margin-top: 14px !important; z-index: 30 !important; position: relative !important; }",
+    "@media (orientation: portrait), (max-width: 650px) {",
+      "  .table-arena { top: 68px !important; bottom: 58px !important; }",
+      "  .seat { width: 62px !important; height: 76px !important; }",
+      "  .seat-avatar-box { width: 54px !important; height: 54px !important; border-radius: 12px !important; font-size: 1.55rem !important; border: 2px solid rgba(130, 190, 255, 0.65) !important; }",
+      "  .nk-real-frame-img { top: -16px !important; left: -16px !important; width: 86px !important; height: 86px !important; }",
+      "  .seat-name-tag { font-size: 0.6rem !important; padding: 1px 4px !important; max-width: 64px !important; margin-top: 8px !important; }",
+      "  .bottle-wrapper { top: 48% !important; }",
+      "  #btnSpin.btn-spin, .action-bar { top: 64% !important; padding: 8px 18px !important; font-size: 0.82rem !important; }",
+      "  .room-info, #roomInfo { bottom: 60px !important; left: 10px !important; right: 10px !important; font-size: 0.66rem !important; padding: 4px 8px !important; }",
+    "}"
+  ].join("\n");
+  document.head.appendChild(uCSS);
 
-  const WIDE_POSITIONS = [
-    { x: 11, y: 9  }, // 0: Gore skroz levo
-    { x: 37, y: 9  }, // 1: Gore sredina-levo
-    { x: 63, y: 9  }, // 2: Gore sredina-desno
-    { x: 89, y: 9  }, // 3: Gore skroz desno
-    { x: 8,  y: 38 }, // 4: Levo gore (skroz uz ivicu)
-    { x: 92, y: 38 }, // 5: Desno gore (skroz uz ivicu)
-    { x: 8,  y: 67 }, // 6: Levo dole (skroz uz ivicu)
-    { x: 92, y: 67 }, // 7: Desno dole (skroz uz ivicu)
-    { x: 25, y: 89 }, // 8: Dole levo
-    { x: 75, y: 89 }  // 9: Dole desno
+  const TABLET_POS = [
+    { x: 11, y: 9  }, { x: 37, y: 9  }, { x: 63, y: 9  }, { x: 89, y: 9  },
+    { x: 8,  y: 38 }, { x: 92, y: 38 },
+    { x: 8,  y: 67 }, { x: 92, y: 67 },
+    { x: 25, y: 89 }, { x: 75, y: 89 }
+  ];
+
+  const PHONE_POS = [
+    { x: 12, y: 7  }, { x: 37, y: 7  }, { x: 63, y: 7  }, { x: 88, y: 7  },
+    { x: 11, y: 36 }, { x: 89, y: 36 },
+    { x: 11, y: 67 }, { x: 89, y: 67 },
+    { x: 26, y: 88 }, { x: 74, y: 88 }
   ];
 
   const prevRender = window.renderTableSeats;
   window.renderTableSeats = function() {
     if (typeof prevRender === "function") prevRender();
+    document.querySelectorAll(".nk-svg-frame").forEach(el => el.remove());
+
+    const isPhone = window.innerHeight > window.innerWidth || window.innerWidth <= 650;
+    const activePos = isPhone ? PHONE_POS : TABLET_POS;
     const container = document.getElementById("seatsContainer");
     if (!container) return;
+
     container.querySelectorAll(".seat").forEach((seat, idx) => {
-      if (WIDE_POSITIONS[idx]) {
-        seat.style.left = WIDE_POSITIONS[idx].x + "%";
-        seat.style.top = WIDE_POSITIONS[idx].y + "%";
+      if (activePos[idx]) {
+        seat.style.left = activePos[idx].x + "%";
+        seat.style.top = activePos[idx].y + "%";
       }
     });
   };
 
-  setTimeout(() => { if (typeof renderTableSeats === "function") renderTableSeats(); }, 450);
+  setTimeout(() => { if (typeof renderTableSeats === "function") renderTableSeats(); }, 500);
+  window.addEventListener("resize", () => { if (typeof renderTableSeats === "function") renderTableSeats(); });
 })();
-// === AUTOMATSKO PRILAGOĐAVANJE ZA TELEFONE (RESPONSIVE MOBILE MODE) ===
-(function addMobileResponsiveSupport() {
-  const mobileCSS = document.createElement("style");
-  mobileCSS.textContent = [
-    "@media (max-width: 600px) {",
-      "  .seat { width: 70px !important; height: 84px !important; }",
-      "  .seat-avatar-box { width: 62px !important; height: 62px !important; border-radius: 13px !important; font-size: 1.8rem !important; }",
-      "  .nk-real-frame-img { top: -18px !important; left: -18px !important; width: 98px !important; height: 98px !important; }",
-      "  .seat-name-tag { font-size: 0.64rem !important; padding: 1px 5px !important; max-width: 72px !important; margin-top: 10px !important; }",
-      "  .nk-coin-pill { font-size: 0.75rem !important; padding: 3px 5px 3px 8px !important; }",
-      "  .nk-stat-card { padding: 2px 6px !important; font-size: 0.65rem !important; }",
-      "  .nk-events-bar { font-size: 0.7rem !important; padding: 3px 12px !important; }",
-      "  #btnSpin.btn-spin, .action-bar { padding: 8px 16px !important; font-size: 0.8rem !important; }",
-    "}"
-  ].join("\n");
-  document.head.appendChild(mobileCSS);
 
-  const PHONE_POSITIONS = [
-    { x: 13, y: 10 }, // 0: Gore levo
-    { x: 38, y: 10 }, // 1: Gore sredina-levo
-    { x: 62, y: 10 }, // 2: Gore sredina-desno
-    { x: 87, y: 10 }, // 3: Gore desno
-    { x: 12, y: 38 }, // 4: Levo gore
-    { x: 88, y: 38 }, // 5: Desno gore
-    { x: 12, y: 66 }, // 6: Levo dole
-    { x: 88, y: 66 }, // 7: Desno dole
-    { x: 27, y: 88 }, // 8: Dole levo
-    { x: 73, y: 88 }  // 9: Dole desno
-  ];
+  
 
-  const prevRender = window.renderTableSeats;
-  window.renderTableSeats = function() {
-    if (typeof prevRender === "function") prevRender();
-    if (window.innerWidth <= 600) {
-      const container = document.getElementById("seatsContainer");
-      if (!container) return;
-      container.querySelectorAll(".seat").forEach((seat, idx) => {
-        if (PHONE_POSITIONS[idx]) {
-          seat.style.left = PHONE_POSITIONS[idx].x + "%";
-          seat.style.top = PHONE_POSITIONS[idx].y + "%";
-        }
-      });
-    }
-  };
 
-  window.addEventListener("resize", () => {
-    if (typeof renderTableSeats === "function") renderTableSeats();
-  });
-})();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
