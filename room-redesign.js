@@ -1718,15 +1718,103 @@ setInterval(() => {
 
         if (Date.now() - Number(ev.ts || 0) > 15000) return;
 
-        // Pusti zvuk i pokreni leteću cipelicu na ekranima svih drugih igrača!
+         // Pusti zvuk i pokreni krupnu leteću cipelicu na ekranima SVIH drugih igrača!
         playKickBeep(ev.type === "gold");
-        if (typeof window.playShoeKickAnimation === "function") {
-          window.playShoeKickAnimation(ev.to, ev.type, ev.from);
+
+        const isGold = ev.type === "gold";
+        let startX = window.innerWidth / 2;
+        let startY = window.innerHeight / 2;
+        let targetX = window.innerWidth / 2;
+        let targetY = window.innerHeight / 2;
+        let targetSeat = null;
+
+        const cleanTarget = String(ev.to || "").trim().toLowerCase();
+        const cleanFrom = String(ev.from || "").trim().toLowerCase();
+
+        document.querySelectorAll("#seatsContainer .seat").forEach(seat => {
+          const nm = seat.querySelector(".seat-name-tag");
+          if (!nm) return;
+          const seatName = nm.textContent.trim().toLowerCase();
+          const r = seat.getBoundingClientRect();
+          if (seatName === cleanTarget) {
+            targetSeat = seat;
+            targetX = r.left + r.width / 2;
+            targetY = r.top + r.height / 2;
+          }
+          if (cleanFrom && seatName === cleanFrom) {
+            startX = r.left + r.width / 2;
+            startY = r.top + r.height / 2;
+          }
+        });
+
+        if (Math.abs(startX - targetX) < 20 && Math.abs(startY - targetY) < 20) {
+          startX = window.innerWidth - targetX;
+          startY = window.innerHeight - targetY;
+        }
+
+        const dx = targetX - startX;
+        const dy = targetY - startY;
+        const faceLeft = dx < 0;
+
+        const cTop = isGold ? "#fff59d" : "#ff9e40";
+        const cMid = isGold ? "#ffd700" : "#d86c1f";
+        const cDark = isGold ? "#b28704" : "#8d3b08";
+        const cOut = isGold ? "#5c4300" : "#4a1c03";
+        const sole = isGold ? "#fffde7" : "#f5f5f5";
+
+        const fx = document.createElement("div");
+        fx.style.cssText =
+          "position:fixed;left:" + startX + "px;top:" + startY + "px;z-index:100000;pointer-events:none;" +
+          "transform:translate(-50%,-50%) scale(0.45);opacity:0;";
+        fx.innerHTML =
+          '<div style="transform:' + (faceLeft ? "scaleX(-1)" : "scaleX(1)") + ';">' +
+            '<svg width="132" height="132" viewBox="0 0 120 120" fill="none">' +
+              '<path d="M16 84 C16 78, 104 78, 106 86 C108 94, 96 98, 62 98 C28 98, 16 93, 16 84 Z" fill="' + sole + '" stroke="' + cOut + '" stroke-width="3.5"/>' +
+              '<path d="M24 82 L26 36 C26 30, 34 27, 44 28 L56 30 C60 31, 61 42, 65 50 C72 56, 96 58, 102 68 C105 74, 104 81, 100 83 C76 86, 42 86, 24 82 Z" fill="' + cMid + '" stroke="' + cOut + '" stroke-width="3.5"/>' +
+              '<path d="M25 35 C25 28, 58 28, 58 35 C58 41, 25 41, 25 35 Z" fill="' + cTop + '" stroke="' + cOut + '" stroke-width="3"/>' +
+              '<path d="M56 44 L67 42 M59 52 L71 50 M64 60 L76 57" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>' +
+            "</svg>" +
+          "</div>";
+        document.body.appendChild(fx);
+
+        requestAnimationFrame(() => {
+          fx.style.transition = "transform 0.55s cubic-bezier(.18,.89,.32,1.15), opacity 0.15s ease-out";
+          fx.style.opacity = "1";
+          fx.style.transform =
+            "translate(calc(-50% + " + (dx * 0.88) + "px), calc(-50% + " + (dy * 0.88) + "px)) scale(1.25) rotate(" + (faceLeft ? "22deg" : "-22deg") + ")";
+        });
+
+        setTimeout(() => {
+          fx.style.transition = "transform 0.16s ease-in";
+          fx.style.transform =
+            "translate(calc(-50% + " + dx + "px), calc(-50% + " + dy + "px)) scale(1.42) rotate(" + (faceLeft ? "-26deg" : "26deg") + ")";
+          if (targetSeat) {
+            targetSeat.classList.remove("nk-seat-kicked");
+            void targetSeat.offsetWidth;
+            targetSeat.classList.add("nk-seat-kicked");
+          }
+        }, 540);
+
+        setTimeout(() => {
+          fx.style.transition = "transform 0.35s ease-out, opacity 0.35s ease-out";
+          fx.style.opacity = "0";
+        }, 760);
+        setTimeout(() => fx.remove(), 1150);
+
+        // Ako je ZLATNA cipelica i pogođen je ovaj igrač (koji nije BOSS) -> izbaci ga iz sobe!
+        const myName = String(currentUser.name || "").trim().toLowerCase();
+        const isBoss = currentUser.isBoss === true || currentUser.coins === Infinity || Number(currentUser.rankId) === 99 || myName === "boss" || myName === "duki";
+        if (isGold && cleanTarget === myName && !isBoss) {
+          setTimeout(() => {
+            alert("👢✨ Izbačeni ste iz ove sobe Zlatnom cipelicom od strane igrača " + ev.from + "!");
+            location.reload();
+          }, 950);
         }
       })
       .catch(() => {});
   }, 1000);
 })();
+       
 
 
 
