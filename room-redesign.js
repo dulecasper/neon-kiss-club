@@ -1534,6 +1534,91 @@ setInterval(() => {
     window.addEventListener(evt, unlockAllAudio, { passive: true });
   });
 })();
+  // Glasan i čist zvuk šutiranja prilagođen zvučnicima telefona i tableta
+  let sharedKickAudioCtx = null;
+  function getSharedAudioCtx() {
+    if (!sharedKickAudioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) sharedKickAudioCtx = new Ctx();
+    }
+    if (sharedKickAudioCtx && sharedKickAudioCtx.state === "suspended") {
+      sharedKickAudioCtx.resume().catch(() => {});
+    }
+    return sharedKickAudioCtx;
+  }
+
+  // Otključaj ga čim korisnik dodirne dugme za šutiranje
+  document.addEventListener("touchstart", getSharedAudioCtx, { passive: true });
+  document.addEventListener("click", getSharedAudioCtx, { passive: true });
+
+  function playShoeKickSound(type) {
+    try {
+      const ctx = getSharedAudioCtx();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+
+      // 1. Glasni fijuk leta (900 Hz -> 260 Hz)
+      const osc1 = ctx.createOscillator();
+      const gain1 = ctx.createGain();
+      osc1.type = "sawtooth";
+      osc1.frequency.setValueAtTime(900, now);
+      osc1.frequency.exponentialRampToValueAtTime(260, now + 0.42);
+      gain1.gain.setValueAtTime(0.01, now);
+      gain1.gain.linearRampToValueAtTime(0.35, now + 0.15);
+      gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+      osc1.connect(gain1);
+      gain1.connect(ctx.destination);
+      osc1.start(now);
+      osc1.stop(now + 0.46);
+
+      // 2. Glasan udarac "PLJAS / BUM!" u trenutku pogotka (0.48s)
+      const hitAt = now + 0.48;
+      const bufferSize = ctx.sampleRate * 0.25;
+      const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const output = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        output[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.06));
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = noiseBuffer;
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.setValueAtTime(0.85, hitAt);
+      noiseGain.gain.exponentialRampToValueAtTime(0.01, hitAt + 0.24);
+      noise.connect(noiseGain);
+      noiseGain.connect(ctx.destination);
+      noise.start(hitAt);
+
+      // 3. Dodatni zvučni udarac (520 Hz -> 140 Hz)
+      const osc2 = ctx.createOscillator();
+      const gain2 = ctx.createGain();
+      osc2.type = "square";
+      osc2.frequency.setValueAtTime(520, hitAt);
+      osc2.frequency.exponentialRampToValueAtTime(140, hitAt + 0.22);
+      gain2.gain.setValueAtTime(0.45, hitAt);
+      gain2.gain.exponentialRampToValueAtTime(0.001, hitAt + 0.25);
+      osc2.connect(gain2);
+      gain2.connect(ctx.destination);
+      osc2.start(hitAt);
+      osc2.stop(hitAt + 0.26);
+
+      // 4. Zlatni fanfare ton ako je Zlatna cipelica
+      if (type === "gold") {
+        const osc3 = ctx.createOscillator();
+        const gain3 = ctx.createGain();
+        osc3.type = "triangle";
+        osc3.frequency.setValueAtTime(1046, hitAt + 0.05);
+        osc3.frequency.setValueAtTime(1318, hitAt + 0.16);
+        osc3.frequency.setValueAtTime(1568, hitAt + 0.27);
+        gain3.gain.setValueAtTime(0.45, hitAt + 0.05);
+        gain3.gain.exponentialRampToValueAtTime(0.001, hitAt + 0.55);
+        osc3.connect(gain3);
+        gain3.connect(ctx.destination);
+        osc3.start(hitAt + 0.05);
+        osc3.stop(hitAt + 0.56);
+      }
+    } catch (e) {}
+  }
 
 
 
