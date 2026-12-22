@@ -1856,7 +1856,7 @@ setInterval(() => {
 })();
 // === AUTOMATSKI KISS KISS KRUG (MIN. 3 IGRAČA + 10s LICITACIJA 20-40-60-80-100 + AUTO FLAŠA + 💋 / 💔) ===
 (function initAutoKissKissSystem() {
-  const CLICK_PRICES =;
+  const CLICK_PRICES =[20, 40, 60, 80, 100];
   let currentRoundId = "";
   let myClicksThisRound = 0;
   let lastRoundAnimId = "";
