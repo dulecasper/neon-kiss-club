@@ -672,6 +672,59 @@ setInterval(() => {
   observer.observe(document.body, { childList: true, subtree: true, attributes: true });
   setInterval(scrubModalStats, 300);
 })();
+// === PRESRETNI FIREBASE I STOLICE: OBRIŠI DUPLI ZAPIS MOG NALOGA SA SERVERA I EKRANA ===
+(function interceptAndCleanDuplicateMe() {
+  const origFetch = window.fetch;
+
+  window.fetch = async function(input, init) {
+    const res = await origFetch.apply(this, arguments);
+    try {
+      const url = typeof input === "string" ? input : (input && input.url) || "";
+      const method = (init && init.method ? init.method : "GET").toUpperCase();
+
+      // Kada igra čita listu igrača iz Firebase-a (GET .../players.json ili .../seats.json)
+      if (method === "GET" && url.includes(".json") && /players|seats|online|room/i.test(url)) {
+        const clone = res.clone();
+        const data = await clone.json();
+
+        if (data && typeof data === "object" && typeof currentUser !== "undefined" && currentUser) {
+          const myName = (currentUser.name || "").trim().toLowerCase();
+          const baseUrl = url.split("?")[0].replace(/\.json$/, "");
+
+          const matchingKeys = Object.keys(data).filter(k => {
+            const item = data[k];
+            if (!item || typeof item !== "object") return false;
+            const itemName = (item.name || "").trim().toLowerCase();
+            return myName && itemName === myName;
+          });
+
+          // Ako u bazi postoje 2 ili više zapisa sa mojim imenom (npr. dva BOSS-a) -> zadrži najnoviji, obriši ostale!
+          if (matchingKeys.length > 1) {
+            matchingKeys.sort((a, b) => {
+              const tA = Number(data[a].lastSeen || data[a].joinedAt || data[a].updatedAt || 0);
+              const tB = Number(data[b].lastSeen || data[b].joinedAt || data[b].updatedAt || 0);
+              return tB - tA;
+            });
+
+            const keysToDelete = matchingKeys.slice(1);
+            keysToDelete.forEach(badKey => {
+              delete data[badKey];
+              origFetch(baseUrl + "/" + encodeURIComponent(badKey) + ".json", { method: "DELETE" }).catch(() => {});
+            });
+
+            // Vrati očišćenu listu igri da se odmah nacrta samo 1 BOSS!
+            return new Response(JSON.stringify(data), {
+              status: res.status,
+              statusText: res.statusText,
+              headers: res.headers
+            });
+          }
+        }
+      }
+    } catch (e) {}
+    return res;
+  };
+})();
 
 
 
