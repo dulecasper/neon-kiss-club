@@ -1159,7 +1159,7 @@ setInterval(() => {
     const eventId = "kick_" + Date.now() + "_" + Math.floor(Math.random() * 9999);
     lastHandledKickId = eventId;
 
-    playShoeKickAnimation(targetPlayer.name, type);
+    playShoeKickAnimation(targetPlayer.name, type, currentUser.name);
 
     if (typeof addSystemMsg === "function") {
       addSystemMsg(
