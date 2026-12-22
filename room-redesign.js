@@ -407,7 +407,8 @@ setInterval(() => {
       const pLow = (p.name || "").trim().toLowerCase();
       const isBoss = rId === 99 || p.isBoss || pLow === "boss" || pLow === "duki";
 
-      if (isBoss || rId >= 11) {
+      if (isBoss) {
+
         box.style.setProperty("border-radius", "50%", "important");
         box.style.setProperty("border", "none", "important");
         const innerImg = box.querySelector("img");
