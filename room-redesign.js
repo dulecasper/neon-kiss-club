@@ -1854,6 +1854,299 @@ setInterval(() => {
     }
   }, 1000);
 })();
+// === AUTOMATSKI KISS KISS KRUG (MIN. 3 IGRAČA + 10s LICITACIJA 20-40-60-80-100 + AUTO FLAŠA + 💋 / 💔) ===
+(function initAutoKissKissSystem() {
+  const CLICK_PRICES =;
+  let currentRoundId = "";
+  let myClicksThisRound = 0;
+  let lastRoundAnimId = "";
+  let turnIndex = 0;
+  let isMasterRunning = false;
+
+  const style = document.createElement("style");
+  style.textContent = [
+    "#btnSpin { display: none !important; }",
+    "@keyframes nkHeartPop { 0% { transform: translate(-50%,-50%) scale(0.3); opacity: 0; } 35% { transform: translate(-50%,-50%) scale(1.25); opacity: 1; } 80% { transform: translate(-50%,-50%) scale(1.1); opacity: 1; } 100% { transform: translate(-50%,-50%) scale(0.7); opacity: 0; } }",
+    ".nk-center-fx { position: fixed; left: 50%; top: 50%; z-index: 100005; pointer-events: none; animation: nkHeartPop 1.8s ease-out forwards; }"
+  ].join("\n");
+  document.head.appendChild(style);
+
+  function ensureKissBanner() {
+    let banner = document.getElementById("nkKissRoundBanner");
+    if (banner) return banner;
+    banner = document.createElement("div");
+    banner.id = "nkKissRoundBanner";
+    banner.style.cssText =
+      "display:none;position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:9500;" +
+      "width:92%;max-width:410px;padding:10px 14px;border-radius:16px;" +
+      "background:linear-gradient(135deg,rgba(26,10,46,0.95),rgba(65,12,56,0.95));" +
+      "border:1.5px solid rgba(255,64,129,0.7);box-shadow:0 8px 24px rgba(0,0,0,0.65);" +
+      "color:#fff;text-align:center;backdrop-filter:blur(8px);";
+    banner.innerHTML =
+      '<div id="nkKissTurnTitle" style="font-size:0.95rem;font-weight:800;color:#ff80ab;">💋 Spremamo rundu...</div>' +
+      '<div id="nkKissTimerRow" style="font-size:0.8rem;color:#ffd54f;margin:3px 0 8px;font-weight:700;">⏳ 10s • Povećaj šansu da se flaša okrene tebi!</div>' +
+      '<button id="nkBoostChanceBtn" type="button" style="width:100%;padding:9px 12px;border:none;border-radius:12px;background:linear-gradient(135deg,#ff4081,#f50057);color:#fff;font-weight:800;font-size:0.86rem;cursor:pointer;box-shadow:0 4px 12px rgba(245,0,87,0.45);">💖 Povećaj šansu (20 🪙) [0/5]</button>' +
+      '<div id="nkLeaderInfo" style="margin-top:6px;font-size:0.75rem;color:#b2ebf2;">Još niko nije ponudio šansu</div>';
+    document.body.appendChild(banner);
+    return banner;
+  }
+
+  function showCenterEmoji(emoji, sizePx) {
+    const el = document.createElement("div");
+    el.className = "nk-center-fx";
+    el.style.fontSize = (sizePx || 120) + "px";
+    el.style.filter = "drop-shadow(0 6px 18px rgba(0,0,0,0.75))";
+    el.textContent = emoji;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1850);
+  }
+
+  function wireRejectButton() {
+    const actionBar = document.getElementById("actionBar");
+    if (!actionBar || actionBar._nkRejectWired) return;
+    actionBar.querySelectorAll("button").forEach(b => {
+      if (/odbij|skip|ne|preskoči|preskoci/i.test(b.textContent || "")) {
+        b.onclick = function(ev) {
+          ev.stopPropagation();
+          actionBar.classList.add("hidden");
+          actionBar.style.display = "none";
+          showCenterEmoji("💔", 130);
+          if (typeof DB_URL !== "undefined") {
+            fetch(DB_URL + "/kiss_round_result.json", {
+              method: "PUT",
+              body: JSON.stringify({ id: "res_" + Date.now(), result: "REJECT", ts: Date.now() })
+            }).catch(() => {});
+          }
+        };
+      }
+    });
+    actionBar._nkRejectWired = true;
+  }
+
+  document.addEventListener("click", async function(e) {
+    const boostBtn = e.target.closest("#nkBoostChanceBtn");
+    if (!boostBtn || typeof DB_URL === "undefined" || typeof currentUser === "undefined" || !currentUser) return;
+    if (!currentRoundId || myClicksThisRound >= 5) return;
+
+    const cost = CLICK_PRICES[myClicksThisRound] || 100;
+    const isBoss = currentUser.coins === Infinity || currentUser.isBoss === true || Number(currentUser.rankId) === 99;
+
+    if (!isBoss && Number(currentUser.coins || 0) < cost) {
+      alert("Nemaš dovoljno novčića (" + cost + " 🪙) za ovaj klik!");
+      return;
+    }
+
+    if (!isBoss) {
+      currentUser.coins = Number(currentUser.coins || 0) - cost;
+      if (typeof updateHeaderUI === "function") updateHeaderUI();
+      if (typeof myDbKey !== "undefined" && myDbKey) {
+        fetch(DB_URL + "/players/" + myDbKey + "/coins.json", {
+          method: "PUT",
+          body: JSON.stringify(currentUser.coins)
+        }).catch(() => {});
+      }
+    }
+
+    myClicksThisRound++;
+    const myId = (typeof myDbKey !== "undefined" && myDbKey) ? myDbKey : (currentUser.storageKey || currentUser.name);
+
+    await fetch(DB_URL + "/kiss_round/bids/" + encodeURIComponent(myId) + ".json", {
+      method: "PUT",
+      body: JSON.stringify({
+        id: myId,
+        name: currentUser.name,
+        clicks: myClicksThisRound,
+        totalSpent: CLICK_PRICES.slice(0, myClicksThisRound).reduce((a, b) => a + b, 0),
+        ts: Date.now()
+      })
+    }).catch(() => {});
+
+    showCenterEmoji("💖", 65);
+  });
+
+  async function runCoordinatorTick() {
+    // POKREĆE SE SAMO AKO SU NAJMANJE 3 IGRAČA ZA STOLOM
+    if (typeof DB_URL === "undefined" || !Array.isArray(players) || players.length < 3) {
+      const b = document.getElementById("nkKissRoundBanner");
+      if (b) b.style.display = "none";
+      return;
+    }
+
+    const activePlayers = players.filter(p => p && p.name);
+    if (activePlayers.length < 3) return;
+
+    const sortedIds = activePlayers
+      .map(p => (p.id === "me" && typeof myDbKey !== "undefined" && myDbKey) ? myDbKey : String(p.id || p.name))
+      .sort();
+    const myRealId = (typeof myDbKey !== "undefined" && myDbKey) ? myDbKey : String(currentUser?.name || "");
+    const amICoordinator = sortedIds[0] === myRealId;
+
+    const rRes = await fetch(DB_URL + "/kiss_round.json?t=" + Date.now()).then(r => r.json()).catch(() => null);
+    const now = Date.now();
+
+    if (amICoordinator && !isMasterRunning && (!rRes || (rRes.phase === "DONE" && now - Number(rRes.doneAt || 0) > 3500) || (now - Number(rRes.startedAt || 0) > 26000))) {
+      isMasterRunning = true;
+      const spinner = activePlayers[turnIndex % activePlayers.length];
+      turnIndex++;
+      const spinnerId = (spinner.id === "me" && typeof myDbKey !== "undefined" && myDbKey) ? myDbKey : (spinner.id || spinner.name);
+      const newRound = {
+        roundId: "rnd_" + now + "_" + Math.floor(Math.random() * 9999),
+        phase: "BIDDING",
+        spinnerId: spinnerId,
+        spinnerName: spinner.name,
+        startedAt: now,
+        endsAt: now + 10000
+      };
+      await fetch(DB_URL + "/kiss_round.json", {
+        method: "PUT",
+        body: JSON.stringify(newRound)
+      }).catch(() => {});
+      isMasterRunning = false;
+      return;
+    }
+
+    if (!rRes || !rRes.roundId) return;
+
+    // FAZA 1: 10 SEKUNDI ZA POVEĆANJE ŠANSE
+    if (rRes.phase === "BIDDING") {
+      if (currentRoundId !== rRes.roundId) {
+        currentRoundId = rRes.roundId;
+        myClicksThisRound = 0;
+      }
+
+      const secLeft = Math.max(0, Math.ceil((Number(rRes.endsAt) - now) / 1000));
+      const banner = ensureKissBanner();
+      banner.style.display = "block";
+      document.getElementById("nkKissTurnTitle").textContent = "💋 " + rRes.spinnerName + " se sledeći ljubi!";
+      document.getElementById("nkKissTimerRow").textContent = "⏳ " + secLeft + "s • Povećaj šansu za poljubac!";
+
+      const amISpinner = String(rRes.spinnerName || "").trim().toLowerCase() === String(currentUser?.name || "").trim().toLowerCase();
+      const boostBtn = document.getElementById("nkBoostChanceBtn");
+
+      if (amISpinner) {
+        boostBtn.disabled = true;
+        boostBtn.style.opacity = "0.65";
+        boostBtn.textContent = "🍾 Tvoja flaša se uskoro okreće...";
+      } else if (myClicksThisRound >= 5) {
+        boostBtn.disabled = true;
+        boostBtn.style.opacity = "0.75";
+        boostBtn.textContent = "✅ MAX ŠANSA DOSTIGNUTA [5/5]";
+      } else {
+        boostBtn.disabled = false;
+        boostBtn.style.opacity = "1";
+        const nextPrice = CLICK_PRICES[myClicksThisRound] || 100;
+        boostBtn.textContent = "💖 Povećaj šansu (" + nextPrice + " 🪙) [" + myClicksThisRound + "/5]";
+      }
+
+      const bidsObj = rRes.bids || {};
+      const validBids = Object.values(bidsObj).filter(b => b && b.name && String(b.name).toLowerCase() !== String(rRes.spinnerName).toLowerCase());
+      validBids.sort((a, b) => (Number(b.clicks) - Number(a.clicks)) || (Number(a.ts) - Number(b.ts)));
+
+      const leaderEl = document.getElementById("nkLeaderInfo");
+      if (validBids.length > 0) {
+        leaderEl.textContent = "🔥 Najveća šansa: " + validBids[0].name + " (" + validBids[0].clicks + "/5 💖)";
+      } else {
+        leaderEl.textContent = "Još niko nije ponudio šansu — klikni prvi!";
+      }
+
+      if (amICoordinator && now >= Number(rRes.endsAt)) {
+        const candidates = activePlayers.filter(p => String(p.name).trim().toLowerCase() !== String(rRes.spinnerName).trim().toLowerCase());
+        let winner = candidates[Math.floor(Math.random() * candidates.length)] || activePlayers[0];
+
+        if (validBids.length > 0) {
+          const topBidName = String(validBids[0].name).trim().toLowerCase();
+          const matchedWinner = candidates.find(p => String(p.name).trim().toLowerCase() === topBidName);
+          if (matchedWinner) winner = matchedWinner;
+        }
+
+        const winId = (winner.id === "me" && typeof myDbKey !== "undefined" && myDbKey) ? myDbKey : (winner.id || winner.name);
+        await fetch(DB_URL + "/kiss_round.json", {
+          method: "PATCH",
+          body: JSON.stringify({
+            phase: "SPINNING",
+            winnerId: winId,
+            winnerName: winner.name,
+            spunAt: now
+          })
+        }).catch(() => {});
+      }
+    }
+
+    // FAZA 2: AUTOMATSKO VRTENJE FLAŠE KA POBEDNIKU
+    if (rRes.phase === "SPINNING") {
+      const banner = document.getElementById("nkKissRoundBanner");
+      if (banner) banner.style.display = "none";
+
+      if (lastRoundAnimId !== rRes.roundId) {
+        lastRoundAnimId = rRes.roundId;
+
+        const targetIndex = activePlayers.findIndex(p => String(p.name).trim().toLowerCase() === String(rRes.winnerName || "").trim().toLowerCase());
+        const targetPlayer = targetIndex !== -1 ? activePlayers[targetIndex] : activePlayers[0];
+
+        if (targetIndex !== -1 && typeof currentRotation !== "undefined") {
+          const targetAngle = targetIndex * (360 / activePlayers.length);
+          currentRotation += 1440 + (targetAngle - (currentRotation % 360));
+          const bw = document.getElementById("bottleWrapper");
+          if (bw) bw.style.transform = "rotate(" + currentRotation + "deg)";
+        }
+
+        setTimeout(() => {
+          const myLow = String(currentUser?.name || "").trim().toLowerCase();
+          const spinLow = String(rRes.spinnerName || "").trim().toLowerCase();
+          const winLow = String(rRes.winnerName || "").trim().toLowerCase();
+
+          if (myLow === spinLow || myLow === winLow) {
+            const partner = myLow === spinLow
+              ? targetPlayer
+              : activePlayers.find(p => String(p.name).trim().toLowerCase() === spinLow) || targetPlayer;
+            if (typeof selectedTargetPlayer !== "undefined") selectedTargetPlayer = partner;
+
+            const actionBar = document.getElementById("actionBar");
+            const promptEl = document.getElementById("actionPrompt");
+            const btnKiss = document.getElementById("btnKiss");
+            if (actionBar && promptEl) {
+              actionBar.classList.remove("hidden");
+              actionBar.style.display = "block";
+              promptEl.innerHTML = "💋 <b>" + rRes.spinnerName + "</b> & <b>" + rRes.winnerName + "</b> — Poljubac?";
+              if (btnKiss) btnKiss.style.display = "inline-block";
+              wireRejectButton();
+            }
+          }
+        }, 3300);
+      }
+
+      if (amICoordinator && now - Number(rRes.spunAt || now) > 11000) {
+        const actionBar = document.getElementById("actionBar");
+        if (actionBar) {
+          actionBar.classList.add("hidden");
+          actionBar.style.display = "none";
+        }
+        await fetch(DB_URL + "/kiss_round.json", {
+          method: "PATCH",
+          body: JSON.stringify({ phase: "DONE", doneAt: now })
+        }).catch(() => {});
+      }
+    }
+  }
+
+  let lastResId = "";
+  setInterval(() => {
+    runCoordinatorTick();
+    if (typeof DB_URL !== "undefined") {
+      fetch(DB_URL + "/kiss_round_result.json?t=" + Date.now())
+        .then(r => r.json())
+        .then(res => {
+          if (!res || !res.id || res.id === lastResId) return;
+          lastResId = res.id;
+          if (Date.now() - Number(res.ts || 0) > 8000) return;
+          if (res.result === "REJECT") {
+            showCenterEmoji("💔", 130);
+          }
+        })
+        .catch(() => {});
+    }
+  }, 1000);
+})();
 
 
 
