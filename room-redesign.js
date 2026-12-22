@@ -1042,45 +1042,100 @@ setInterval(() => {
     }
   }
 
-  // Krupna animacija gde cipelica doleti do igrača za stolom i šutne ga
-  function playShoeKickAnimation(targetName, type) {
+    // Krupna animacija gde cipelica POLETI od bacača, preleti preko stola i ŠUTNE metu!
+  function playShoeKickAnimation(targetName, type, fromName) {
+    let startX = window.innerWidth / 2;
+    let startY = window.innerHeight / 2;
     let targetX = window.innerWidth / 2;
     let targetY = window.innerHeight / 2;
     let targetSeat = null;
 
+    const cleanTarget = String(targetName || "").trim().toLowerCase();
+    const cleanFrom = String(fromName || "").trim().toLowerCase();
+
     document.querySelectorAll("#seatsContainer .seat").forEach(seat => {
       const nm = seat.querySelector(".seat-name-tag");
-      if (nm && nm.textContent.trim().toLowerCase() === String(targetName || "").trim().toLowerCase()) {
+      if (!nm) return;
+      const seatName = nm.textContent.trim().toLowerCase();
+      const r = seat.getBoundingClientRect();
+
+      if (seatName === cleanTarget) {
         targetSeat = seat;
-        const r = seat.getBoundingClientRect();
         targetX = r.left + r.width / 2;
         targetY = r.top + r.height / 2;
       }
+      if (cleanFrom && seatName === cleanFrom) {
+        startX = r.left + r.width / 2;
+        startY = r.top + r.height / 2;
+      }
     });
 
+    // Ako su početna i krajnja tačka iste, kreni sa suprotne strane stola
+    if (Math.abs(startX - targetX) < 20 && Math.abs(startY - targetY) < 20) {
+      startX = window.innerWidth - targetX;
+      startY = window.innerHeight - targetY;
+    }
+
+    const dx = targetX - startX;
+    const dy = targetY - startY;
+    const faceLeft = dx < 0;
+
     const fx = document.createElement("div");
-    fx.className = "nk-flying-shoe-fx";
-    fx.style.left = targetX + "px";
-    fx.style.top = targetY + "px";
+    fx.style.cssText =
+      "position:fixed;left:" + startX + "px;top:" + startY + "px;z-index:100000;pointer-events:none;" +
+      "transform:translate(-50%,-50%) scale(0.45);opacity:0;";
     fx.innerHTML =
-      getShoeSVG(type, 128) +
-      '<div style="text-align:center;font-weight:900;font-size:1rem;color:' +
-      (type === "gold" ? "#ffd700" : "#ff9100") +
-      ';text-shadow:0 2px 6px #000;margin-top:-10px;">' +
-      (type === "gold" ? "💥 IZBAČEN!" : "💥 OPOMENA!") +
+      '<div style="transform:' + (faceLeft ? "scaleX(-1)" : "scaleX(1)") + ';">' +
+        getShoeSVG(type, 132) +
       "</div>";
     document.body.appendChild(fx);
 
+    // 1. Faza: Kreni od bacača, porasti i zaleti se preko stola prema meti
+    requestAnimationFrame(() => {
+      fx.style.transition = "transform 0.55s cubic-bezier(.18,.89,.32,1.15), opacity 0.15s ease-out";
+      fx.style.opacity = "1";
+      fx.style.transform =
+        "translate(calc(-50% + " + (dx * 0.88) + "px), calc(-50% + " + (dy * 0.88) + "px)) scale(1.25) rotate(" + (faceLeft ? "22deg" : "-22deg") + ")";
+    });
+
+    // 2. Faza: Zamah i snažan ŠUT u igrača + tekst eksplozije
     setTimeout(() => {
+      fx.style.transition = "transform 0.16s ease-in";
+      fx.style.transform =
+        "translate(calc(-50% + " + dx + "px), calc(-50% + " + dy + "px)) scale(1.42) rotate(" + (faceLeft ? "-26deg" : "26deg") + ")";
+
+      const hitLabel = document.createElement("div");
+      hitLabel.textContent = type === "gold" ? "💥 IZBAČEN!" : "💥 ŠUT OPOMENE!";
+      hitLabel.style.cssText =
+        "position:fixed;left:" + targetX + "px;top:" + (targetY - 58) + "px;transform:translate(-50%,-50%) scale(0.7);" +
+        "z-index:100001;pointer-events:none;font-weight:900;font-size:1.05rem;white-space:nowrap;" +
+        "color:" + (type === "gold" ? "#ffd700" : "#ff9100") + ";text-shadow:0 2px 8px #000;" +
+        "transition:transform 0.35s ease-out, opacity 0.4s ease-out;";
+      document.body.appendChild(hitLabel);
+      requestAnimationFrame(() => {
+        hitLabel.style.transform = "translate(-50%,-85%) scale(1.15)";
+      });
+      setTimeout(() => { hitLabel.style.opacity = "0"; }, 650);
+      setTimeout(() => hitLabel.remove(), 1100);
+
       if (targetSeat) {
         targetSeat.classList.remove("nk-seat-kicked");
         void targetSeat.offsetWidth;
         targetSeat.classList.add("nk-seat-kicked");
       }
-    }, 320);
+    }, 540);
 
-    setTimeout(() => fx.remove(), 1250);
+    // 3. Faza: Odbijanje i nestanak posle šuta
+    setTimeout(() => {
+      fx.style.transition = "transform 0.35s ease-out, opacity 0.35s ease-out";
+      fx.style.opacity = "0";
+      fx.style.transform =
+        "translate(calc(-50% + " + (dx + (faceLeft ? 35 : -35)) + "px), calc(-50% + " + (dy - 30) + "px)) scale(0.6) rotate(" + (faceLeft ? "15deg" : "-15deg") + ")";
+    }, 760);
+
+    setTimeout(() => fx.remove(), 1150);
   }
+
 
   // Slanje efekta u Firebase tako da svi u sobi vide šutiranje uživo (i da Zlatna izbaci igrača iz sobe)
   let lastHandledKickId = "";
