@@ -1043,6 +1043,61 @@ setInterval(() => {
   }
 
     // Krupna animacija gde cipelica POLETI od bacača, preleti preko stola i ŠUTNE metu!
+    // Zvučni efekat šutiranja (fijuk leta + snažan udarac "BUM!")
+  function playShoeKickSound(type) {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = new Ctx();
+      if (ctx.state === "suspended") ctx.resume().catch(() => {});
+
+      const now = ctx.currentTime;
+
+      // 1. Fijuk cipelice kroz vazduh (0.0s -> 0.45s)
+      const whooshOsc = ctx.createOscillator();
+      const whooshGain = ctx.createGain();
+      whooshOsc.type = "sine";
+      whooshOsc.frequency.setValueAtTime(520, now);
+      whooshOsc.frequency.exponentialRampToValueAtTime(160, now + 0.45);
+      whooshGain.gain.setValueAtTime(0.01, now);
+      whooshGain.gain.linearRampToValueAtTime(0.18, now + 0.2);
+      whooshGain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+      whooshOsc.connect(whooshGain);
+      whooshGain.connect(ctx.destination);
+      whooshOsc.start(now);
+      whooshOsc.stop(now + 0.5);
+
+      // 2. Snažan udarac u trenutku pogotka (na 0.52s)
+      const hitTime = now + 0.52;
+      const punchOsc = ctx.createOscillator();
+      const punchGain = ctx.createGain();
+      punchOsc.type = "triangle";
+      punchOsc.frequency.setValueAtTime(190, hitTime);
+      punchOsc.frequency.exponentialRampToValueAtTime(42, hitTime + 0.28);
+      punchGain.gain.setValueAtTime(0.55, hitTime);
+      punchGain.gain.exponentialRampToValueAtTime(0.001, hitTime + 0.32);
+      punchOsc.connect(punchGain);
+      punchGain.connect(ctx.destination);
+      punchOsc.start(hitTime);
+      punchOsc.stop(hitTime + 0.34);
+
+      // 3. Ako je Zlatna cipelica -> dodaj i kraljevski zlatni odjek
+      if (type === "gold") {
+        const chimeOsc = ctx.createOscillator();
+        const chimeGain = ctx.createGain();
+        chimeOsc.type = "sine";
+        chimeOsc.frequency.setValueAtTime(880, hitTime + 0.05);
+        chimeOsc.frequency.exponentialRampToValueAtTime(1320, hitTime + 0.45);
+        chimeGain.gain.setValueAtTime(0.25, hitTime + 0.05);
+        chimeGain.gain.exponentialRampToValueAtTime(0.001, hitTime + 0.5);
+        chimeOsc.connect(chimeGain);
+        chimeGain.connect(ctx.destination);
+        chimeOsc.start(hitTime + 0.05);
+        chimeOsc.stop(hitTime + 0.52);
+      }
+    } catch (e) {}
+  }
+
   function playShoeKickAnimation(targetName, type, fromName) {
     let startX = window.innerWidth / 2;
     let startY = window.innerHeight / 2;
