@@ -461,6 +461,55 @@ setInterval(() => {
 
   setTimeout(() => { if (typeof renderTableSeats === "function") renderTableSeats(); }, 450);
 })();
+// === AUTOMATSKO PRILAGOĐAVANJE ZA TELEFONE (RESPONSIVE MOBILE MODE) ===
+(function addMobileResponsiveSupport() {
+  const mobileCSS = document.createElement("style");
+  mobileCSS.textContent = [
+    "@media (max-width: 600px) {",
+      "  .seat { width: 70px !important; height: 84px !important; }",
+      "  .seat-avatar-box { width: 62px !important; height: 62px !important; border-radius: 13px !important; font-size: 1.8rem !important; }",
+      "  .nk-real-frame-img { top: -18px !important; left: -18px !important; width: 98px !important; height: 98px !important; }",
+      "  .seat-name-tag { font-size: 0.64rem !important; padding: 1px 5px !important; max-width: 72px !important; margin-top: 10px !important; }",
+      "  .nk-coin-pill { font-size: 0.75rem !important; padding: 3px 5px 3px 8px !important; }",
+      "  .nk-stat-card { padding: 2px 6px !important; font-size: 0.65rem !important; }",
+      "  .nk-events-bar { font-size: 0.7rem !important; padding: 3px 12px !important; }",
+      "  #btnSpin.btn-spin, .action-bar { padding: 8px 16px !important; font-size: 0.8rem !important; }",
+    "}"
+  ].join("\n");
+  document.head.appendChild(mobileCSS);
+
+  const PHONE_POSITIONS = [
+    { x: 13, y: 10 }, // 0: Gore levo
+    { x: 38, y: 10 }, // 1: Gore sredina-levo
+    { x: 62, y: 10 }, // 2: Gore sredina-desno
+    { x: 87, y: 10 }, // 3: Gore desno
+    { x: 12, y: 38 }, // 4: Levo gore
+    { x: 88, y: 38 }, // 5: Desno gore
+    { x: 12, y: 66 }, // 6: Levo dole
+    { x: 88, y: 66 }, // 7: Desno dole
+    { x: 27, y: 88 }, // 8: Dole levo
+    { x: 73, y: 88 }  // 9: Dole desno
+  ];
+
+  const prevRender = window.renderTableSeats;
+  window.renderTableSeats = function() {
+    if (typeof prevRender === "function") prevRender();
+    if (window.innerWidth <= 600) {
+      const container = document.getElementById("seatsContainer");
+      if (!container) return;
+      container.querySelectorAll(".seat").forEach((seat, idx) => {
+        if (PHONE_POSITIONS[idx]) {
+          seat.style.left = PHONE_POSITIONS[idx].x + "%";
+          seat.style.top = PHONE_POSITIONS[idx].y + "%";
+        }
+      });
+    }
+  };
+
+  window.addEventListener("resize", () => {
+    if (typeof renderTableSeats === "function") renderTableSeats();
+  });
+})();
 
 
 
