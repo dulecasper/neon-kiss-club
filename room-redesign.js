@@ -1448,7 +1448,7 @@ const rightGroup = profBtn.closest(".hud-right, [style*='flex']") || profBtn.par
 rightGroup.insertBefore(inboxBtn, profBtn);
 
     }
-  }
+  
 
   function syncUnreadBadge() {
     const oldBadge = document.getElementById("envBadge");
