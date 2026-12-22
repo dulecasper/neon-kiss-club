@@ -480,6 +480,61 @@ setInterval(() => {
   setTimeout(() => { if (typeof renderTableSeats === "function") renderTableSeats(); }, 500);
   window.addEventListener("resize", () => { if (typeof renderTableSeats === "function") renderTableSeats(); });
 })();
+// === POPRAVKA BAGOVA: RASPORED STOLA, OKVIRA I MODALA (ČLANOVI / VOĆKICE) ===
+(function fixLayoutAndModals() {
+  const patchStyle = document.createElement("style");
+  patchStyle.textContent = [
+    /* 1. Sakrij stari žuti bedž da ne viri iza novog 3D okvira */
+    ".seat-crown-badge { display: none !important; }",
+    /* 2. Razdvoj flašu i dugme ZAVRTI FLAŠU */
+    ".bottle-wrapper { top: 37% !important; }",
+    "#btnSpin.btn-spin, .action-bar { top: 69% !important; }",
+    /* 3. Bolja pozicija i čitljivost donjeg status bara */
+    ".room-info, #roomInfo { bottom: 64px !important; left: 12px !important; z-index: 95 !important; }",
+    /* 4. Podigni sve modale (Članovi, Voćkice, Ramovi, BOSS) iznad nove sobe */
+    ".modal, .modal-backdrop, .overlay, [id*='Modal'], [id*='modal'], [class*='modal'], #membersModal, #fruitModal, #slotsModal, #rouletteModal { z-index: 99999 !important; }"
+  ].join("\n");
+  document.head.appendChild(patchStyle);
+
+  // Direktno povezivanje klikova za Članove i Voćkice (i ako su originalni dugmići sakriveni)
+  function bindMenuFixes() {
+    const btnMembers = document.getElementById("nkMenuMembers");
+    const btnSlots = document.getElementById("nkMenuSlots");
+
+    if (btnMembers) {
+      btnMembers.onclick = () => {
+        document.getElementById("nkQuickMenu")?.classList.remove("open");
+        if (typeof openMembersModal === "function") return openMembersModal();
+        if (typeof renderMembers === "function") renderMembers();
+        const modal = document.getElementById("membersModal") || document.querySelector("[id*='member' i][class*='modal' i], [id*='Member']");
+        if (modal) {
+          modal.style.setProperty("display", "flex", "important");
+          modal.classList.add("open", "active");
+          return;
+        }
+        document.getElementById("btnMembers")?.click();
+      };
+    }
+
+    if (btnSlots) {
+      btnSlots.onclick = () => {
+        document.getElementById("nkQuickMenu")?.classList.remove("open");
+        if (typeof openFruitRoulette === "function") return openFruitRoulette();
+        if (typeof openSlotsModal === "function") return openSlotsModal();
+        const modal = document.getElementById("fruitModal") || document.getElementById("slotsModal") || document.querySelector("[id*='fruit' i], [id*='slot' i]");
+        if (modal) {
+          modal.style.setProperty("display", "flex", "important");
+          modal.classList.add("open", "active");
+          return;
+        }
+        document.getElementById("btnSlots")?.click() || document.getElementById("btnFruit")?.click();
+      };
+    }
+  }
+
+  bindMenuFixes();
+  setTimeout(bindMenuFixes, 1000);
+})();
 
   
 
