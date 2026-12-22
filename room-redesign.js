@@ -543,6 +543,87 @@ setInterval(() => {
   setTimeout(bindMenuFixes, 800);
   setTimeout(bindMenuFixes, 2000);
 })();
+// === PRIKAZ PROFILNIH SLIKA ZA STOLOM (I ZA TEBE I ZA SVE ČLANOVE) ===
+(function enableTableProfilePhotos() {
+  const memberPhotosCache = {};
+
+  // Učitaj slike svih članova iz /members/ baze da ih vide i ostali za stolom
+  function refreshMemberPhotos() {
+    if (typeof DB_URL === "undefined" || !DB_URL) return;
+    fetch(DB_URL + "/members.json")
+      .then(r => r.json())
+      .then(data => {
+        if (!data) return;
+        Object.keys(data).forEach(k => {
+          const m = data[k];
+          if (m && m.photoUrl) {
+            memberPhotosCache[k.toLowerCase()] = m.photoUrl;
+            if (m.name) memberPhotosCache[m.name.trim().toLowerCase()] = m.photoUrl;
+          }
+        });
+        if (typeof renderTableSeats === "function") renderTableSeats();
+      })
+      .catch(() => {});
+  }
+
+  refreshMemberPhotos();
+  setInterval(refreshMemberPhotos, 15000);
+
+  // Obavesti sto čim se učita nova slika u localStorage (kada korisnik otpremi sliku u profilu)
+  const origSetItem = localStorage.setItem;
+  localStorage.setItem = function(key, val) {
+    origSetItem.apply(this, arguments);
+    if (String(key).startsWith("nkc_custom_pic_") && val) {
+      if (typeof currentUser !== "undefined" && currentUser) {
+        currentUser.photoUrl = val;
+        if (currentUser.name) memberPhotosCache[currentUser.name.trim().toLowerCase()] = val;
+      }
+      if (typeof renderTableSeats === "function") renderTableSeats();
+    }
+  };
+
+  // Omotaj renderTableSeats da uvek prikaže sliku umesto emojija ako igrač ima photoUrl
+  function wrapRenderSeatsWithPhotos() {
+    if (typeof window.renderTableSeats !== "function" || window.renderTableSeats._photoWrapped) return;
+    const prevRender = window.renderTableSeats;
+
+    window.renderTableSeats = function() {
+      prevRender.apply(this, arguments);
+
+      const container = document.getElementById("seatsContainer");
+      if (!container || typeof players === "undefined") return;
+
+      const seatEls = container.querySelectorAll(".seat");
+      seatEls.forEach((seat, idx) => {
+        const p = players[idx];
+        if (!p || seat.classList.contains("seat-empty")) return;
+        const box = seat.querySelector(".seat-avatar-box");
+        if (!box) return;
+
+        const nameKey = (p.name || "").trim().toLowerCase();
+        const isMe = typeof currentUser !== "undefined" && currentUser &&
+          ((p.id && p.id === currentUser.id) || nameKey === (currentUser.name || "").trim().toLowerCase());
+
+        let photo = p.photoUrl || memberPhotosCache[nameKey] || "";
+        if (isMe && currentUser) {
+          const localPic = currentUser.storageKey ? localStorage.getItem("nkc_custom_pic_" + currentUser.storageKey) : "";
+          photo = currentUser.photoUrl || localPic || photo;
+          if (photo && !currentUser.photoUrl) currentUser.photoUrl = photo;
+        }
+
+        if (photo && (photo.startsWith("data:image") || photo.startsWith("http"))) {
+          box.innerHTML = '<img src="' + photo + '" alt="' + (p.name || "") + '" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit;">';
+        }
+      });
+    };
+    window.renderTableSeats._photoWrapped = true;
+    window.renderTableSeats();
+  }
+
+  wrapRenderSeatsWithPhotos();
+  setTimeout(wrapRenderSeatsWithPhotos, 600);
+  setTimeout(wrapRenderSeatsWithPhotos, 1800);
+})();
 
 
 
