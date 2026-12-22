@@ -2737,6 +2737,53 @@ setInterval(() => {
     }
   }, 1000);
 })();
+// === DIREKTNI START KISS KISS RUNDE ČIM SU 3+ IGRAČA ZA STOLOM ===
+(function kickStartAutoKissRound() {
+  let dbCache = "";
+  function resolveDb() {
+    if (dbCache) return Promise.resolve(dbCache);
+    if (typeof DB_URL !== "undefined" && DB_URL) { dbCache = DB_URL; return Promise.resolve(dbCache); }
+    return Promise.all([
+      fetch("firebase-config.js").then(r => r.text()).catch(() => ""),
+      fetch("game.js").then(r => r.text()).catch(() => ""),
+      fetch("live-sync.js").then(r => r.text()).catch(() => "")
+    ]).then(txts => {
+      const m = txts.join("\n").match(/https:\/\/[a-z0-9\-]+\.(?:firebaseio\.com|firebasedatabase\.app)/i);
+      if (m) dbCache = m[0];
+      return dbCache;
+    });
+  }
+
+  let idx = 0;
+  setInterval(async () => {
+    const db = await resolveDb();
+    if (!db) return;
+
+    const names = [];
+    document.querySelectorAll("#seatsContainer > div, #seatsContainer .seat").forEach(s => {
+      const line = (s.innerText || s.textContent || "").trim().split("\n").map(x => x.trim()).filter(Boolean)[0] || "";
+      if (line && line !== "+" && !/slobodno|prazno/i.test(line)) names.push(line);
+    });
+    if (names.length < 3) return;
+
+    const r = await fetch(db + "/auto_kiss_round2.json?t=" + Date.now()).then(x => x.json()).catch(() => null);
+    const now = Date.now();
+    if (!r || !r.roundId || (r.phase === "DONE" && now - Number(r.doneAt || 0) > 3000) || (now - Number(r.startedAt || 0) > 25000)) {
+      const spinnerName = names[idx % names.length];
+      idx++;
+      await fetch(db + "/auto_kiss_round2.json", {
+        method: "PUT",
+        body: JSON.stringify({
+          roundId: "akr2_" + now + "_" + Math.floor(Math.random() * 9999),
+          phase: "BIDDING",
+          spinnerName: spinnerName,
+          startedAt: now,
+          endsAt: now + 10000
+        })
+      }).catch(() => {});
+    }
+  }, 2000);
+})();
 
 
 
