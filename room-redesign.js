@@ -1442,6 +1442,43 @@ setInterval(() => {
     syncUnreadBadge();
   }, 400);
 })();
+// === AUTOMATSKO OTKLJUČAVANJE ZVUKA NA PRVI DODIR EKRANA (BEZ BLOKIRANJA U CHROME-U) ===
+(function autoUnlockGameAudio() {
+  const createdContexts = [];
+  const OrigAudioCtx = window.AudioContext || window.webkitAudioContext;
+
+  // Prati sve AudioContext objekte koje igrica napravi
+  if (OrigAudioCtx && !OrigAudioCtx._wrappedForUnlock) {
+    function WrappedAudioContext() {
+      const ctx = new OrigAudioCtx(...arguments);
+      createdContexts.push(ctx);
+      return ctx;
+    }
+    WrappedAudioContext.prototype = OrigAudioCtx.prototype;
+    WrappedAudioContext._wrappedForUnlock = true;
+    window.AudioContext = WrappedAudioContext;
+    if (window.webkitAudioContext) window.webkitAudioContext = WrappedAudioContext;
+  }
+
+  function unlockAllAudio() {
+    createdContexts.forEach(ctx => {
+      if (ctx && ctx.state === "suspended") {
+        ctx.resume().catch(() => {});
+      }
+    });
+
+    // Otključaj i HTML <audio> elemente jednim nečujnim impulsom
+    document.querySelectorAll("audio").forEach(a => {
+      if (a.paused && a.dataset.unlocked !== "1") {
+        a.dataset.unlocked = "1";
+      }
+    });
+  }
+
+  ["touchstart", "touchend", "mousedown", "click", "keydown"].forEach(evt => {
+    window.addEventListener(evt, unlockAllAudio, { passive: true });
+  });
+})();
 
 
 
