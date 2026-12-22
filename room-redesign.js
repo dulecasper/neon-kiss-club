@@ -424,6 +424,43 @@ setInterval(() => {
     });
   };
 })();
+// === ŠIRI KISS-KISS RASPORED STOLICA UZ IVICE EKRANA + SPREMAN NATPIS ISPOD KRILA ===
+(function widenKissKissSeats() {
+  const wideStyle = document.createElement("style");
+  wideStyle.textContent = [
+    ".table-circle { max-width: 100vw !important; width: 100vw !important; }",
+    ".seat-name-tag { margin-top: 14px !important; z-index: 30 !important; position: relative !important; }"
+  ].join("\n");
+  document.head.appendChild(wideStyle);
+
+  const WIDE_POSITIONS = [
+    { x: 11, y: 9  }, // 0: Gore skroz levo
+    { x: 37, y: 9  }, // 1: Gore sredina-levo
+    { x: 63, y: 9  }, // 2: Gore sredina-desno
+    { x: 89, y: 9  }, // 3: Gore skroz desno
+    { x: 8,  y: 38 }, // 4: Levo gore (skroz uz ivicu)
+    { x: 92, y: 38 }, // 5: Desno gore (skroz uz ivicu)
+    { x: 8,  y: 67 }, // 6: Levo dole (skroz uz ivicu)
+    { x: 92, y: 67 }, // 7: Desno dole (skroz uz ivicu)
+    { x: 25, y: 89 }, // 8: Dole levo
+    { x: 75, y: 89 }  // 9: Dole desno
+  ];
+
+  const prevRender = window.renderTableSeats;
+  window.renderTableSeats = function() {
+    if (typeof prevRender === "function") prevRender();
+    const container = document.getElementById("seatsContainer");
+    if (!container) return;
+    container.querySelectorAll(".seat").forEach((seat, idx) => {
+      if (WIDE_POSITIONS[idx]) {
+        seat.style.left = WIDE_POSITIONS[idx].x + "%";
+        seat.style.top = WIDE_POSITIONS[idx].y + "%";
+      }
+    });
+  };
+
+  setTimeout(() => { if (typeof renderTableSeats === "function") renderTableSeats(); }, 450);
+})();
 
 
 
