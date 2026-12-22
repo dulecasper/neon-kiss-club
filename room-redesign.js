@@ -923,7 +923,359 @@ setInterval(() => {
   obs.observe(document.body, { childList: true, subtree: true, attributes: true });
   setInterval(injectBossButtonsIntoProfile, 300);
 })();
+// === 3D BRAON I ZLATNE CIPELICE (PRODAVNICA + KRUPNA ANIMACIJA ŠUTIRANJA + IZBACIVANJE IZ SOBE) ===
+(function initShoesSystem() {
+  const SHOE_PACK_REWARDS = {
+    mini:  { normal: 3,   gold: 0 },
+    std:   { normal: 8,   gold: 0 },
+    pop:   { normal: 18,  gold: 0 },
+    pro:   { normal: 40,  gold: 1 },
+    mega:  { normal: 75,  gold: 3 },
+    kings: { normal: 120, gold: 6 }
+  };
 
+  function isBossUser() {
+    if (typeof currentUser === "undefined" || !currentUser) return false;
+    const low = String(currentUser.name || "").trim().toLowerCase();
+    return Boolean(
+      currentUser.isBoss === true ||
+      currentUser.coins === Infinity ||
+      Number(currentUser.rankId) === 99 ||
+      low === "boss" ||
+      low === "duki"
+    );
+  }
+
+  function makeSafeKey(name) {
+    return String(name || "").trim().toLowerCase().replace(/[.#$\[\]\/]/g, "_");
+  }
+
+  // 3D SVG ikonica cipelice (braon ili zlatna, identična referenci sa belim đonom i pertlama)
+  function getShoeSVG(type, sizePx) {
+    const isGold = type === "gold";
+    const id = "shoe_" + type + "_" + Math.floor(Math.random() * 99999);
+    const cTop = isGold ? "#fff59d" : "#ff9e40";
+    const cMid = isGold ? "#ffd700" : "#d86c1f";
+    const cDark = isGold ? "#b28704" : "#8d3b08";
+    const cOut = isGold ? "#5c4300" : "#4a1c03";
+    const sole = isGold ? "#fffde7" : "#f5f5f5";
+
+    return (
+      '<svg width="' + sizePx + '" height="' + sizePx + '" viewBox="0 0 120 120" fill="none" xmlns="http://w3.org" style="display:inline-block;vertical-align:middle;filter:drop-shadow(0 6px 10px rgba(0,0,0,0.65));">' +
+        '<defs>' +
+          '<linearGradient id="' + id + '" x1="20" y1="20" x2="100" y2="100" gradientUnits="userSpaceOnUse">' +
+            '<stop offset="0%" stop-color="' + cTop + '"/>' +
+            '<stop offset="50%" stop-color="' + cMid + '"/>' +
+            '<stop offset="100%" stop-color="' + cDark + '"/>' +
+          '</linearGradient>' +
+        '</defs>' +
+        /* Đon (beli zaobljeni) */
+        '<path d="M16 84 C16 78, 104 78, 106 86 C108 94, 96 98, 62 98 C28 98, 16 93, 16 84 Z" fill="' + sole + '" stroke="' + cOut + '" stroke-width="3.5"/>' +
+        '<path d="M18 87 Q60 92 104 87" stroke="#cfd8dc" stroke-width="2.5" stroke-linecap="round"/>' +
+        /* Glavni deo čizmice-cipele */
+        '<path d="M24 82 L26 36 C26 30, 34 27, 44 28 L56 30 C60 31, 61 42, 65 50 C72 56, 96 58, 102 68 C105 74, 104 81, 100 83 C76 86, 42 86, 24 82 Z" fill="url(#' + id + ')" stroke="' + cOut + '" stroke-width="3.5" stroke-linejoin="round"/>' +
+        /* Gornji mekani rub oko članka */
+        '<path d="M25 35 C25 28, 58 28, 58 35 C58 41, 25 41, 25 35 Z" fill="' + cTop + '" stroke="' + cOut + '" stroke-width="3"/>' +
+        /* Ojačanje na prstima (kapica) */
+        '<path d="M76 58 C90 60, 101 65, 102 76 C92 79, 80 78, 74 71 C71 67, 72 61, 76 58 Z" fill="' + cTop + '" fill-opacity="0.45"/>' +
+        /* Pertle (3 bele linije) */
+        '<path d="M56 44 L67 42" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>' +
+        '<path d="M59 52 L71 50" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>' +
+        '<path d="M64 60 L76 57" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>' +
+        (isGold
+          ? '<circle cx="88" cy="40" r="3" fill="#fff9c4"/><path d="M88 32 L88 48 M80 40 L96 40" stroke="#fff9c4" stroke-width="2" stroke-linecap="round"/>'
+          : '') +
+      '</svg>'
+    );
+  }
+
+  // Stilovi za krupnu animaciju šutiranja i tresenje avatara
+  const animCss = document.createElement("style");
+  animCss.textContent = [
+    "@keyframes nkShoeKickFly {",
+    "  0%   { transform: translate(-50%, -50%) scale(0.35) rotate(-55deg); opacity: 0; }",
+    "  30%  { transform: translate(-50%, -50%) scale(1.25) rotate(-32deg); opacity: 1; }",
+    "  55%  { transform: translate(-50%, -50%) scale(1.35) rotate(18deg); opacity: 1; }",
+    "  75%  { transform: translate(-50%, -50%) scale(1.15) rotate(-6deg); opacity: 1; }",
+    "  100% { transform: translate(-50%, -50%) scale(0.5) rotate(25deg); opacity: 0; }",
+    "}",
+    "@keyframes nkSeatKickedShake {",
+    "  0%, 100% { transform: translate(0, 0) rotate(0deg); }",
+    "  20% { transform: translate(16px, -10px) rotate(14deg) scale(1.08); }",
+    "  40% { transform: translate(-14px, 8px) rotate(-12deg); }",
+    "  60% { transform: translate(12px, -6px) rotate(9deg); }",
+    "  80% { transform: translate(-8px, 4px) rotate(-5deg); }",
+    "}",
+    ".nk-flying-shoe-fx { position: fixed; z-index: 100000; pointer-events: none; animation: nkShoeKickFly 1.15s cubic-bezier(.22,1.25,.36,1) forwards; }",
+    ".nk-seat-kicked { animation: nkSeatKickedShake 0.65s ease-in-out; }"
+  ].join("\n");
+  document.head.appendChild(animCss);
+
+  // Inicijalizacija stanja cipelica za trenutnog korisnika
+  function ensureUserShoes() {
+    if (typeof currentUser === "undefined" || !currentUser) return { normal: 0, gold: 0 };
+    if (isBossUser()) {
+      currentUser.normalShoes = Infinity;
+      currentUser.goldShoes = Infinity;
+      return { normal: Infinity, gold: Infinity };
+    }
+    const sKey = currentUser.storageKey || makeSafeKey(currentUser.name);
+    if (typeof currentUser.normalShoes !== "number") {
+      currentUser.normalShoes = Number(localStorage.getItem("nkc_shoes_norm_" + sKey)) || 0;
+    }
+    if (typeof currentUser.goldShoes !== "number") {
+      currentUser.goldShoes = Number(localStorage.getItem("nkc_shoes_gold_" + sKey)) || 0;
+    }
+    return { normal: currentUser.normalShoes, gold: currentUser.goldShoes };
+  }
+
+  function saveUserShoes() {
+    if (typeof currentUser === "undefined" || !currentUser || isBossUser()) return;
+    const sKey = currentUser.storageKey || makeSafeKey(currentUser.name);
+    localStorage.setItem("nkc_shoes_norm_" + sKey, String(currentUser.normalShoes || 0));
+    localStorage.setItem("nkc_shoes_gold_" + sKey, String(currentUser.goldShoes || 0));
+    if (typeof DB_URL !== "undefined" && DB_URL && sKey) {
+      fetch(DB_URL + "/members/" + encodeURIComponent(sKey) + "/shoes.json", {
+        method: "PUT",
+        body: JSON.stringify({ normal: currentUser.normalShoes || 0, gold: currentUser.goldShoes || 0 })
+      }).catch(() => {});
+    }
+  }
+
+  // Krupna animacija gde cipelica doleti do igrača za stolom i šutne ga
+  function playShoeKickAnimation(targetName, type) {
+    let targetX = window.innerWidth / 2;
+    let targetY = window.innerHeight / 2;
+    let targetSeat = null;
+
+    document.querySelectorAll("#seatsContainer .seat").forEach(seat => {
+      const nm = seat.querySelector(".seat-name-tag");
+      if (nm && nm.textContent.trim().toLowerCase() === String(targetName || "").trim().toLowerCase()) {
+        targetSeat = seat;
+        const r = seat.getBoundingClientRect();
+        targetX = r.left + r.width / 2;
+        targetY = r.top + r.height / 2;
+      }
+    });
+
+    const fx = document.createElement("div");
+    fx.className = "nk-flying-shoe-fx";
+    fx.style.left = targetX + "px";
+    fx.style.top = targetY + "px";
+    fx.innerHTML =
+      getShoeSVG(type, 128) +
+      '<div style="text-align:center;font-weight:900;font-size:1rem;color:' +
+      (type === "gold" ? "#ffd700" : "#ff9100") +
+      ';text-shadow:0 2px 6px #000;margin-top:-10px;">' +
+      (type === "gold" ? "💥 IZBAČEN!" : "💥 OPOMENA!") +
+      "</div>";
+    document.body.appendChild(fx);
+
+    setTimeout(() => {
+      if (targetSeat) {
+        targetSeat.classList.remove("nk-seat-kicked");
+        void targetSeat.offsetWidth;
+        targetSeat.classList.add("nk-seat-kicked");
+      }
+    }, 320);
+
+    setTimeout(() => fx.remove(), 1250);
+  }
+
+  // Slanje efekta u Firebase tako da svi u sobi vide šutiranje uživo (i da Zlatna izbaci igrača iz sobe)
+  let lastHandledKickId = "";
+  async function triggerShoeAttack(targetPlayer, type) {
+    const shoes = ensureUserShoes();
+    const field = type === "gold" ? "goldShoes" : "normalShoes";
+
+    if (!isBossUser()) {
+      if ((shoes[type] || 0) <= 0) {
+        alert(
+          type === "gold"
+            ? "Nemaš Zlatnih cipelica! Kupi paket Pro Club, Mega Rich ili King's Vault u prodavnici."
+            : "Nemaš Običnih cipelica! Kupi paket u Klub Prodavnici."
+        );
+        return;
+      }
+      currentUser[field] = Math.max(0, (currentUser[field] || 0) - 1);
+      saveUserShoes();
+    }
+
+    const eventId = "kick_" + Date.now() + "_" + Math.floor(Math.random() * 9999);
+    lastHandledKickId = eventId;
+
+    playShoeKickAnimation(targetPlayer.name, type);
+
+    if (typeof addSystemMsg === "function") {
+      addSystemMsg(
+        type === "gold"
+          ? "👢✨ " + currentUser.name + " je ZLATNOM CIPELICOM izbacio igrača " + targetPlayer.name + " iz sobe!"
+          : "👟 " + currentUser.name + " je šutnuo cipelicom igrača " + targetPlayer.name + " kao opomenu!"
+      );
+    }
+
+    if (typeof DB_URL !== "undefined" && DB_URL) {
+      // Upiši događaj u bazu da svi za stolom vide animaciju (i da pogođeni bude izbačen ako je zlatna)
+      await fetch(DB_URL + "/last_shoe_kick.json", {
+        method: "PUT",
+        body: JSON.stringify({
+          id: eventId,
+          from: currentUser.name,
+          to: targetPlayer.name,
+          type: type,
+          ts: Date.now()
+        })
+      }).catch(() => {});
+
+      // Ako je ZLATNA cipelica -> obriši igrača iz trenutne sobe (/players/)
+      if (type === "gold" && targetPlayer.id && targetPlayer.id !== "me") {
+        await fetch(DB_URL + "/players/" + encodeURIComponent(targetPlayer.id) + ".json", {
+          method: "DELETE"
+        }).catch(() => {});
+      }
+    }
+  }
+
+  // Osluškuj šutiranje uživo za sve igrače u sobi
+  setInterval(() => {
+    if (typeof DB_URL === "undefined" || !DB_URL || typeof currentUser === "undefined" || !currentUser) return;
+    fetch(DB_URL + "/last_shoe_kick.json")
+      .then(r => r.json())
+      .then(ev => {
+        if (!ev || !ev.id || ev.id === lastHandledKickId) return;
+
+        if (Date.now() - Number(ev.ts || 0) > 8000) {
+          lastHandledKickId = ev.id;
+          return;
+        }
+        lastHandledKickId = ev.id;
+        playShoeKickAnimation(ev.to, ev.type || "normal");
+
+        // Ako sam JA pogođen zlatnom cipelicom (i nisam BOSS) -> izbaci me iz ove sobe!
+        const amITarget = String(ev.to || "").trim().toLowerCase() === String(currentUser.name || "").trim().toLowerCase();
+        if (ev.type === "gold" && amITarget && !isBossUser()) {
+          setTimeout(() => {
+            alert("👢✨ Izbačeni ste iz ove sobe Zlatnom cipelicom od strane igrača " + ev.from + "!");
+            location.reload();
+          }, 900);
+        }
+      })
+      .catch(() => {});
+  }, 1500);
+
+  // 1. DOPUNI PRODAVNICU (renderShop) SA CIPELICAMA UZ PAKETE
+  function patchShopWithShoes() {
+    if (typeof window.renderShop !== "function" || window.renderShop._shoesPatched) return;
+    const origRenderShop = window.renderShop;
+
+    window.renderShop = function() {
+      origRenderShop.apply(this, arguments);
+      ensureUserShoes();
+
+      const coinList = document.getElementById("coinList");
+      if (!coinList || typeof COIN_PACKAGES === "undefined") return;
+
+      const cards = coinList.querySelectorAll(".shop-card");
+      COIN_PACKAGES.forEach((pkg, idx) => {
+        const card = cards[idx];
+        const reward = SHOE_PACK_REWARDS[pkg.id];
+        if (!card || !reward) return;
+
+        const labelDiv = card.querySelector("div");
+        if (labelDiv && !labelDiv.querySelector(".nk-shoe-bonus-tag")) {
+          const tag = document.createElement("div");
+          tag.className = "nk-shoe-bonus-tag";
+          tag.style.cssText = "margin-top:4px;font-size:0.82rem;color:#ffd54f;display:flex;align-items:center;gap:8px;flex-wrap:wrap;";
+          tag.innerHTML =
+            "+ " + getShoeSVG("normal", 22) + " <b>" + reward.normal + "</b> običnih" +
+            (reward.gold > 0 ? " + " + getShoeSVG("gold", 22) + " <b>" + reward.gold + "</b> zlatnih" : "");
+          labelDiv.appendChild(tag);
+        }
+
+        const btn = card.querySelector("button");
+        if (btn && !btn._shoeBuyBound) {
+          const prevClick = btn.onclick;
+          btn.onclick = function() {
+            if (typeof prevClick === "function") prevClick.apply(this, arguments);
+            if (!isBossUser()) {
+              currentUser.normalShoes = (Number(currentUser.normalShoes) || 0) + reward.normal;
+              currentUser.goldShoes = (Number(currentUser.goldShoes) || 0) + reward.gold;
+              saveUserShoes();
+            }
+          };
+          btn._shoeBuyBound = true;
+        }
+      });
+    };
+    window.renderShop._shoesPatched = true;
+  }
+
+  // 2. DODAJ DUGMIĆE ZA ŠUTIRANJE I ZLATNU CIPELICU KADA DODIRNEŠ IGRAČA ZA STOLOM
+  function injectShoeButtonsInProfile() {
+    const modal = document.getElementById("profileModal");
+    const actions = document.getElementById("profActions");
+    if (!modal || !actions || !modal.classList.contains("active")) return;
+    if (/ubaci sliku|ukloni sliku/i.test(actions.textContent || "")) return;
+    if (document.getElementById("nkShoeActionRow")) return;
+
+    const nameEl = document.getElementById("profName");
+    if (!nameEl) return;
+    const clone = nameEl.cloneNode(true);
+    clone.querySelectorAll("svg, span, img").forEach(el => el.remove());
+    const targetName = (clone.textContent || "").trim();
+    if (!targetName || targetName.toLowerCase() === String(currentUser?.name || "").trim().toLowerCase()) return;
+
+    let targetPlayer = { name: targetName, id: "" };
+    if (Array.isArray(players)) {
+      const found = players.find(pl => pl && pl.name && pl.name.trim().toLowerCase() === targetName.toLowerCase());
+      if (found) targetPlayer = found;
+    }
+
+    const shoes = ensureUserShoes();
+    const normTxt = isBossUser() ? "∞" : shoes.normal;
+    const goldTxt = isBossUser() ? "∞" : shoes.gold;
+
+    const row = document.createElement("div");
+    row.id = "nkShoeActionRow";
+    row.style.cssText = "display:flex;gap:8px;margin-top:8px;width:100%;";
+
+    const btnNorm = document.createElement("button");
+    btnNorm.type = "button";
+    btnNorm.style.cssText =
+      "flex:1;padding:8px 6px;border:none;border-radius:10px;background:linear-gradient(135deg,#e65100,#bf360c);color:#fff;font-weight:700;font-size:0.78rem;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;";
+    btnNorm.innerHTML = getShoeSVG("normal", 22) + " Šutni (" + normTxt + ")";
+    btnNorm.onclick = () => {
+      modal.classList.remove("active");
+      triggerShoeAttack(targetPlayer, "normal");
+    };
+
+    const btnGold = document.createElement("button");
+    btnGold.type = "button";
+    btnGold.style.cssText =
+      "flex:1;padding:8px 6px;border:none;border-radius:10px;background:linear-gradient(135deg,#ffd700,#ff8f00);color:#1a1000;font-weight:800;font-size:0.78rem;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;";
+    btnGold.innerHTML = getShoeSVG("gold", 22) + " Izbaci (" + goldTxt + ")";
+    btnGold.onclick = () => {
+      modal.classList.remove("active");
+      triggerShoeAttack(targetPlayer, "gold");
+    };
+
+    row.appendChild(btnNorm);
+    row.appendChild(btnGold);
+
+    const bossBox = document.getElementById("nkBossSeatActions");
+    if (bossBox) actions.insertBefore(row, bossBox);
+    else actions.appendChild(row);
+  }
+
+  patchShopWithShoes();
+  setTimeout(patchShopWithShoes, 800);
+  const obs = new MutationObserver(() => injectShoeButtonsInProfile());
+  obs.observe(document.body, { childList: true, subtree: true, attributes: true });
+  setInterval(() => {
+    patchShopWithShoes();
+    injectShoeButtonsInProfile();
+  }, 400);
+})();
 
 
 
