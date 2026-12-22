@@ -353,6 +353,76 @@ setInterval(() => {
 
   setTimeout(() => { if (typeof renderTableSeats === "function") renderTableSeats(); }, 500);
 })();
+// === PRAVI 3D VIP RAM SA KRILIMA (download.webp + AUTOMATSKO UKLANJANJE SIVE POZADINE) ===
+(function attachRealWingedFrame() {
+  const css = document.createElement("style");
+  css.textContent = [
+    ".seat { overflow: visible !important; }",
+    ".nk-real-frame-img { position: absolute !important; top: -24px !important; left: -24px !important; width: 136px !important; height: 136px !important; pointer-events: none !important; z-index: 26 !important; object-fit: contain !important; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.85)); }"
+  ].join("\n");
+  document.head.appendChild(css);
+
+  let cleanFrameDataUrl = null;
+
+  const rawImg = new Image();
+  rawImg.crossOrigin = "anonymous";
+  rawImg.onload = function() {
+    const c = document.createElement("canvas");
+    c.width = rawImg.width;
+    c.height = rawImg.height;
+    const ctx = c.getContext("2d");
+    ctx.drawImage(rawImg, 0, 0);
+    const imgData = ctx.getImageData(0, 0, c.width, c.height);
+    const d = imgData.data;
+
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      const maxC = Math.max(r, g, b);
+      const minC = Math.min(r, g, b);
+      const sat = maxC - minC;
+      if (sat < 24 && maxC > 110) {
+        d[i + 3] = 0;
+      }
+    }
+    ctx.putImageData(imgData, 0, 0);
+    cleanFrameDataUrl = c.toDataURL("image/png");
+    if (typeof renderTableSeats === "function") renderTableSeats();
+  };
+  rawImg.src = "download.webp?v=1";
+
+  const prevRender = window.renderTableSeats;
+  window.renderTableSeats = function() {
+    if (typeof prevRender === "function") prevRender();
+    if (!cleanFrameDataUrl) return;
+    const container = document.getElementById("seatsContainer");
+    if (!container || typeof players === "undefined") return;
+
+    container.querySelectorAll(".seat").forEach((seat, idx) => {
+      const p = players[idx];
+      if (!p || seat.classList.contains("seat-empty")) return;
+      const box = seat.querySelector(".seat-avatar-box");
+      if (!box) return;
+
+      const rId = Number(p.rankId) || 1;
+      const pLow = (p.name || "").trim().toLowerCase();
+      const isBoss = rId === 99 || p.isBoss || pLow === "boss" || pLow === "duki";
+
+      if (isBoss || rId >= 11) {
+        box.style.setProperty("border-radius", "50%", "important");
+        box.style.setProperty("border", "none", "important");
+        const innerImg = box.querySelector("img");
+        if (innerImg) innerImg.style.setProperty("border-radius", "50%", "important");
+
+        if (!seat.querySelector(".nk-real-frame-img")) {
+          const fImg = document.createElement("img");
+          fImg.className = "nk-real-frame-img";
+          fImg.src = cleanFrameDataUrl;
+          seat.appendChild(fImg);
+        }
+      }
+    });
+  };
+})();
 
 
 
