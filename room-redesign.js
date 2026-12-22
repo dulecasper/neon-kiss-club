@@ -2415,6 +2415,50 @@ setInterval(() => {
                   b.onclick = function(ev) {
                     ev.stopPropagation();
 
+                  actionBar.classList.add("hidden");
+                    actionBar.style.display = "none";
+                    showEmojiBurst("💔", 130);
+                    fetch(DB_URL + "/auto_kiss_reject.json", {
+                      method: "PUT",
+                      body: JSON.stringify({ id: "rej_" + Date.now(), ts: Date.now() })
+                    }).catch(() => {});
+                  };
+                }
+              });
+            }
+          }
+        }, 3300);
+      }
+
+      if (amILeader && now - Number(r.spunAt || now) > 11000) {
+        const actionBar = document.getElementById("actionBar");
+        if (actionBar) {
+          actionBar.classList.add("hidden");
+          actionBar.style.display = "none";
+        }
+        await fetch(DB_URL + "/auto_kiss_round.json", {
+          method: "PATCH",
+          body: JSON.stringify({ phase: "DONE", doneAt: now })
+        }).catch(() => {});
+      }
+    }
+  }
+
+  let lastRejId = "";
+  setInterval(() => {
+    tickAutoKiss();
+    if (typeof DB_URL !== "undefined") {
+      fetch(DB_URL + "/auto_kiss_reject.json?t=" + Date.now())
+        .then(x => x.json())
+        .then(rej => {
+          if (!rej || !rej.id || rej.id === lastRejId) return;
+          lastRejId = rej.id;
+          if (Date.now() - Number(rej.ts || 0) < 8000) showEmojiBurst("💔", 130);
+        })
+        .catch(() => {});
+    }
+  }, 1000);
+})();
 
 
 
