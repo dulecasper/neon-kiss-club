@@ -2784,6 +2784,210 @@ setInterval(() => {
     }
   }, 2000);
 })();
+// === TRENUTNI KISS KISS BANER + AUTO FLAŠA (BEZ ČEKANJA NA BAZU, MIN. 3 IGRAČA) ===
+(function instantKissKissRunner() {
+  let liveDbUrl = "";
+
+  // Uhvati Firebase URL iz bilo kog XHR ili fetch poziva u realnom vremenu
+  const origXhrOpen = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function(method, url) {
+    const u = String(url || "");
+    if (!liveDbUrl && (u.includes("firebaseio.com") || u.includes("firebasedatabase.app"))) {
+      const m = u.match(/^(https:\/\/[^\/]+(?:firebaseio\.com|firebasedatabase\.app))/i);
+      if (m) liveDbUrl = m[1];
+    }
+    return origXhrOpen.apply(this, arguments);
+  };
+
+  const origFetch = window.fetch;
+  window.fetch = function(input) {
+    const u = typeof input === "string" ? input : (input && input.url) || "";
+    if (!liveDbUrl && (u.includes("firebaseio.com") || u.includes("firebasedatabase.app"))) {
+      const m = u.match(/^(https:\/\/[^\/]+(?:firebaseio\.com|firebasedatabase\.app))/i);
+      if (m) liveDbUrl = m[1];
+    }
+    return origFetch.apply(this, arguments);
+  };
+
+  const PRICES = new Array(20, 40, 60, 80, 100);
+  let phase = "IDLE"; // IDLE | BIDDING | SPINNING | CHOICE
+  let endsAt = 0;
+  let spinnerIdx = 0;
+  let currentSpinner = "";
+  let currentWinner = "";
+  let bids = {}; // { name: clicks }
+  let myClicks = 0;
+  let rot = 0;
+
+  function getTablePlayers() {
+    const res = [];
+    document.querySelectorAll("#seatsContainer > div, #seatsContainer .seat").forEach((seat, idx) => {
+      const lines = (seat.innerText || seat.textContent || "").split("\n").map(s => s.trim()).filter(Boolean);
+      const name = lines[0] || "";
+      if (name && name !== "+" && !/slobodno|prazno/i.test(name)) {
+        res.push({ name, seatIndex: idx, el: seat });
+      }
+    });
+    return res;
+  }
+
+  function showCenterIcon(icon, size) {
+    const d = document.createElement("div");
+    d.style.cssText =
+      "position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(0.4);z-index:100020;pointer-events:none;" +
+      "font-size:" + (size || 130) + "px;filter:drop-shadow(0 6px 20px rgba(0,0,0,0.85));transition:all 0.4s ease-out;opacity:0;";
+    d.textContent = icon;
+    document.body.appendChild(d);
+    requestAnimationFrame(() => {
+      d.style.opacity = "1";
+      d.style.transform = "translate(-50%,-50%) scale(1.15)";
+    });
+    setTimeout(() => { d.style.opacity = "0"; }, 1400);
+    setTimeout(() => d.remove(), 1850);
+  }
+
+  function getBannerEl() {
+    let box = document.getElementById("nkLiveKissBanner");
+    if (box) return box;
+    box = document.createElement("div");
+    box.id = "nkLiveKissBanner";
+    box.style.cssText =
+      "display:none;position:fixed;top:96px;left:50%;transform:translateX(-50%);z-index:9900;" +
+      "width:92%;max-width:410px;padding:11px 14px;border-radius:16px;" +
+      "background:linear-gradient(135deg,rgba(26,9,48,0.96),rgba(72,11,60,0.96));" +
+      "border:1.5px solid #ff4081;box-shadow:0 8px 25px rgba(0,0,0,0.75);color:#fff;text-align:center;";
+    box.innerHTML =
+      '<div id="nkLkbTitle" style="font-size:0.96rem;font-weight:800;color:#ff80ab;">💋 Spremamo rundu...</div>' +
+      '<div id="nkLkbTimer" style="font-size:0.82rem;color:#ffd54f;margin:3px 0 8px;font-weight:700;">⏳ 10s</div>' +
+      '<button id="nkLkbBtn" type="button" style="width:100%;padding:9px 12px;border:none;border-radius:12px;background:linear-gradient(135deg,#ff4081,#f50057);color:#fff;font-weight:800;font-size:0.86rem;cursor:pointer;">💖 Povećaj šansu (20 🪙) [0/5]</button>' +
+      '<div id="nkLkbLead" style="margin-top:6px;font-size:0.76rem;color:#b2ebf2;">Još niko nije ponudio šansu!</div>';
+    document.body.appendChild(box);
+    return box;
+  }
+
+  document.addEventListener("click", function(e) {
+    const btn = e.target.closest("#nkLkbBtn");
+    if (!btn || phase !== "BIDDING" || myClicks >= 5) return;
+
+    const myName = (typeof currentUser !== "undefined" && currentUser && currentUser.name) ? currentUser.name : "BOSS";
+    const cost = PRICES[myClicks] || 100;
+    const isBoss = typeof currentUser !== "undefined" && currentUser &&
+      (currentUser.coins === Infinity || currentUser.isBoss === true || Number(currentUser.rankId) === 99 || /boss/i.test(myName));
+
+    if (!isBoss && typeof currentUser !== "undefined" && Number(currentUser.coins || 0) < cost) {
+      alert("Nemaš dovoljno novčića (" + cost + " 🪙)!");
+      return;
+    }
+
+    if (!isBoss && typeof currentUser !== "undefined") {
+      currentUser.coins = Number(currentUser.coins || 0) - cost;
+      if (typeof updateHeaderUI === "function") updateHeaderUI();
+    }
+
+    myClicks++;
+    bids[myName] = myClicks;
+    showCenterIcon("💖", 65);
+  });
+
+  function startNewRound(seated) {
+    const sp = seated[spinnerIdx % seated.length];
+    spinnerIdx++;
+    currentSpinner = sp.name;
+    currentWinner = "";
+    bids = {};
+    myClicks = 0;
+    phase = "BIDDING";
+    endsAt = Date.now() + 10000;
+  }
+
+  setInterval(() => {
+    const seated = getTablePlayers();
+    const box = getBannerEl();
+
+    if (seated.length < 3) {
+      box.style.display = "none";
+      phase = "IDLE";
+      return;
+    }
+
+    const now = Date.now();
+    if (phase === "IDLE") {
+      startNewRound(seated);
+    }
+
+    if (phase === "BIDDING") {
+      const sec = Math.max(0, Math.ceil((endsAt - now) / 1000));
+      box.style.display = "block";
+      document.getElementById("nkLkbTitle").textContent = "💋 " + currentSpinner + " se sledeći ljubi!";
+      document.getElementById("nkLkbTimer").textContent = "⏳ " + sec + "s • Povećaj šansu za poljubac!";
+
+      const btn = document.getElementById("nkLkbBtn");
+      if (myClicks >= 5) {
+        btn.disabled = true;
+        btn.textContent = "✅ MAX ŠANSA [5/5]";
+      } else {
+        btn.disabled = false;
+        btn.textContent = "💖 Povećaj šansu (" + (PRICES[myClicks] || 100) + " 🪙) [" + myClicks + "/5]";
+      }
+
+      const entries = Object.entries(bids).sort((a, b) => b[1] - a[1]);
+      document.getElementById("nkLkbLead").textContent =
+        entries.length > 0 ? ("🔥 Najveća šansa: " + entries[0][0] + " (" + entries[0][1] + "/5 💖)") : "Još niko nije ponudio šansu!";
+
+      if (now >= endsAt) {
+        phase = "SPINNING";
+        box.style.display = "none";
+
+        const others = seated.filter(s => s.name.toLowerCase() !== currentSpinner.toLowerCase());
+        let winObj = others[Math.floor(Math.random() * others.length)] || seated[0];
+        if (entries.length > 0) {
+          const topMatch = others.find(s => s.name.toLowerCase() === entries[0][0].toLowerCase());
+          if (topMatch) winObj = topMatch;
+        }
+        currentWinner = winObj.name;
+
+        const totalSeats = document.querySelectorAll("#seatsContainer > div, #seatsContainer .seat").length || seated.length;
+        const angle = winObj.seatIndex * (360 / totalSeats);
+        rot += 1440 + (angle - (rot % 360));
+        const bw = document.getElementById("bottleWrapper");
+        if (bw) {
+          bw.style.transition = "transform 3.2s cubic-bezier(0.15, 0.85, 0.25, 1)";
+          bw.style.transform = "rotate(" + rot + "deg)";
+        }
+
+        setTimeout(() => {
+          phase = "CHOICE";
+          const actionBar = document.getElementById("actionBar");
+          const promptEl = document.getElementById("actionPrompt");
+          const btnKiss = document.getElementById("btnKiss");
+          if (actionBar && promptEl) {
+            actionBar.classList.remove("hidden");
+            actionBar.style.display = "block";
+            promptEl.innerHTML = "💋 <b>" + currentSpinner + "</b> & <b>" + currentWinner + "</b> — Poljubac?";
+            if (btnKiss) btnKiss.style.display = "inline-block";
+            actionBar.querySelectorAll("button").forEach(b => {
+              if (/odbij|skip|ne|preskoči|preskoci/i.test(b.textContent || "")) {
+                b.onclick = function(ev) {
+                  ev.stopPropagation();
+                  actionBar.classList.add("hidden");
+                  actionBar.style.display = "none";
+                  showCenterIcon("💔", 130);
+                  setTimeout(() => startNewRound(getTablePlayers()), 2000);
+                };
+              }
+            });
+          }
+          setTimeout(() => {
+            if (phase === "CHOICE") {
+              if (actionBar) { actionBar.classList.add("hidden"); actionBar.style.display = "none"; }
+              startNewRound(getTablePlayers());
+            }
+          }, 8000);
+        }, 3300);
+      }
+    }
+  }, 400);
+})();
 
 
 
