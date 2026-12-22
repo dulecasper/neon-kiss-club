@@ -747,181 +747,183 @@ setInterval(() => {
     return String(ip || "").trim().replace(/[^a-zA-Z0-9]/g, "_");
   }
 
-  function wrapProfileForBossActions() {
-    if (typeof window.openPlayerProfile !== "function" || window.openPlayerProfile._bossControlsAdded) return;
-    const prevOpen = window.openPlayerProfile;
+  function getOpenedTargetPlayer() {
+    const nameEl = document.getElementById("profName");
+    if (!nameEl) return null;
+    // Skini rank bedž i uzmi čisto ime igrača iz naslova profila
+    const clone = nameEl.cloneNode(true);
+    clone.querySelectorAll("svg, span, img").forEach(el => el.remove());
+    const cleanName = (clone.textContent || nameEl.textContent || "").trim();
+    if (!cleanName) return null;
 
-    window.openPlayerProfile = function(p) {
-      prevOpen.apply(this, arguments);
+    if (Array.isArray(players)) {
+      const found = players.find(pl => pl && pl.name && pl.name.trim().toLowerCase() === cleanName.toLowerCase());
+      if (found) return found;
+    }
+    return { name: cleanName, id: "", storageKey: makeSafeKey(cleanName) };
+  }
 
-      if (!p || !isBossLoggedIn()) return;
-      const isMe =
-        p.id === "me" ||
-        (typeof myDbKey !== "undefined" && myDbKey && p.id === myDbKey) ||
-        (p.name || "").trim().toLowerCase() === (currentUser.name || "").trim().toLowerCase();
-      if (isMe) return;
+  function injectBossButtonsIntoProfile() {
+    if (!isBossLoggedIn()) return;
+    const modal = document.getElementById("profileModal");
+    const actions = document.getElementById("profActions");
+    if (!modal || !actions || !modal.classList.contains("active")) return;
 
-      const actions = document.getElementById("profActions");
-      if (!actions) return;
+    // Ako u #profActions piše "Ubaci sliku iz galerije", to je tvoj sopstveni profil -> ne ubacuj
+    if (/ubaci sliku|ukloni sliku/i.test(actions.textContent || "")) return;
+    if (document.getElementById("nkBossSeatActions")) return;
 
-      // Ukloni stari BOSS blok ako već postoji
-      const oldBox = document.getElementById("nkBossSeatActions");
-      if (oldBox) oldBox.remove();
+    const p = getOpenedTargetPlayer();
+    if (!p || !p.name) return;
 
-      const bossBox = document.createElement("div");
-      bossBox.id = "nkBossSeatActions";
-      bossBox.style.cssText =
-        "margin-top:12px;padding:10px;border-radius:12px;background:rgba(255,215,0,0.08);border:1px solid rgba(255,215,0,0.35);display:flex;flex-direction:column;gap:8px;";
+    const myName = (currentUser.name || "").trim().toLowerCase();
+    if (p.name.trim().toLowerCase() === myName) return;
 
-      const title = document.createElement("div");
-      title.textContent = "👑 BOSS Kontrole za: " + (p.name || "Igrača");
-      title.style.cssText = "font-size:0.78rem;font-weight:700;color:#ffd700;text-align:center;";
-      bossBox.appendChild(title);
+    const bossBox = document.createElement("div");
+    bossBox.id = "nkBossSeatActions";
+    bossBox.style.cssText =
+      "margin-top:12px;padding:10px;border-radius:12px;background:rgba(255,215,0,0.1);border:1px solid rgba(255,215,0,0.45);display:flex;flex-direction:column;gap:8px;";
 
-      // 1. DUGME: POŠALJI POKLON
-      const giftBtn = document.createElement("button");
-      giftBtn.type = "button";
-      giftBtn.textContent = "🎁 Pošalji poklon igraču";
-      giftBtn.style.cssText =
-        "width:100%;padding:9px;border:none;border-radius:10px;background:linear-gradient(135deg,#ff4081,#c51162);color:#fff;font-weight:700;cursor:pointer;";
-      giftBtn.onclick = () => {
-        document.getElementById("profileModal")?.classList.remove("active");
-        if (typeof selectedGiftTarget !== "undefined") window.selectedGiftTarget = p;
-        const openGiftFn =
-          window.openGiftModal ||
-          window.openGiftsModal ||
-          (() => document.getElementById("nkQuickGift")?.click() || document.getElementById("btnOpenGifts")?.click());
-        openGiftFn(p);
-      };
-      bossBox.appendChild(giftBtn);
+    const title = document.createElement("div");
+    title.textContent = "👑 BOSS Kontrole: " + p.name;
+    title.style.cssText = "font-size:0.8rem;font-weight:800;color:#ffd700;text-align:center;";
+    bossBox.appendChild(title);
 
-      // 2. DUGME: DODAJ NOVČIĆE (+1000 ili po izboru)
-      const coinsBtn = document.createElement("button");
-      coinsBtn.type = "button";
-      coinsBtn.textContent = "🪙 Pošalji novčiće (+1000)";
-      coinsBtn.style.cssText =
-        "width:100%;padding:9px;border:none;border-radius:10px;background:linear-gradient(135deg,#ffd700,#ff8f00);color:#1a1000;font-weight:800;cursor:pointer;";
-      coinsBtn.onclick = async () => {
-        const amountStr = prompt("Koliko novčića šalješ igraču " + p.name + "?", "1000");
-        const amount = Number(amountStr);
-        if (!amount || isNaN(amount)) return;
+    // 1. POŠALJI POKLON
+    const giftBtn = document.createElement("button");
+    giftBtn.type = "button";
+    giftBtn.textContent = "🎁 Pošalji poklon igraču";
+    giftBtn.style.cssText =
+      "width:100%;padding:9px;border:none;border-radius:10px;background:linear-gradient(135deg,#ff4081,#c51162);color:#fff;font-weight:700;cursor:pointer;";
+    giftBtn.onclick = () => {
+      modal.classList.remove("active");
+      window.selectedGiftTarget = p;
+      if (typeof window.openGiftModal === "function") return window.openGiftModal(p);
+      if (typeof window.openGiftsModal === "function") return window.openGiftsModal(p);
+      document.getElementById("nkQuickGift")?.click() || document.getElementById("btnOpenGifts")?.click();
+    };
+    bossBox.appendChild(giftBtn);
 
-        const targetKey = p.storageKey || makeSafeKey(p.name);
-        if (typeof DB_URL !== "undefined" && DB_URL) {
-          try {
-            // Ažuriraj u /members/ i /players/
-            const mRes = await fetch(DB_URL + "/members/" + encodeURIComponent(targetKey) + "/coins.json");
-            const curCoins = Number(await mRes.json()) || Number(p.coins) || 0;
-            const newCoins = curCoins + amount;
+    // 2. POŠALJI NOVČIĆE
+    const coinsBtn = document.createElement("button");
+    coinsBtn.type = "button";
+    coinsBtn.textContent = "🪙 Pošalji novčiće (+1000)";
+    coinsBtn.style.cssText =
+      "width:100%;padding:9px;border:none;border-radius:10px;background:linear-gradient(135deg,#ffd700,#ff8f00);color:#1a1000;font-weight:800;cursor:pointer;";
+    coinsBtn.onclick = async () => {
+      const amountStr = prompt("Koliko novčića šalješ igraču " + p.name + "?", "1000");
+      const amount = Number(amountStr);
+      if (!amount || isNaN(amount)) return;
 
-            await fetch(DB_URL + "/members/" + encodeURIComponent(targetKey) + "/coins.json", {
+      const targetKey = p.storageKey || makeSafeKey(p.name);
+      if (typeof DB_URL !== "undefined" && DB_URL) {
+        try {
+          const mRes = await fetch(DB_URL + "/members/" + encodeURIComponent(targetKey) + "/coins.json");
+          const curCoins = Number(await mRes.json()) || Number(p.coins) || 0;
+          const newCoins = curCoins + amount;
+
+          await fetch(DB_URL + "/members/" + encodeURIComponent(targetKey) + "/coins.json", {
+            method: "PUT",
+            body: JSON.stringify(newCoins)
+          });
+          if (p.id && p.id !== "me") {
+            await fetch(DB_URL + "/players/" + encodeURIComponent(p.id) + "/coins.json", {
               method: "PUT",
               body: JSON.stringify(newCoins)
             });
-            if (p.id && p.id !== "me") {
-              await fetch(DB_URL + "/players/" + encodeURIComponent(p.id) + "/coins.json", {
-                method: "PUT",
-                body: JSON.stringify(newCoins)
-              });
-            }
-            p.coins = newCoins;
-            alert("✅ Poslato +" + amount + " novčića igraču " + p.name + "!");
-          } catch (err) {
-            alert("Greška pri slanju novčića.");
           }
+          p.coins = newCoins;
+          alert("✅ Poslato +" + amount + " novčića igraču " + p.name + "!");
+        } catch (err) {
+          alert("Greška pri slanju novčića.");
         }
-      };
-      bossBox.appendChild(coinsBtn);
+      }
+    };
+    bossBox.appendChild(coinsBtn);
 
-      // 3. DUGME: IZBACI SA STOLA (KICK)
-      const kickBtn = document.createElement("button");
-      kickBtn.type = "button";
-      kickBtn.textContent = "👢 Izbaci sa stola (Kick)";
-      kickBtn.style.cssText =
-        "width:100%;padding:9px;border:none;border-radius:10px;background:rgba(255,152,0,0.85);color:#fff;font-weight:700;cursor:pointer;";
-      kickBtn.onclick = async () => {
-        if (!confirm("Izbaciti igrača " + p.name + " sa stola?")) return;
-        if (typeof DB_URL !== "undefined" && DB_URL && p.id && p.id !== "me") {
-          await fetch(DB_URL + "/players/" + encodeURIComponent(p.id) + ".json", { method: "DELETE" }).catch(() => {});
+    // 3. KICK SA STOLA
+    const kickBtn = document.createElement("button");
+    kickBtn.type = "button";
+    kickBtn.textContent = "👢 Izbaci sa stola (Kick)";
+    kickBtn.style.cssText =
+      "width:100%;padding:9px;border:none;border-radius:10px;background:rgba(255,152,0,0.9);color:#fff;font-weight:700;cursor:pointer;";
+    kickBtn.onclick = async () => {
+      if (!confirm("Izbaciti igrača " + p.name + " sa stola?")) return;
+      if (typeof DB_URL !== "undefined" && DB_URL && p.id && p.id !== "me") {
+        await fetch(DB_URL + "/players/" + encodeURIComponent(p.id) + ".json", { method: "DELETE" }).catch(() => {});
+      }
+      modal.classList.remove("active");
+      alert("👢 Igrač " + p.name + " je izbačen sa stola.");
+    };
+    bossBox.appendChild(kickBtn);
+
+    // 4. TRAJNI BAN + IP BAN
+    const banBtn = document.createElement("button");
+    banBtn.type = "button";
+    banBtn.textContent = "🚫 BANUJ + IP ADRESU";
+    banBtn.style.cssText =
+      "width:100%;padding:10px;border:none;border-radius:10px;background:linear-gradient(135deg,#ff1744,#b71c1c);color:#fff;font-weight:800;cursor:pointer;";
+    banBtn.onclick = async () => {
+      if (!confirm("⚠️ TRAJNO banovati igrača " + p.name + " i njegovu IP adresu?")) return;
+      if (typeof DB_URL === "undefined" || !DB_URL) return;
+
+      const safeKey = makeSafeKey(p.name);
+      try {
+        let targetIp = p.ip || "";
+        if (!targetIp) {
+          const ipRes = await fetch(DB_URL + "/user_ips/" + encodeURIComponent(safeKey) + ".json");
+          const ipData = await ipRes.json();
+          if (ipData && ipData.ip) targetIp = ipData.ip;
+          else if (typeof ipData === "string") targetIp = ipData;
         }
-        document.getElementById("profileModal")?.classList.remove("active");
-        alert("👢 Igrač " + p.name + " je izbačen sa stola.");
-      };
-      bossBox.appendChild(kickBtn);
 
-      // 4. DUGME: TRAJNI BAN + IP BAN (USKLAĐENO SA ban-system.js)
-      const banBtn = document.createElement("button");
-      banBtn.type = "button";
-      banBtn.textContent = "🚫 BANUJ + IP ADRESU";
-      banBtn.style.cssText =
-        "width:100%;padding:10px;border:none;border-radius:10px;background:linear-gradient(135deg,#ff1744,#b71c1c);color:#fff;font-weight:800;cursor:pointer;";
-      banBtn.onclick = async () => {
-        if (!confirm("⚠️ TRAJNO banovati igrača " + p.name + " i njegovu IP adresu?")) return;
-        if (typeof DB_URL === "undefined" || !DB_URL) return;
+        await fetch(DB_URL + "/bans/" + encodeURIComponent(safeKey) + ".json", {
+          method: "PUT",
+          body: JSON.stringify({
+            name: p.name,
+            ip: targetIp || "",
+            active: true,
+            permanent: true,
+            until: Date.now() + 100 * 365 * 24 * 60 * 60 * 1000,
+            bannedAt: Date.now(),
+            by: currentUser.name || "BOSS"
+          })
+        });
 
-        const safeKey = makeSafeKey(p.name);
-        try {
-          // Pročitaj IP adresu igrača iz /user_ips/ ili iz objekta igrača
-          let targetIp = p.ip || "";
-          if (!targetIp) {
-            const ipRes = await fetch(DB_URL + "/user_ips/" + encodeURIComponent(safeKey) + ".json");
-            const ipData = await ipRes.json();
-            if (ipData && ipData.ip) targetIp = ipData.ip;
-            else if (typeof ipData === "string") targetIp = ipData;
-          }
-
-          // Upis u /bans/ (isto kao u ban-system.js)
-          await fetch(DB_URL + "/bans/" + encodeURIComponent(safeKey) + ".json", {
+        if (targetIp) {
+          const safeIp = makeSafeIpKey(targetIp);
+          await fetch(DB_URL + "/banned_ips/" + encodeURIComponent(safeIp) + ".json", {
             method: "PUT",
             body: JSON.stringify({
+              ip: targetIp,
               name: p.name,
-              ip: targetIp || "",
               active: true,
               permanent: true,
-              until: Date.now() + 100 * 365 * 24 * 60 * 60 * 1000,
-              bannedAt: Date.now(),
-              by: currentUser.name || "BOSS"
+              bannedAt: Date.now()
             })
           });
-
-          // Upis IP adrese u /banned_ips/
-          if (targetIp) {
-            const safeIp = makeSafeIpKey(targetIp);
-            await fetch(DB_URL + "/banned_ips/" + encodeURIComponent(safeIp) + ".json", {
-              method: "PUT",
-              body: JSON.stringify({
-                ip: targetIp,
-                name: p.name,
-                active: true,
-                permanent: true,
-                bannedAt: Date.now()
-              })
-            });
-          }
-
-          // Odmah obriši igrača sa stola
-          if (p.id && p.id !== "me") {
-            await fetch(DB_URL + "/players/" + encodeURIComponent(p.id) + ".json", { method: "DELETE" });
-          }
-
-          document.getElementById("profileModal")?.classList.remove("active");
-          alert("🚫 Igrač " + p.name + (targetIp ? " (IP: " + targetIp + ")" : "") + " je trajno banovan!");
-        } catch (err) {
-          alert("Greška pri banovanju igrača.");
         }
-      };
-      bossBox.appendChild(banBtn);
 
-      actions.appendChild(bossBox);
+        if (p.id && p.id !== "me") {
+          await fetch(DB_URL + "/players/" + encodeURIComponent(p.id) + ".json", { method: "DELETE" });
+        }
+
+        modal.classList.remove("active");
+        alert("🚫 Igrač " + p.name + (targetIp ? " (IP: " + targetIp + ")" : "") + " je trajno banovan!");
+      } catch (err) {
+        alert("Greška pri banovanju igrača.");
+      }
     };
+    bossBox.appendChild(banBtn);
 
-    window.openPlayerProfile._bossControlsAdded = true;
+    actions.appendChild(bossBox);
   }
 
-  wrapProfileForBossActions();
-  setTimeout(wrapProfileForBossActions, 600);
-  setTimeout(wrapProfileForBossActions, 1800);
+  const obs = new MutationObserver(() => injectBossButtonsIntoProfile());
+  obs.observe(document.body, { childList: true, subtree: true, attributes: true });
+  setInterval(injectBossButtonsIntoProfile, 300);
 })();
+
 
 
 
