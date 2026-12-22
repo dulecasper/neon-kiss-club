@@ -1623,18 +1623,16 @@ setInterval(() => {
 (function fixMultiplayerShoeSyncAndSound() {
   let detectedDbUrl = (typeof DB_URL !== "undefined" && DB_URL) ? DB_URL : "";
 
-  // Automatski uhvati Firebase URL iz bilo kog zahteva koji igrica već šalje
   const origFetch = window.fetch;
   window.fetch = function(input) {
     const u = typeof input === "string" ? input : (input && input.url) || "";
-    if (!detectedDbUrl && u.includes("firebaseio.com")) {
-      const m = u.match(/^(https:\/\/[^\/]+firebaseio\.com)/i);
+    if (!detectedDbUrl && (u.includes("firebaseio.com") || u.includes("firebasedatabase.app"))) {
+      const m = u.match(/^(https:\/\/[^\/]+(?:firebaseio\.com|firebasedatabase\.app))/i);
       if (m) detectedDbUrl = m[1];
     }
     return origFetch.apply(this, arguments);
   };
 
-  // Zvučni efekat (radi na svaki klik i na dolazni udarac)
   let audioCtx = null;
   function playKickBeep(isGold) {
     try {
@@ -1644,7 +1642,6 @@ setInterval(() => {
       if (audioCtx.state === "suspended") audioCtx.resume();
 
       const now = audioCtx.currentTime;
-      // Fijuk + jak udarac
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = "sawtooth";
@@ -1673,7 +1670,86 @@ setInterval(() => {
     } catch (e) {}
   }
 
-  // Presretni klik na dugmad "Šutni" i "Izbaci" u profilu igrača i upiši događaj u Firebase za SVE igrače
+  function showFlyingShoe(targetName, fromName, isGold) {
+    let startX = window.innerWidth / 2;
+    let startY = window.innerHeight / 2;
+    let targetX = window.innerWidth / 2;
+    let targetY = window.innerHeight / 2;
+    let targetSeat = null;
+
+    const cleanTarget = String(targetName || "").trim().toLowerCase();
+    const cleanFrom = String(fromName || "").trim().toLowerCase();
+
+    document.querySelectorAll("#seatsContainer .seat").forEach(seat => {
+      const nm = seat.querySelector(".seat-name-tag");
+      if (!nm) return;
+      const seatName = nm.textContent.trim().toLowerCase();
+      const r = seat.getBoundingClientRect();
+      if (seatName === cleanTarget) {
+        targetSeat = seat;
+        targetX = r.left + r.width / 2;
+        targetY = r.top + r.height / 2;
+      }
+      if (cleanFrom && seatName === cleanFrom) {
+        startX = r.left + r.width / 2;
+        startY = r.top + r.height / 2;
+      }
+    });
+
+    if (Math.abs(startX - targetX) < 20 && Math.abs(startY - targetY) < 20) {
+      startX = window.innerWidth - targetX;
+      startY = window.innerHeight - targetY;
+    }
+
+    const dx = targetX - startX;
+    const dy = targetY - startY;
+    const faceLeft = dx < 0;
+
+    const cTop = isGold ? "#fff59d" : "#ff9e40";
+    const cMid = isGold ? "#ffd700" : "#d86c1f";
+    const cOut = isGold ? "#5c4300" : "#4a1c03";
+    const sole = isGold ? "#fffde7" : "#f5f5f5";
+
+    const fx = document.createElement("div");
+    fx.style.cssText =
+      "position:fixed;left:" + startX + "px;top:" + startY + "px;z-index:100000;pointer-events:none;" +
+      "transform:translate(-50%,-50%) scale(0.45);opacity:0;";
+    fx.innerHTML =
+      '<div style="transform:' + (faceLeft ? "scaleX(-1)" : "scaleX(1)") + ';">' +
+        '<svg width="132" height="132" viewBox="0 0 120 120" fill="none">' +
+          '<path d="M16 84 C16 78, 104 78, 106 86 C108 94, 96 98, 62 98 C28 98, 16 93, 16 84 Z" fill="' + sole + '" stroke="' + cOut + '" stroke-width="3.5"/>' +
+          '<path d="M24 82 L26 36 C26 30, 34 27, 44 28 L56 30 C60 31, 61 42, 65 50 C72 56, 96 58, 102 68 C105 74, 104 81, 100 83 C76 86, 42 86, 24 82 Z" fill="' + cMid + '" stroke="' + cOut + '" stroke-width="3.5"/>' +
+          '<path d="M25 35 C25 28, 58 28, 58 35 C58 41, 25 41, 25 35 Z" fill="' + cTop + '" stroke="' + cOut + '" stroke-width="3"/>' +
+          '<path d="M56 44 L67 42 M59 52 L71 50 M64 60 L76 57" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>' +
+        "</svg>" +
+      "</div>";
+    document.body.appendChild(fx);
+
+    requestAnimationFrame(() => {
+      fx.style.transition = "transform 0.55s cubic-bezier(.18,.89,.32,1.15), opacity 0.15s ease-out";
+      fx.style.opacity = "1";
+      fx.style.transform =
+        "translate(calc(-50% + " + (dx * 0.88) + "px), calc(-50% + " + (dy * 0.88) + "px)) scale(1.25) rotate(" + (faceLeft ? "22deg" : "-22deg") + ")";
+    });
+
+    setTimeout(() => {
+      fx.style.transition = "transform 0.16s ease-in";
+      fx.style.transform =
+        "translate(calc(-50% + " + dx + "px), calc(-50% + " + dy + "px)) scale(1.42) rotate(" + (faceLeft ? "-26deg" : "26deg") + ")";
+      if (targetSeat) {
+        targetSeat.classList.remove("nk-seat-kicked");
+        void targetSeat.offsetWidth;
+        targetSeat.classList.add("nk-seat-kicked");
+      }
+    }, 540);
+
+    setTimeout(() => {
+      fx.style.transition = "transform 0.35s ease-out, opacity 0.35s ease-out";
+      fx.style.opacity = "0";
+    }, 760);
+    setTimeout(() => fx.remove(), 1150);
+  }
+
   document.addEventListener("click", function(e) {
     const btn = e.target.closest("#nkShoeActionRow button");
     if (!btn) return;
@@ -1689,26 +1765,30 @@ setInterval(() => {
       targetName = (cl.textContent || "").trim();
     }
 
-    if (detectedDbUrl && targetName && typeof currentUser !== "undefined" && currentUser) {
+    const dbBase = detectedDbUrl || (typeof DB_URL !== "undefined" ? DB_URL : "");
+    const senderName = (typeof currentUser !== "undefined" && currentUser && currentUser.name) ? currentUser.name : "BOSS";
+
+    if (dbBase && targetName) {
       const evObj = {
         id: "sk_" + Date.now() + "_" + Math.floor(Math.random() * 9999),
-        from: currentUser.name || "Igrač",
+        from: senderName,
         to: targetName,
         type: isGold ? "gold" : "normal",
         ts: Date.now()
       };
       sessionStorage.setItem("nk_last_seen_kick", evObj.id);
-      origFetch(detectedDbUrl + "/shared_shoe_kick.json", {
+      origFetch(dbBase + "/shared_shoe_kick.json", {
         method: "PUT",
         body: JSON.stringify(evObj)
       }).catch(() => {});
     }
   }, true);
 
-  // Svi ostali igrači u sobi prate /shared_shoe_kick.json svake sekunde
   setInterval(() => {
-    if (!detectedDbUrl || typeof currentUser === "undefined" || !currentUser) return;
-    origFetch(detectedDbUrl + "/shared_shoe_kick.json?t=" + Date.now())
+    const dbBase = detectedDbUrl || (typeof DB_URL !== "undefined" ? DB_URL : "");
+    if (!dbBase) return;
+
+    origFetch(dbBase + "/shared_shoe_kick.json?t=" + Date.now())
       .then(r => r.json())
       .then(ev => {
         if (!ev || !ev.id) return;
@@ -1718,93 +1798,17 @@ setInterval(() => {
 
         if (Date.now() - Number(ev.ts || 0) > 15000) return;
 
-         // Pusti zvuk i pokreni krupnu leteću cipelicu na ekranima SVIH drugih igrača!
-        playKickBeep(ev.type === "gold");
-
         const isGold = ev.type === "gold";
-        let startX = window.innerWidth / 2;
-        let startY = window.innerHeight / 2;
-        let targetX = window.innerWidth / 2;
-        let targetY = window.innerHeight / 2;
-        let targetSeat = null;
+        playKickBeep(isGold);
+        showFlyingShoe(ev.to, ev.from, isGold);
 
-        const cleanTarget = String(ev.to || "").trim().toLowerCase();
-        const cleanFrom = String(ev.from || "").trim().toLowerCase();
+        const myName = (typeof currentUser !== "undefined" && currentUser && currentUser.name)
+          ? String(currentUser.name).trim().toLowerCase()
+          : "";
+        const isBoss = typeof currentUser !== "undefined" && currentUser &&
+          (currentUser.isBoss === true || currentUser.coins === Infinity || Number(currentUser.rankId) === 99 || myName === "boss" || myName === "duki");
 
-        document.querySelectorAll("#seatsContainer .seat").forEach(seat => {
-          const nm = seat.querySelector(".seat-name-tag");
-          if (!nm) return;
-          const seatName = nm.textContent.trim().toLowerCase();
-          const r = seat.getBoundingClientRect();
-          if (seatName === cleanTarget) {
-            targetSeat = seat;
-            targetX = r.left + r.width / 2;
-            targetY = r.top + r.height / 2;
-          }
-          if (cleanFrom && seatName === cleanFrom) {
-            startX = r.left + r.width / 2;
-            startY = r.top + r.height / 2;
-          }
-        });
-
-        if (Math.abs(startX - targetX) < 20 && Math.abs(startY - targetY) < 20) {
-          startX = window.innerWidth - targetX;
-          startY = window.innerHeight - targetY;
-        }
-
-        const dx = targetX - startX;
-        const dy = targetY - startY;
-        const faceLeft = dx < 0;
-
-        const cTop = isGold ? "#fff59d" : "#ff9e40";
-        const cMid = isGold ? "#ffd700" : "#d86c1f";
-        const cDark = isGold ? "#b28704" : "#8d3b08";
-        const cOut = isGold ? "#5c4300" : "#4a1c03";
-        const sole = isGold ? "#fffde7" : "#f5f5f5";
-
-        const fx = document.createElement("div");
-        fx.style.cssText =
-          "position:fixed;left:" + startX + "px;top:" + startY + "px;z-index:100000;pointer-events:none;" +
-          "transform:translate(-50%,-50%) scale(0.45);opacity:0;";
-        fx.innerHTML =
-          '<div style="transform:' + (faceLeft ? "scaleX(-1)" : "scaleX(1)") + ';">' +
-            '<svg width="132" height="132" viewBox="0 0 120 120" fill="none">' +
-              '<path d="M16 84 C16 78, 104 78, 106 86 C108 94, 96 98, 62 98 C28 98, 16 93, 16 84 Z" fill="' + sole + '" stroke="' + cOut + '" stroke-width="3.5"/>' +
-              '<path d="M24 82 L26 36 C26 30, 34 27, 44 28 L56 30 C60 31, 61 42, 65 50 C72 56, 96 58, 102 68 C105 74, 104 81, 100 83 C76 86, 42 86, 24 82 Z" fill="' + cMid + '" stroke="' + cOut + '" stroke-width="3.5"/>' +
-              '<path d="M25 35 C25 28, 58 28, 58 35 C58 41, 25 41, 25 35 Z" fill="' + cTop + '" stroke="' + cOut + '" stroke-width="3"/>' +
-              '<path d="M56 44 L67 42 M59 52 L71 50 M64 60 L76 57" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>' +
-            "</svg>" +
-          "</div>";
-        document.body.appendChild(fx);
-
-        requestAnimationFrame(() => {
-          fx.style.transition = "transform 0.55s cubic-bezier(.18,.89,.32,1.15), opacity 0.15s ease-out";
-          fx.style.opacity = "1";
-          fx.style.transform =
-            "translate(calc(-50% + " + (dx * 0.88) + "px), calc(-50% + " + (dy * 0.88) + "px)) scale(1.25) rotate(" + (faceLeft ? "22deg" : "-22deg") + ")";
-        });
-
-        setTimeout(() => {
-          fx.style.transition = "transform 0.16s ease-in";
-          fx.style.transform =
-            "translate(calc(-50% + " + dx + "px), calc(-50% + " + dy + "px)) scale(1.42) rotate(" + (faceLeft ? "-26deg" : "26deg") + ")";
-          if (targetSeat) {
-            targetSeat.classList.remove("nk-seat-kicked");
-            void targetSeat.offsetWidth;
-            targetSeat.classList.add("nk-seat-kicked");
-          }
-        }, 540);
-
-        setTimeout(() => {
-          fx.style.transition = "transform 0.35s ease-out, opacity 0.35s ease-out";
-          fx.style.opacity = "0";
-        }, 760);
-        setTimeout(() => fx.remove(), 1150);
-
-        // Ako je ZLATNA cipelica i pogođen je ovaj igrač (koji nije BOSS) -> izbaci ga iz sobe!
-        const myName = String(currentUser.name || "").trim().toLowerCase();
-        const isBoss = currentUser.isBoss === true || currentUser.coins === Infinity || Number(currentUser.rankId) === 99 || myName === "boss" || myName === "duki";
-        if (isGold && cleanTarget === myName && !isBoss) {
+        if (isGold && myName && String(ev.to || "").trim().toLowerCase() === myName && !isBoss) {
           setTimeout(() => {
             alert("👢✨ Izbačeni ste iz ove sobe Zlatnom cipelicom od strane igrača " + ev.from + "!");
             location.reload();
@@ -1814,7 +1818,7 @@ setInterval(() => {
       .catch(() => {});
   }, 1000);
 })();
-       
+
 
 
 
