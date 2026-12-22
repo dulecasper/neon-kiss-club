@@ -1619,19 +1619,27 @@ setInterval(() => {
       }
     } catch (e) {}
   }
-// === POPRAVKA: SLANJE ŠUTIRANJA SVIM IGRAČIMA U BAZI + GARANTOVAN ZVUK ===
-(function fixMultiplayerShoeSyncAndSound() {
-  let detectedDbUrl = (typeof DB_URL !== "undefined" && DB_URL) ? DB_URL : "";
+// === REAL-TIME SINHRONIZACIJA CIPELICA ZA SVE IGRAČE (FIREBASE SDK + AUTO-URL) ===
+(function syncShoeKicksRealtime() {
+  let cachedDbUrl = (typeof DB_URL !== "undefined" && DB_URL) ? DB_URL : "";
 
-  const origFetch = window.fetch;
-  window.fetch = function(input) {
-    const u = typeof input === "string" ? input : (input && input.url) || "";
-    if (!detectedDbUrl && (u.includes("firebaseio.com") || u.includes("firebasedatabase.app"))) {
-      const m = u.match(/^(https:\/\/[^\/]+(?:firebaseio\.com|firebasedatabase\.app))/i);
-      if (m) detectedDbUrl = m[1];
-    }
-    return origFetch.apply(this, arguments);
-  };
+  function findFirebaseUrl() {
+    if (cachedDbUrl) return cachedDbUrl;
+    try {
+      if (window.firebase && typeof firebase.app === "function") {
+        const u = firebase.app().options && firebase.app().options.databaseURL;
+        if (u) { cachedDbUrl = u.replace(/\/$/, ""); return cachedDbUrl; }
+      }
+    } catch (e) {}
+    try {
+      const entries = performance.getEntriesByType("resource") || [];
+      for (let i = 0; i < entries.length; i++) {
+        const m = String(entries[i].name || "").match(/^(https:\/\/[^\/]+(?:firebaseio\.com|firebasedatabase\.app))/i);
+        if (m) { cachedDbUrl = m[1]; return cachedDbUrl; }
+      }
+    } catch (e) {}
+    return "";
+  }
 
   let audioCtx = null;
   function playKickBeep(isGold) {
@@ -1670,7 +1678,7 @@ setInterval(() => {
     } catch (e) {}
   }
 
-  function showFlyingShoe(targetName, fromName, isGold) {
+  function runShoeVisual(targetName, fromName, isGold) {
     let startX = window.innerWidth / 2;
     let startY = window.innerHeight / 2;
     let targetX = window.innerWidth / 2;
@@ -1750,6 +1758,33 @@ setInterval(() => {
     setTimeout(() => fx.remove(), 1150);
   }
 
+  function handleIncomingKick(ev) {
+    if (!ev || !ev.id) return;
+    const lastId = sessionStorage.getItem("nk_last_seen_kick") || "";
+    if (ev.id === lastId) return;
+    sessionStorage.setItem("nk_last_seen_kick", ev.id);
+
+    if (Date.now() - Number(ev.ts || 0) > 15000) return;
+
+    const isGold = ev.type === "gold";
+    playKickBeep(isGold);
+    runShoeVisual(ev.to, ev.from, isGold);
+
+    const myName = (typeof currentUser !== "undefined" && currentUser && currentUser.name)
+      ? String(currentUser.name).trim().toLowerCase()
+      : "";
+    const isBoss = typeof currentUser !== "undefined" && currentUser &&
+      (currentUser.isBoss === true || currentUser.coins === Infinity || Number(currentUser.rankId) === 99 || myName === "boss" || myName === "duki");
+
+    if (isGold && myName && String(ev.to || "").trim().toLowerCase() === myName && !isBoss) {
+      setTimeout(() => {
+        alert("👢✨ Izbačeni ste iz ove sobe Zlatnom cipelicom od strane igrača " + ev.from + "!");
+        location.reload();
+      }, 950);
+    }
+  }
+
+  // Pošalji događaj u bazu čim se klikne na dugme "Šutni" ili "Izbaci"
   document.addEventListener("click", function(e) {
     const btn = e.target.closest("#nkShoeActionRow button");
     if (!btn) return;
@@ -1764,60 +1799,62 @@ setInterval(() => {
       cl.querySelectorAll("svg, span, img").forEach(x => x.remove());
       targetName = (cl.textContent || "").trim();
     }
+    if (!targetName) return;
 
-    const dbBase = detectedDbUrl || (typeof DB_URL !== "undefined" ? DB_URL : "");
     const senderName = (typeof currentUser !== "undefined" && currentUser && currentUser.name) ? currentUser.name : "BOSS";
+    const evObj = {
+      id: "sk_" + Date.now() + "_" + Math.floor(Math.random() * 9999),
+      from: senderName,
+      to: targetName,
+      type: isGold ? "gold" : "normal",
+      ts: Date.now()
+    };
+    sessionStorage.setItem("nk_last_seen_kick", evObj.id);
 
-    if (dbBase && targetName) {
-      const evObj = {
-        id: "sk_" + Date.now() + "_" + Math.floor(Math.random() * 9999),
-        from: senderName,
-        to: targetName,
-        type: isGold ? "gold" : "normal",
-        ts: Date.now()
-      };
-      sessionStorage.setItem("nk_last_seen_kick", evObj.id);
-      origFetch(dbBase + "/shared_shoe_kick.json", {
+    // 1. Pokušaj preko Firebase SDK-a
+    try {
+      if (window.firebase && typeof firebase.database === "function") {
+        firebase.database().ref("shared_shoe_kick").set(evObj);
+      }
+    } catch (err) {}
+
+    // 2. Pokušaj preko REST URL-a iz baze
+    const dbBase = findFirebaseUrl();
+    if (dbBase) {
+      fetch(dbBase + "/shared_shoe_kick.json", {
         method: "PUT",
         body: JSON.stringify(evObj)
       }).catch(() => {});
     }
   }, true);
 
+  // Slušaj dolazne udarce preko Firebase SDK-a (instant real-time)
+  let sdkBound = false;
+  function bindSdkListener() {
+    if (sdkBound) return;
+    try {
+      if (window.firebase && typeof firebase.database === "function") {
+        firebase.database().ref("shared_shoe_kick").on("value", snap => {
+          handleIncomingKick(snap.val());
+        });
+        sdkBound = true;
+      }
+    } catch (err) {}
+  }
+
+  bindSdkListener();
   setInterval(() => {
-    const dbBase = detectedDbUrl || (typeof DB_URL !== "undefined" ? DB_URL : "");
-    if (!dbBase) return;
-
-    origFetch(dbBase + "/shared_shoe_kick.json?t=" + Date.now())
-      .then(r => r.json())
-      .then(ev => {
-        if (!ev || !ev.id) return;
-        const lastId = sessionStorage.getItem("nk_last_seen_kick") || "";
-        if (ev.id === lastId) return;
-        sessionStorage.setItem("nk_last_seen_kick", ev.id);
-
-        if (Date.now() - Number(ev.ts || 0) > 15000) return;
-
-        const isGold = ev.type === "gold";
-        playKickBeep(isGold);
-        showFlyingShoe(ev.to, ev.from, isGold);
-
-        const myName = (typeof currentUser !== "undefined" && currentUser && currentUser.name)
-          ? String(currentUser.name).trim().toLowerCase()
-          : "";
-        const isBoss = typeof currentUser !== "undefined" && currentUser &&
-          (currentUser.isBoss === true || currentUser.coins === Infinity || Number(currentUser.rankId) === 99 || myName === "boss" || myName === "duki");
-
-        if (isGold && myName && String(ev.to || "").trim().toLowerCase() === myName && !isBoss) {
-          setTimeout(() => {
-            alert("👢✨ Izbačeni ste iz ove sobe Zlatnom cipelicom od strane igrača " + ev.from + "!");
-            location.reload();
-          }, 950);
-        }
-      })
-      .catch(() => {});
+    bindSdkListener();
+    const dbBase = findFirebaseUrl();
+    if (dbBase) {
+      fetch(dbBase + "/shared_shoe_kick.json?t=" + Date.now())
+        .then(r => r.json())
+        .then(handleIncomingKick)
+        .catch(() => {});
+    }
   }, 1000);
 })();
+
 
 
 
