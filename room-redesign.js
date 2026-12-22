@@ -2199,7 +2199,8 @@ setInterval(() => {
 })();
 // === SAMOSTALNI AUTOMATSKI KISS KISS KRUG (MIN. 3 IGRAČA + 10s LICITACIJA 20-40-60-80-100 + AUTO FLAŠA + 💋 / 💔) ===
 (function standaloneKissKissEngine() {
-  const PRICES =;
+  const PRICES = new Array(20, 40, 60, 80, 100);
+
   let roundId = "";
   let myClicks = 0;
   let spunRoundId = "";
