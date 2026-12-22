@@ -2460,6 +2460,270 @@ setInterval(() => {
   }, 1000);
 })();
 
+// === POPRAVKA: AUTO-DETEKCIJA BAZE + PREPOZNAVANJE SVIH 3+ IGRAČA (I BEZ SLIKE) ===
+(function fixAutoKissDbAndSeats() {
+  let foundDbUrl = "";
+
+  function getDbUrl() {
+    if (foundDbUrl) return foundDbUrl;
+    if (typeof DB_URL !== "undefined" && DB_URL) { foundDbUrl = DB_URL; return foundDbUrl; }
+    try {
+      const entries = performance.getEntriesByType("resource") || [];
+      for (let i = 0; i < entries.length; i++) {
+        const m = String(entries[i].name || "").match(/^(https:\/\/[^\/]+(?:firebaseio\.com|firebasedatabase\.app))/i);
+        if (m) { foundDbUrl = m[1]; return foundDbUrl; }
+      }
+    } catch (e) {}
+    return "";
+  }
+
+  function getSeatedNow() {
+    const list = [];
+    document.querySelectorAll("#seatsContainer .seat").forEach((seat, idx) => {
+      const nmEl = seat.querySelector(".seat-name, .seat-name-tag");
+      const name = nmEl ? nmEl.textContent.trim() : "";
+      if (name && !/slobodno|prazno|\+/i.test(name)) {
+        list.push({ name, seatIndex: idx, seatEl: seat });
+      }
+    });
+    return list;
+  }
+
+  const PRICES = new Array(20, 40, 60, 80, 100);
+  let roundId = "";
+  let myClicks = 0;
+  let spunRoundId = "";
+  let turnIdx = 0;
+  let busy = false;
+  let rotAngle = 0;
+
+  function showBurst(emoji, px) {
+    const el = document.createElement("div");
+    el.style.cssText =
+      "position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(0.3);z-index:100009;pointer-events:none;" +
+      "font-size:" + (px || 125) + "px;filter:drop-shadow(0 6px 18px rgba(0,0,0,0.8));transition:all 0.45s ease-out;opacity:0;";
+    el.textContent = emoji;
+    document.body.appendChild(el);
+    requestAnimationFrame(() => {
+      el.style.opacity = "1";
+      el.style.transform = "translate(-50%,-50%) scale(1.15)";
+    });
+    setTimeout(() => { el.style.opacity = "0"; }, 1350);
+    setTimeout(() => el.remove(), 1850);
+  }
+
+  function ensureBox() {
+    let b = document.getElementById("nkAutoKissBox2");
+    if (b) return b;
+    b = document.createElement("div");
+    b.id = "nkAutoKissBox2";
+    b.style.cssText =
+      "display:none;position:fixed;top:98px;left:50%;transform:translateX(-50%);z-index:9600;" +
+      "width:92%;max-width:410px;padding:10px 14px;border-radius:16px;" +
+      "background:linear-gradient(135deg,rgba(24,8,44,0.96),rgba(68,10,58,0.96));" +
+      "border:1.5px solid #ff4081;box-shadow:0 8px 24px rgba(0,0,0,0.7);color:#fff;text-align:center;";
+    b.innerHTML =
+      '<div id="nkAkTitle2" style="font-size:0.95rem;font-weight:800;color:#ff80ab;">💋 Spremamo rundu...</div>' +
+      '<div id="nkAkTimer2" style="font-size:0.8rem;color:#ffd54f;margin:3px 0 8px;font-weight:700;">⏳ 10s</div>' +
+      '<button id="nkAkBoostBtn2" type="button" style="width:100%;padding:9px 12px;border:none;border-radius:12px;background:linear-gradient(135deg,#ff4081,#f50057);color:#fff;font-weight:800;font-size:0.86rem;cursor:pointer;">💖 Povećaj šansu (20 🪙) [0/5]</button>' +
+      '<div id="nkAkLeader2" style="margin-top:6px;font-size:0.75rem;color:#b2ebf2;">Još niko nije ponudio šansu</div>';
+    document.body.appendChild(b);
+    return b;
+  }
+
+  document.addEventListener("click", async function(e) {
+    const btn = e.target.closest("#nkAkBoostBtn2");
+    const db = getDbUrl();
+    if (!btn || !db || !roundId || myClicks >= 5) return;
+
+    const myName = (typeof currentUser !== "undefined" && currentUser && currentUser.name) ? currentUser.name : "";
+    if (!myName) return;
+
+    const cost = PRICES[myClicks] || 100;
+    const isBoss = currentUser.coins === Infinity || currentUser.isBoss === true || Number(currentUser.rankId) === 99;
+    if (!isBoss && Number(currentUser.coins || 0) < cost) {
+      alert("Nemaš dovoljno novčića (" + cost + " 🪙)!");
+      return;
+    }
+
+    if (!isBoss) {
+      currentUser.coins = Number(currentUser.coins || 0) - cost;
+      if (typeof updateHeaderUI === "function") updateHeaderUI();
+    }
+
+    myClicks++;
+    const safeKey = myName.trim().toLowerCase().replace(/[^a-z0-9]/g, "_");
+    await fetch(db + "/auto_kiss_round2/bids/" + safeKey + ".json", {
+      method: "PUT",
+      body: JSON.stringify({ name: myName, clicks: myClicks, ts: Date.now() })
+    }).catch(() => {});
+
+    showBurst("💖", 68);
+  });
+
+  async function loopRound() {
+    const db = getDbUrl();
+    if (!db) return;
+
+    const seated = getSeatedNow();
+    if (seated.length < 3) {
+      const b = document.getElementById("nkAutoKissBox2");
+      if (b) b.style.display = "none";
+      return;
+    }
+
+    const myName = (typeof currentUser !== "undefined" && currentUser && currentUser.name) ? currentUser.name.trim() : "";
+    const sortedNames = seated.map(s => s.name.toLowerCase()).sort();
+    const amILeader = myName && sortedNames[0] === myName.toLowerCase();
+
+    const r = await fetch(db + "/auto_kiss_round2.json?t=" + Date.now()).then(x => x.json()).catch(() => null);
+    const now = Date.now();
+
+    if (amILeader && !busy && (!r || (r.phase === "DONE" && now - Number(r.doneAt || 0) > 3500) || (now - Number(r.startedAt || 0) > 26000))) {
+      busy = true;
+      const spinner = seated[turnIdx % seated.length];
+      turnIdx++;
+      await fetch(db + "/auto_kiss_round2.json", {
+        method: "PUT",
+        body: JSON.stringify({
+          roundId: "akr2_" + now + "_" + Math.floor(Math.random() * 9999),
+          phase: "BIDDING",
+          spinnerName: spinner.name,
+          startedAt: now,
+          endsAt: now + 10000
+        })
+      }).catch(() => {});
+      busy = false;
+      return;
+    }
+
+    if (!r || !r.roundId) return;
+
+    if (r.phase === "BIDDING") {
+      if (roundId !== r.roundId) {
+        roundId = r.roundId;
+        myClicks = 0;
+      }
+      const secLeft = Math.max(0, Math.ceil((Number(r.endsAt) - now) / 1000));
+      const box = ensureBox();
+      box.style.display = "block";
+      document.getElementById("nkAkTitle2").textContent = "💋 " + r.spinnerName + " se sledeći ljubi!";
+      document.getElementById("nkAkTimer2").textContent = "⏳ " + secLeft + "s • Povećaj šansu za poljubac!";
+
+      const isMeSpinner = myName.toLowerCase() === String(r.spinnerName || "").trim().toLowerCase();
+      const btn = document.getElementById("nkAkBoostBtn2");
+      if (isMeSpinner) {
+        btn.disabled = true;
+        btn.style.opacity = "0.65";
+        btn.textContent = "🍾 Tvoja flaša se uskoro okreće...";
+      } else if (myClicks >= 5) {
+        btn.disabled = true;
+        btn.style.opacity = "0.75";
+        btn.textContent = "✅ MAX ŠANSA [5/5]";
+      } else {
+        btn.disabled = false;
+        btn.style.opacity = "1";
+        btn.textContent = "💖 Povećaj šansu (" + (PRICES[myClicks] || 100) + " 🪙) [" + myClicks + "/5]";
+      }
+
+      const bids = Object.values(r.bids || {}).filter(b => b && b.name && b.name.toLowerCase() !== String(r.spinnerName || "").toLowerCase());
+      bids.sort((a, b) => (Number(b.clicks) - Number(a.clicks)) || (Number(a.ts) - Number(b.ts)));
+      document.getElementById("nkAkLeader2").textContent =
+        bids.length > 0 ? ("🔥 Najveća šansa: " + bids[0].name + " (" + bids[0].clicks + "/5 💖)") : "Još niko nije ponudio šansu!";
+
+      if (amILeader && now >= Number(r.endsAt)) {
+        const others = seated.filter(s => s.name.toLowerCase() !== String(r.spinnerName || "").trim().toLowerCase());
+        let winner = others[Math.floor(Math.random() * others.length)] || seated[0];
+        if (bids.length > 0) {
+          const top = others.find(s => s.name.toLowerCase() === String(bids[0].name).trim().toLowerCase());
+          if (top) winner = top;
+        }
+        await fetch(db + "/auto_kiss_round2.json", {
+          method: "PATCH",
+          body: JSON.stringify({ phase: "SPINNING", winnerName: winner.name, spunAt: now })
+        }).catch(() => {});
+      }
+    }
+
+    if (r.phase === "SPINNING") {
+      const box = document.getElementById("nkAutoKissBox2");
+      if (box) box.style.display = "none";
+
+      if (spunRoundId !== r.roundId) {
+        spunRoundId = r.roundId;
+        const winSeat = seated.find(s => s.name.toLowerCase() === String(r.winnerName || "").trim().toLowerCase()) || seated[0];
+        const totalSeats = document.querySelectorAll("#seatsContainer .seat").length || seated.length;
+        const targetAngle = winSeat.seatIndex * (360 / totalSeats);
+        rotAngle += 1440 + (targetAngle - (rotAngle % 360));
+
+        const bw = document.getElementById("bottleWrapper");
+        if (bw) {
+          bw.style.transition = "transform 3.2s cubic-bezier(0.15, 0.85, 0.25, 1)";
+          bw.style.transform = "rotate(" + rotAngle + "deg)";
+        }
+
+        setTimeout(() => {
+          const myLow = myName.toLowerCase();
+          const spinLow = String(r.spinnerName || "").trim().toLowerCase();
+          const winLow = String(r.winnerName || "").trim().toLowerCase();
+          if (myLow === spinLow || myLow === winLow) {
+            const actionBar = document.getElementById("actionBar");
+            const promptEl = document.getElementById("actionPrompt");
+            const btnKiss = document.getElementById("btnKiss");
+            if (actionBar && promptEl) {
+              actionBar.classList.remove("hidden");
+              actionBar.style.display = "block";
+              promptEl.innerHTML = "💋 <b>" + r.spinnerName + "</b> & <b>" + r.winnerName + "</b> — Poljubac?";
+              if (btnKiss) btnKiss.style.display = "inline-block";
+              actionBar.querySelectorAll("button").forEach(b => {
+                if (/odbij|skip|ne|preskoči|preskoci/i.test(b.textContent || "")) {
+                  b.onclick = function(ev) {
+                    ev.stopPropagation();
+                    actionBar.classList.add("hidden");
+                    actionBar.style.display = "none";
+                    showBurst("💔", 130);
+                    fetch(db + "/auto_kiss_reject2.json", {
+                      method: "PUT",
+                      body: JSON.stringify({ id: "rej2_" + Date.now(), ts: Date.now() })
+                    }).catch(() => {});
+                  };
+                }
+              });
+            }
+          }
+        }, 3300);
+      }
+
+      if (amILeader && now - Number(r.spunAt || now) > 11000) {
+        const actionBar = document.getElementById("actionBar");
+        if (actionBar) {
+          actionBar.classList.add("hidden");
+          actionBar.style.display = "none";
+        }
+        await fetch(db + "/auto_kiss_round2.json", {
+          method: "PATCH",
+          body: JSON.stringify({ phase: "DONE", doneAt: now })
+        }).catch(() => {});
+      }
+    }
+  }
+
+  let lastRej = "";
+  setInterval(() => {
+    loopRound();
+    const db = getDbUrl();
+    if (db) {
+      fetch(db + "/auto_kiss_reject2.json?t=" + Date.now())
+        .then(x => x.json())
+        .then(rej => {
+          if (!rej || !rej.id || rej.id === lastRej) return;
+          lastRej = rej.id;
+          if (Date.now() - Number(rej.ts || 0) < 8000) showBurst("💔", 130);
+        })
+        .catch(() => {});
+    }
+  }, 1000);
+})();
 
 
 
