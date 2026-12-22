@@ -1368,10 +1368,29 @@ setInterval(() => {
 })();
 // === DUGME INBOX (SA VEĆOM IKONOM I BROJEM NEPROČITANIH PORUKA) ODMAH PRE PROFILA ===
 (function addTopHudInboxButton() {
+  function findProfileButton() {
+    return (
+      document.getElementById("nkHudProfile") ||
+      Array.from(document.querySelectorAll("button, div, a")).find(el => {
+        if (el.id === "nkHudInbox") return false;
+        const rect = el.getBoundingClientRect();
+        // Traži element u gornjem desnom uglu (top < 90px, left > pola ekrana) koji sadrži reč "Profil"
+        return (
+          rect.width > 30 &&
+          rect.width < 220 &&
+          rect.top >= 0 &&
+          rect.top < 90 &&
+          rect.left > window.innerWidth * 0.45 &&
+          /profil/i.test(el.textContent || "")
+        );
+      })
+    );
+  }
+
   function injectInboxBtn() {
-    const profBtn = document.getElementById("nkHudProfile");
-    if (!profBtn || !profBtn.parentElement) return;
     if (document.getElementById("nkHudInbox")) return;
+    const profBtn = findProfileButton();
+    if (!profBtn || !profBtn.parentElement) return;
 
     const inboxBtn = document.createElement("button");
     inboxBtn.type = "button";
@@ -1382,20 +1401,21 @@ setInterval(() => {
       "display: inline-flex;",
       "align-items: center;",
       "gap: 6px;",
-      "padding: 7px 11px;",
+      "padding: 6px 11px;",
       "border-radius: 12px;",
-      "background: rgba(14, 24, 52, 0.88);",
-      "border: 1px solid rgba(0, 240, 255, 0.45);",
+      "background: rgba(14, 24, 52, 0.9);",
+      "border: 1px solid rgba(0, 240, 255, 0.55);",
       "color: #ffffff;",
       "font-size: 0.78rem;",
       "font-weight: 700;",
       "cursor: pointer;",
-      "box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);",
-      "margin-right: 4px;"
+      "box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);",
+      "margin-right: 4px;",
+      "z-index: 999;"
     ].join(" ");
 
     inboxBtn.innerHTML =
-      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00f0ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">' +
+      '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#00f0ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">' +
         '<rect x="2" y="4" width="20" height="16" rx="3"/>' +
         '<path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>' +
       "</svg>" +
@@ -1414,7 +1434,6 @@ setInterval(() => {
     profBtn.parentElement.insertBefore(inboxBtn, profBtn);
   }
 
-  // Sinhronizuj broj nepročitanih poruka iz #envBadge u naš #nkInboxBadge
   function syncUnreadBadge() {
     const oldBadge = document.getElementById("envBadge");
     const newBadge = document.getElementById("nkInboxBadge");
@@ -1434,6 +1453,8 @@ setInterval(() => {
     syncUnreadBadge();
   }, 400);
 })();
+
+    
 
 
 
