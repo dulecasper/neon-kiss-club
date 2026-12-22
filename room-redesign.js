@@ -1366,14 +1366,13 @@ setInterval(() => {
     purgeChatNodes();
   }, 500);
 })();
-// === DUGME INBOX (PRILAGOĐENO I ZA TELEFON I ZA TABLET) ODMAH PRE PROFILA ===
+// === DUGME INBOX ODMAH UZ PROFIL ===
 (function addTopHudInboxButton() {
   function findProfileButton() {
     return (
       document.getElementById("nkHudProfile") ||
       Array.from(document.querySelectorAll("button, a, div")).find(el => {
         if (el.id === "nkHudInbox") return false;
-        const txt = (el.textContent || "").trim();
         const rect = el.getBoundingClientRect();
         return (
           rect.width > 18 &&
@@ -1382,7 +1381,7 @@ setInterval(() => {
           rect.height < 95 &&
           rect.top >= 0 &&
           rect.top < 150 &&
-          /profil|profile/i.test(txt)
+          /profil|profile/i.test(el.textContent || "")
         );
       })
     );
@@ -1392,49 +1391,29 @@ setInterval(() => {
     const profBtn = findProfileButton();
     let inboxBtn = document.getElementById("nkHudInbox");
 
-    // Ako je ranije bio ubačen u body pre nego što se pojavio Profil, premesti ga tačno ispred Profila
     if (inboxBtn && profBtn && profBtn.parentElement && inboxBtn.parentElement !== profBtn.parentElement) {
-      inboxBtn.style.position = "relative";
-      inboxBtn.style.top = "auto";
-      inboxBtn.style.right = "auto";
       profBtn.parentElement.insertBefore(inboxBtn, profBtn);
       return;
     }
-
-    if (inboxBtn) return;
+    if (inboxBtn || !profBtn || !profBtn.parentElement) return;
 
     const isMobile = window.innerWidth <= 650;
     inboxBtn = document.createElement("button");
     inboxBtn.type = "button";
     inboxBtn.id = "nkHudInbox";
-    inboxBtn.title = "Privatne poruke (Inbox)";
-    inboxBtn.style.cssText = [
-      "position: relative;",
-      "display: inline-flex;",
-      "align-items: center;",
-      "justify-content: center;",
-      "gap: 5px;",
-      isMobile ? "padding: 6px 8px;" : "padding: 6px 11px;",
-      "border-radius: 12px;",
-      "background: rgba(14, 24, 52, 0.92);",
-      "border: 1px solid rgba(0, 240, 255, 0.55);",
-      "color: #ffffff;",
-      "font-size: 0.78rem;",
-      "font-weight: 700;",
-      "cursor: pointer;",
-      "box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);",
-      "margin-right: 4px;",
-      "flex-shrink: 0;",
-      "z-index: 9999;"
-    ].join(" ");
+    inboxBtn.style.cssText =
+      "position:relative;display:inline-flex;align-items:center;justify-content:center;gap:5px;" +
+      (isMobile ? "padding:6px 8px;" : "padding:6px 11px;margin-left:auto;") +
+      "border-radius:12px;background:rgba(14,24,52,0.92);border:1px solid rgba(0,240,255,0.55);" +
+      "color:#fff;font-size:0.78rem;font-weight:700;cursor:pointer;margin-right:4px;flex-shrink:0;z-index:9999;";
 
     inboxBtn.innerHTML =
-      '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#00f0ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">' +
+      '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#00f0ff" stroke-width="2.2">' +
         '<rect x="2" y="4" width="20" height="16" rx="3"/>' +
         '<path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>' +
       "</svg>" +
       (isMobile ? "" : "<span>Inbox</span>") +
-      '<span id="nkInboxBadge" style="display:none;position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#ff1744;color:#fff;font-size:0.72rem;font-weight:900;line-height:19px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,0.65);">0</span>';
+      '<span id="nkInboxBadge" style="display:none;position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#ff1744;color:#fff;font-size:0.72rem;font-weight:900;line-height:19px;text-align:center;">0</span>';
 
     inboxBtn.onclick = () => {
       if (typeof window.openMessengerPage === "function") {
@@ -1444,23 +1423,17 @@ setInterval(() => {
       }
     };
 
-const rightGroup = profBtn.closest(".hud-right, [style*='flex']") || profBtn.parentElement;
-rightGroup.insertBefore(inboxBtn, profBtn);
-
-    }
-  
+    profBtn.parentElement.insertBefore(inboxBtn, profBtn);
+  }
 
   function syncUnreadBadge() {
     const oldBadge = document.getElementById("envBadge");
     const newBadge = document.getElementById("nkInboxBadge");
-    if (!newBadge) return;
-
-    if (oldBadge) {
-      const txt = (oldBadge.textContent || "").trim();
-      const visible = oldBadge.style.display !== "none" && txt !== "" && txt !== "0";
-      newBadge.textContent = txt || "0";
-      newBadge.style.display = visible ? "inline-block" : "none";
-    }
+    if (!newBadge || !oldBadge) return;
+    const txt = (oldBadge.textContent || "").trim();
+    const visible = oldBadge.style.display !== "none" && txt !== "" && txt !== "0";
+    newBadge.textContent = txt || "0";
+    newBadge.style.display = visible ? "inline-block" : "none";
   }
 
   injectInboxBtn();
@@ -1469,6 +1442,7 @@ rightGroup.insertBefore(inboxBtn, profBtn);
     syncUnreadBadge();
   }, 400);
 })();
+
 
 
     
