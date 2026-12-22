@@ -1204,7 +1204,8 @@ setInterval(() => {
           return;
         }
         lastHandledKickId = ev.id;
-        playShoeKickAnimation(ev.to, ev.type || "normal");
+        playShoeKickAnimation(ev.to, ev.type || "normal", ev.from);
+
 
         // Ako sam JA pogođen zlatnom cipelicom (i nisam BOSS) -> izbaci me iz ove sobe!
         const amITarget = String(ev.to || "").trim().toLowerCase() === String(currentUser.name || "").trim().toLowerCase();
