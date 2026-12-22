@@ -637,3 +637,189 @@ renderTableSeats = function() {
   });
 };
 if (currentUser) renderTableSeats();
+// === LIVE SYNC CIPELICA PREKO /room_event.json I .seat-name (ZA SVE IGRAČE U SOBI) ===
+(function syncShoeKicksViaRoomEvent() {
+  let lastShoeEvId = "";
+
+  let audioCtx = null;
+  function playKickBeep(isGold) {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(850, now);
+      osc.frequency.exponentialRampToValueAtTime(140, now + 0.45);
+      gain.gain.setValueAtTime(0.45, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.52);
+
+      if (isGold) {
+        const osc2 = audioCtx.createOscillator();
+        const gain2 = audioCtx.createGain();
+        osc2.type = "triangle";
+        osc2.frequency.setValueAtTime(1200, now + 0.25);
+        osc2.frequency.setValueAtTime(1600, now + 0.4);
+        gain2.gain.setValueAtTime(0.45, now + 0.25);
+        gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+        osc2.connect(gain2);
+        gain2.connect(audioCtx.destination);
+        osc2.start(now + 0.25);
+        osc2.stop(now + 0.66);
+      }
+    } catch (e) {}
+  }
+
+  function findSeatCoords(playerName) {
+    const clean = String(playerName || "").trim().toLowerCase();
+    if (!clean) return null;
+    let found = null;
+    document.querySelectorAll("#seatsContainer .seat").forEach(seat => {
+      const nm = seat.querySelector(".seat-name, .seat-name-tag");
+      if (!nm) return;
+      const txt = nm.textContent.trim().toLowerCase();
+      if (txt === clean || txt.includes(clean)) {
+        const r = seat.getBoundingClientRect();
+        found = { seat, x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      }
+    });
+    return found;
+  }
+
+  function runShoeVisual(targetName, fromName, isGold) {
+    const targetInfo = findSeatCoords(targetName);
+    const fromInfo = findSeatCoords(fromName);
+
+    let targetX = targetInfo ? targetInfo.x : window.innerWidth / 2;
+    let targetY = targetInfo ? targetInfo.y : window.innerHeight / 2;
+    let startX = fromInfo ? fromInfo.x : window.innerWidth - targetX;
+    let startY = fromInfo ? fromInfo.y : window.innerHeight - targetY;
+
+    if (Math.abs(startX - targetX) < 25 && Math.abs(startY - targetY) < 25) {
+      startX = window.innerWidth * 0.2;
+      startY = window.innerHeight * 0.2;
+    }
+
+    const dx = targetX - startX;
+    const dy = targetY - startY;
+    const faceLeft = dx < 0;
+
+    const cTop = isGold ? "#fff59d" : "#ff9e40";
+    const cMid = isGold ? "#ffd700" : "#d86c1f";
+    const cOut = isGold ? "#5c4300" : "#4a1c03";
+    const sole = isGold ? "#fffde7" : "#f5f5f5";
+
+    const fx = document.createElement("div");
+    fx.style.cssText =
+      "position:fixed;left:" + startX + "px;top:" + startY + "px;z-index:100000;pointer-events:none;" +
+      "transform:translate(-50%,-50%) scale(0.45);opacity:0;";
+    fx.innerHTML =
+      '<div style="transform:' + (faceLeft ? "scaleX(-1)" : "scaleX(1)") + ';">' +
+        '<svg width="136" height="136" viewBox="0 0 120 120" fill="none">' +
+          '<path d="M16 84 C16 78, 104 78, 106 86 C108 94, 96 98, 62 98 C28 98, 16 93, 16 84 Z" fill="' + sole + '" stroke="' + cOut + '" stroke-width="3.5"/>' +
+          '<path d="M24 82 L26 36 C26 30, 34 27, 44 28 L56 30 C60 31, 61 42, 65 50 C72 56, 96 58, 102 68 C105 74, 104 81, 100 83 C76 86, 42 86, 24 82 Z" fill="' + cMid + '" stroke="' + cOut + '" stroke-width="3.5"/>' +
+          '<path d="M25 35 C25 28, 58 28, 58 35 C58 41, 25 41, 25 35 Z" fill="' + cTop + '" stroke="' + cOut + '" stroke-width="3"/>' +
+          '<path d="M56 44 L67 42 M59 52 L71 50 M64 60 L76 57" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>' +
+        "</svg>" +
+      "</div>";
+    document.body.appendChild(fx);
+
+    requestAnimationFrame(() => {
+      fx.style.transition = "transform 0.55s cubic-bezier(.18,.89,.32,1.15), opacity 0.15s ease-out";
+      fx.style.opacity = "1";
+      fx.style.transform =
+        "translate(calc(-50% + " + (dx * 0.88) + "px), calc(-50% + " + (dy * 0.88) + "px)) scale(1.28) rotate(" + (faceLeft ? "22deg" : "-22deg") + ")";
+    });
+
+    setTimeout(() => {
+      fx.style.transition = "transform 0.16s ease-in";
+      fx.style.transform =
+        "translate(calc(-50% + " + dx + "px), calc(-50% + " + dy + "px)) scale(1.45) rotate(" + (faceLeft ? "-26deg" : "26deg") + ")";
+      if (targetInfo && targetInfo.seat) {
+        targetInfo.seat.classList.remove("nk-seat-kicked");
+        void targetInfo.seat.offsetWidth;
+        targetInfo.seat.classList.add("nk-seat-kicked");
+      }
+    }, 540);
+
+    setTimeout(() => {
+      fx.style.transition = "transform 0.35s ease-out, opacity 0.35s ease-out";
+      fx.style.opacity = "0";
+    }, 760);
+    setTimeout(() => fx.remove(), 1150);
+  }
+
+  // Pošalji kroz tvoj provereni kanal DB_URL + "/room_event.json"
+  document.addEventListener("click", function(e) {
+    const btn = e.target.closest("#nkShoeActionRow button");
+    if (!btn) return;
+
+    const isGold = /izbaci/i.test(btn.textContent || "");
+    playKickBeep(isGold);
+
+    const nameEl = document.getElementById("profName");
+    let targetName = "";
+    if (nameEl) {
+      const cl = nameEl.cloneNode(true);
+      cl.querySelectorAll("svg, span, img").forEach(x => x.remove());
+      targetName = (cl.textContent || "").trim();
+    }
+    if (!targetName || typeof DB_URL === "undefined") return;
+
+    const senderName = (typeof currentUser !== "undefined" && currentUser && currentUser.name) ? currentUser.name : "BOSS";
+    const evId = "shoe_" + Date.now() + "_" + Math.random();
+    lastShoeEvId = evId;
+
+    fetch(DB_URL + "/room_event.json", {
+      method: "PUT",
+      body: JSON.stringify({
+        eventId: evId,
+        type: "SHOE_KICK",
+        shoeType: isGold ? "gold" : "normal",
+        fromName: senderName,
+        targetName: targetName,
+        time: Date.now()
+      })
+    }).catch(() => {});
+  }, true);
+
+  // Čitaj /room_event.json svake sekunde za sve igrače u sobi
+  setInterval(() => {
+    if (typeof DB_URL === "undefined") return;
+    fetch(DB_URL + "/room_event.json?t=" + Date.now())
+      .then(r => r.json())
+      .then(ev => {
+        if (!ev || ev.type !== "SHOE_KICK" || !ev.eventId) return;
+        if (ev.eventId === lastShoeEvId) return;
+        lastShoeEvId = ev.eventId;
+
+        if (Date.now() - Number(ev.time || 0) > 15000) return;
+
+        const isGold = ev.shoeType === "gold";
+        playKickBeep(isGold);
+        runShoeVisual(ev.targetName, ev.fromName, isGold);
+
+        const myName = (typeof currentUser !== "undefined" && currentUser && currentUser.name)
+          ? String(currentUser.name).trim().toLowerCase()
+          : "";
+        const isBoss = typeof currentUser !== "undefined" && currentUser &&
+          (currentUser.isBoss === true || currentUser.coins === Infinity || Number(currentUser.rankId) === 99 || myName === "boss" || myName === "duki");
+
+        if (isGold && myName && String(ev.targetName || "").trim().toLowerCase() === myName && !isBoss) {
+          setTimeout(() => {
+            alert("👢✨ Izbačeni ste iz ove sobe Zlatnom cipelicom od strane igrača " + ev.fromName + "!");
+            location.reload();
+          }, 950);
+        }
+      })
+      .catch(() => {});
+  }, 1000);
+})();
