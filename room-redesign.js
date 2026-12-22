@@ -424,14 +424,7 @@ setInterval(() => {
     });
   };
 })();
-// === ŠIRI KISS-KISS RASPORED STOLICA UZ IVICE EKRANA + SPREMAN NATPIS ISPOD KRILA ===
-(function widenKissKissSeats() {
-  const wideStyle = document.createElement("style");
-  wideStyle.textContent = [
-    ".table-circle { max-width: 100vw !important; width: 100vw !important; }",
-    ".seat-name-tag { margin-top: 14px !important; z-index: 30 !important; position: relative !important; }"
-  ].join("\n");
-  document.head.appendChild(wideStyle);
+
 // === JEDINSTVEN RASPORED ZA TABLET + TELEFON / APLIKACIJU ===
 (function unifiedResponsiveSeats() {
   const uCSS = document.createElement("style");
