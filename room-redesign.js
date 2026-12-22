@@ -2477,17 +2477,21 @@ setInterval(() => {
     return "";
   }
 
-  function getSeatedNow() {
+    function getSeatedNow() {
+    if (typeof players !== "undefined" && Array.isArray(players) && players.length > 0) {
+      return players.filter(p => p && p.name).map((p, i) => ({ name: p.name.trim(), seatIndex: i }));
+    }
     const list = [];
-    document.querySelectorAll("#seatsContainer .seat").forEach((seat, idx) => {
-      const nmEl = seat.querySelector(".seat-name, .seat-name-tag");
-      const name = nmEl ? nmEl.textContent.trim() : "";
-      if (name && !/slobodno|prazno|\+/i.test(name)) {
-        list.push({ name, seatIndex: idx, seatEl: seat });
+    document.querySelectorAll("#seatsContainer > div, #seatsContainer .seat").forEach((seat, idx) => {
+      const raw = (seat.innerText || seat.textContent || "").trim();
+      const firstLine = raw.split("\n").map(x => x.trim()).filter(Boolean)[0] || "";
+      if (firstLine && firstLine !== "+" && !/slobodno|prazno/i.test(firstLine)) {
+        list.push({ name: firstLine, seatIndex: idx, seatEl: seat });
       }
     });
     return list;
   }
+
 
   const PRICES = new Array(20, 40, 60, 80, 100);
   let roundId = "";
