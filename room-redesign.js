@@ -1619,6 +1619,114 @@ setInterval(() => {
       }
     } catch (e) {}
   }
+// === POPRAVKA: SLANJE ŠUTIRANJA SVIM IGRAČIMA U BAZI + GARANTOVAN ZVUK ===
+(function fixMultiplayerShoeSyncAndSound() {
+  let detectedDbUrl = (typeof DB_URL !== "undefined" && DB_URL) ? DB_URL : "";
+
+  // Automatski uhvati Firebase URL iz bilo kog zahteva koji igrica već šalje
+  const origFetch = window.fetch;
+  window.fetch = function(input) {
+    const u = typeof input === "string" ? input : (input && input.url) || "";
+    if (!detectedDbUrl && u.includes("firebaseio.com")) {
+      const m = u.match(/^(https:\/\/[^\/]+firebaseio\.com)/i);
+      if (m) detectedDbUrl = m[1];
+    }
+    return origFetch.apply(this, arguments);
+  };
+
+  // Zvučni efekat (radi na svaki klik i na dolazni udarac)
+  let audioCtx = null;
+  function playKickBeep(isGold) {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+
+      const now = audioCtx.currentTime;
+      // Fijuk + jak udarac
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(850, now);
+      osc.frequency.exponentialRampToValueAtTime(140, now + 0.45);
+      gain.gain.setValueAtTime(0.45, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.52);
+
+      if (isGold) {
+        const osc2 = audioCtx.createOscillator();
+        const gain2 = audioCtx.createGain();
+        osc2.type = "triangle";
+        osc2.frequency.setValueAtTime(1200, now + 0.25);
+        osc2.frequency.setValueAtTime(1600, now + 0.4);
+        gain2.gain.setValueAtTime(0.45, now + 0.25);
+        gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+        osc2.connect(gain2);
+        gain2.connect(audioCtx.destination);
+        osc2.start(now + 0.25);
+        osc2.stop(now + 0.66);
+      }
+    } catch (e) {}
+  }
+
+  // Presretni klik na dugmad "Šutni" i "Izbaci" u profilu igrača i upiši događaj u Firebase za SVE igrače
+  document.addEventListener("click", function(e) {
+    const btn = e.target.closest("#nkShoeActionRow button");
+    if (!btn) return;
+
+    const isGold = /izbaci/i.test(btn.textContent || "");
+    playKickBeep(isGold);
+
+    const nameEl = document.getElementById("profName");
+    let targetName = "";
+    if (nameEl) {
+      const cl = nameEl.cloneNode(true);
+      cl.querySelectorAll("svg, span, img").forEach(x => x.remove());
+      targetName = (cl.textContent || "").trim();
+    }
+
+    if (detectedDbUrl && targetName && typeof currentUser !== "undefined" && currentUser) {
+      const evObj = {
+        id: "sk_" + Date.now() + "_" + Math.floor(Math.random() * 9999),
+        from: currentUser.name || "Igrač",
+        to: targetName,
+        type: isGold ? "gold" : "normal",
+        ts: Date.now()
+      };
+      sessionStorage.setItem("nk_last_seen_kick", evObj.id);
+      origFetch(detectedDbUrl + "/shared_shoe_kick.json", {
+        method: "PUT",
+        body: JSON.stringify(evObj)
+      }).catch(() => {});
+    }
+  }, true);
+
+  // Svi ostali igrači u sobi prate /shared_shoe_kick.json svake sekunde
+  setInterval(() => {
+    if (!detectedDbUrl || typeof currentUser === "undefined" || !currentUser) return;
+    origFetch(detectedDbUrl + "/shared_shoe_kick.json?t=" + Date.now())
+      .then(r => r.json())
+      .then(ev => {
+        if (!ev || !ev.id) return;
+        const lastId = sessionStorage.getItem("nk_last_seen_kick") || "";
+        if (ev.id === lastId) return;
+        sessionStorage.setItem("nk_last_seen_kick", ev.id);
+
+        if (Date.now() - Number(ev.ts || 0) > 15000) return;
+
+        // Pusti zvuk i pokreni leteću cipelicu na ekranima svih drugih igrača!
+        playKickBeep(ev.type === "gold");
+        if (typeof window.playShoeKickAnimation === "function") {
+          window.playShoeKickAnimation(ev.to, ev.type, ev.from);
+        }
+      })
+      .catch(() => {});
+  }, 1000);
+})();
 
 
 
