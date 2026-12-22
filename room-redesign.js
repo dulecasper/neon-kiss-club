@@ -1444,8 +1444,9 @@ setInterval(() => {
       }
     };
 
-    if (profBtn && profBtn.parentElement) {
-      profBtn.parentElement.insertBefore(inboxBtn, profBtn);
+const rightGroup = profBtn.closest(".hud-right, [style*='flex']") || profBtn.parentElement;
+rightGroup.insertBefore(inboxBtn, profBtn);
+
     }
   }
 
