@@ -2462,7 +2462,7 @@ setInterval(() => {
 
 // === POPRAVKA: AUTO-DETEKCIJA BAZE + PREPOZNAVANJE SVIH 3+ IGRAČA (I BEZ SLIKE) ===
 (function fixAutoKissDbAndSeats() {
-  let foundDbUrl = "";
+  
 
   let foundDbUrl = "";
   let fetchingCfg = false;
