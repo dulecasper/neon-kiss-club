@@ -2464,18 +2464,27 @@ setInterval(() => {
 (function fixAutoKissDbAndSeats() {
   let foundDbUrl = "";
 
+  let foundDbUrl = "";
+  let fetchingCfg = false;
+
   function getDbUrl() {
     if (foundDbUrl) return foundDbUrl;
     if (typeof DB_URL !== "undefined" && DB_URL) { foundDbUrl = DB_URL; return foundDbUrl; }
-    try {
-      const entries = performance.getEntriesByType("resource") || [];
-      for (let i = 0; i < entries.length; i++) {
-        const m = String(entries[i].name || "").match(/^(https:\/\/[^\/]+(?:firebaseio\.com|firebasedatabase\.app))/i);
-        if (m) { foundDbUrl = m[1]; return foundDbUrl; }
-      }
-    } catch (e) {}
-    return "";
+    if (!fetchingCfg) {
+      fetchingCfg = true;
+      Promise.all([
+        fetch("firebase-config.js").then(r => r.text()).catch(() => ""),
+        fetch("game.js").then(r => r.text()).catch(() => ""),
+        fetch("live-sync.js").then(r => r.text()).catch(() => "")
+      ]).then(texts => {
+        const all = texts.join("\n");
+        const m = all.match(/https:\/\/[a-z0-9\-]+\.(?:firebaseio\.com|firebasedatabase\.app)/i);
+        if (m) foundDbUrl = m[0];
+      });
+    }
+    return foundDbUrl;
   }
+
 
     function getSeatedNow() {
     if (typeof players !== "undefined" && Array.isArray(players) && players.length > 0) {
