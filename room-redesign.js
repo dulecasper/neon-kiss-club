@@ -624,60 +624,55 @@ setInterval(() => {
   setTimeout(wrapRenderSeatsWithPhotos, 600);
   setTimeout(wrapRenderSeatsWithPhotos, 1800);
 })();
-// === SAKRIJ NOVČIĆE I POENE TUĐIH IGRAČA (VIDI IH SAMO BOSS I VLASNIK PROFILA) ===
-(function protectPlayerBalances() {
-  function isCurrentUserBoss() {
+// === SAKRIJ POENE RANGA I NOVČIĆE U CELOM MODALU PROFILA (VIDI IH SAMO BOSS I VLASNIK) ===
+(function hideOtherPlayersCoinsEverywhere() {
+  function isRealBoss() {
     if (typeof currentUser === "undefined" || !currentUser) return false;
-    const rId = Number(currentUser.rankId) || 1;
-    const low = (currentUser.name || "").trim().toLowerCase();
-    return (
-      rId === 99 ||
-      rId === 12 ||
-      currentUser.isBoss === true ||
-      currentUser.coins === Infinity ||
-      low === "boss" ||
-      low === "duki"
-    );
+    return currentUser.coins === Infinity || currentUser.isBoss === true || Number(currentUser.rankId) === 99;
   }
 
-  function wrapProfilePrivacy() {
-    if (typeof window.openPlayerProfile !== "function" || window.openPlayerProfile._privacyWrapped) return;
-    const origOpen = window.openPlayerProfile;
+  function scrubModalStats() {
+    if (typeof currentUser === "undefined" || !currentUser) return;
+    if (isRealBoss()) return; // BOSS vidi sve
 
-    window.openPlayerProfile = function(p) {
-      origOpen.apply(this, arguments);
+    // Pronađi modal profila koji je trenutno otvoren (onaj u kom piše "Pošalji privatnu poruku" ili "Poeni ranga")
+    const modals = document.querySelectorAll(".modal, [id*='Modal'], [id*='modal'], [class*='modal']");
+    modals.forEach(modal => {
+      const style = getComputedStyle(modal);
+      if (style.display === "none" || style.visibility === "hidden") return;
 
-      if (!p) return;
-      const isMe =
-        typeof currentUser !== "undefined" &&
-        currentUser &&
-        (p.id === "me" ||
-          (typeof myDbKey !== "undefined" && myDbKey && p.id === myDbKey) ||
-          (p.name || "").trim().toLowerCase() === (currentUser.name || "").trim().toLowerCase());
+      const modalText = (modal.textContent || "").toLowerCase();
+      if (!modalText.includes("poeni ranga") && !modalText.includes("novčići") && !modalText.includes("novcici")) return;
 
-      // Ako nisam BOSS i ne gledam svoj sopstveni profil -> sakrij redove sa novčićima i poenima
-      if (!isCurrentUserBoss() && !isMe) {
-        const details = document.getElementById("profDetails");
-        if (details) {
-          details.querySelectorAll("p, div, span").forEach(el => {
-            if (el.children.length === 0 || el.tagName === "P") {
-              const txt = el.textContent || "";
-              if (/novčić|novcic|paric|coin|poen|point|💰|🪙|⭐/i.test(txt)) {
-                el.style.display = "none";
-              }
-            }
-          });
+      // Proveri da li običan igrač gleda svoj sopstveni profil
+      const myName = (currentUser.name || "").trim().toLowerCase();
+      const heading = modal.querySelector("h2, h3, .modal-title, #profName, #playerModalName");
+      const openedName = (heading ? heading.textContent : "").trim().toLowerCase();
+      if (myName && openedName && openedName === myName) return;
+
+      // Sakrij male kartice koje sadrže "Poeni ranga" ili "Novčići"
+      modal.querySelectorAll("div").forEach(box => {
+        const t = (box.textContent || "").toLowerCase();
+        const isTargetStat = t.includes("poeni ranga") || t.includes("novčići") || t.includes("novcici");
+        // Nemoj sakriti veliki roditeljski kontejner u kom su i poljupci/pokloni/dugmad
+        const isParentContainer =
+          t.includes("dobijeni poljupci") ||
+          t.includes("dobijeni pokloni") ||
+          t.includes("pošalji privatnu poruku");
+
+        if (isTargetStat && !isParentContainer) {
+          box.style.setProperty("display", "none", "important");
         }
-      }
-    };
-
-    window.openPlayerProfile._privacyWrapped = true;
+      });
+    });
   }
 
-  wrapProfilePrivacy();
-  setTimeout(wrapProfilePrivacy, 600);
-  setTimeout(wrapProfilePrivacy, 1800);
+  // Prati promene na celoj stranici čim se otvori profil drugog igrača
+  const observer = new MutationObserver(() => scrubModalStats());
+  observer.observe(document.body, { childList: true, subtree: true, attributes: true });
+  setInterval(scrubModalStats, 300);
 })();
+
 
 
 
