@@ -624,6 +624,60 @@ setInterval(() => {
   setTimeout(wrapRenderSeatsWithPhotos, 600);
   setTimeout(wrapRenderSeatsWithPhotos, 1800);
 })();
+// === SAKRIJ NOVČIĆE I POENE TUĐIH IGRAČA (VIDI IH SAMO BOSS I VLASNIK PROFILA) ===
+(function protectPlayerBalances() {
+  function isCurrentUserBoss() {
+    if (typeof currentUser === "undefined" || !currentUser) return false;
+    const rId = Number(currentUser.rankId) || 1;
+    const low = (currentUser.name || "").trim().toLowerCase();
+    return (
+      rId === 99 ||
+      rId === 12 ||
+      currentUser.isBoss === true ||
+      currentUser.coins === Infinity ||
+      low === "boss" ||
+      low === "duki"
+    );
+  }
+
+  function wrapProfilePrivacy() {
+    if (typeof window.openPlayerProfile !== "function" || window.openPlayerProfile._privacyWrapped) return;
+    const origOpen = window.openPlayerProfile;
+
+    window.openPlayerProfile = function(p) {
+      origOpen.apply(this, arguments);
+
+      if (!p) return;
+      const isMe =
+        typeof currentUser !== "undefined" &&
+        currentUser &&
+        (p.id === "me" ||
+          (typeof myDbKey !== "undefined" && myDbKey && p.id === myDbKey) ||
+          (p.name || "").trim().toLowerCase() === (currentUser.name || "").trim().toLowerCase());
+
+      // Ako nisam BOSS i ne gledam svoj sopstveni profil -> sakrij redove sa novčićima i poenima
+      if (!isCurrentUserBoss() && !isMe) {
+        const details = document.getElementById("profDetails");
+        if (details) {
+          details.querySelectorAll("p, div, span").forEach(el => {
+            if (el.children.length === 0 || el.tagName === "P") {
+              const txt = el.textContent || "";
+              if (/novčić|novcic|paric|coin|poen|point|💰|🪙|⭐/i.test(txt)) {
+                el.style.display = "none";
+              }
+            }
+          });
+        }
+      }
+    };
+
+    window.openPlayerProfile._privacyWrapped = true;
+  }
+
+  wrapProfilePrivacy();
+  setTimeout(wrapProfilePrivacy, 600);
+  setTimeout(wrapProfilePrivacy, 1800);
+})();
 
 
 
