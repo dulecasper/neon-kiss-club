@@ -1332,6 +1332,40 @@ setInterval(() => {
     injectShoeButtonsInProfile();
   }, 400);
 })();
+// === SAKRIJ SISTEMSKE PORUKE IZ ČETA (ULAZAK U SOBU, IZLAZAK, ŠUTIRANJE CIPELICOM) ===
+(function cleanChatSystemSpam() {
+  const BLOCKED_CHAT_PATTERNS = /šutnuo cipelicom|sutnuo cipelicom|zlatnom cipelicom|ušao je u sobu|usao je u sobu|ušla je u sobu|usla je u sobu|pridružio se|pridruzio se|napustio sobu|izašao iz sobe|izasao iz sobe|izbačen iz sobe|izbacen iz sobe/i;
+
+  // 1. Presretni addSystemMsg funkciju da te poruke uopšte ne upisuje u čet
+  function wrapSystemMsg() {
+    if (typeof window.addSystemMsg !== "function" || window.addSystemMsg._filtered) return;
+    const origAddSys = window.addSystemMsg;
+    window.addSystemMsg = function(text) {
+      if (BLOCKED_CHAT_PATTERNS.test(String(text || ""))) return;
+      return origAddSys.apply(this, arguments);
+    };
+    window.addSystemMsg._filtered = true;
+  }
+
+  // 2. Ukloni ako se neka od tih poruka ipak pojavi u starom ili novom četu
+  function purgeChatNodes() {
+    document.querySelectorAll("#chatMessages > div, #chatMessages p, .chat-msg, .sys-msg, [id*='Chat'] div").forEach(el => {
+      if (el.children.length <= 2) {
+        const txt = (el.textContent || "").trim();
+        if (txt && txt.length < 180 && BLOCKED_CHAT_PATTERNS.test(txt)) {
+          el.style.display = "none";
+        }
+      }
+    });
+  }
+
+  wrapSystemMsg();
+  purgeChatNodes();
+  setInterval(() => {
+    wrapSystemMsg();
+    purgeChatNodes();
+  }, 500);
+})();
 
 
 
