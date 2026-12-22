@@ -1366,6 +1366,74 @@ setInterval(() => {
     purgeChatNodes();
   }, 500);
 })();
+// === DUGME INBOX (SA VEĆOM IKONOM I BROJEM NEPROČITANIH PORUKA) ODMAH PRE PROFILA ===
+(function addTopHudInboxButton() {
+  function injectInboxBtn() {
+    const profBtn = document.getElementById("nkHudProfile");
+    if (!profBtn || !profBtn.parentElement) return;
+    if (document.getElementById("nkHudInbox")) return;
+
+    const inboxBtn = document.createElement("button");
+    inboxBtn.type = "button";
+    inboxBtn.id = "nkHudInbox";
+    inboxBtn.title = "Privatne poruke (Inbox)";
+    inboxBtn.style.cssText = [
+      "position: relative;",
+      "display: inline-flex;",
+      "align-items: center;",
+      "gap: 6px;",
+      "padding: 7px 11px;",
+      "border-radius: 12px;",
+      "background: rgba(14, 24, 52, 0.88);",
+      "border: 1px solid rgba(0, 240, 255, 0.45);",
+      "color: #ffffff;",
+      "font-size: 0.78rem;",
+      "font-weight: 700;",
+      "cursor: pointer;",
+      "box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);",
+      "margin-right: 4px;"
+    ].join(" ");
+
+    inboxBtn.innerHTML =
+      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00f0ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">' +
+        '<rect x="2" y="4" width="20" height="16" rx="3"/>' +
+        '<path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>' +
+      "</svg>" +
+      "<span>Inbox</span>" +
+      '<span id="nkInboxBadge" style="display:none;position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#ff1744;color:#fff;font-size:0.72rem;font-weight:900;line-height:19px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,0.65);">0</span>';
+
+    inboxBtn.onclick = () => {
+      if (typeof window.openMessengerPage === "function") {
+        window.openMessengerPage(null);
+      } else {
+        document.getElementById("btnEnv")?.click();
+      }
+    };
+
+    // Ubaci odmah PRE dugmeta Profil
+    profBtn.parentElement.insertBefore(inboxBtn, profBtn);
+  }
+
+  // Sinhronizuj broj nepročitanih poruka iz #envBadge u naš #nkInboxBadge
+  function syncUnreadBadge() {
+    const oldBadge = document.getElementById("envBadge");
+    const newBadge = document.getElementById("nkInboxBadge");
+    if (!newBadge) return;
+
+    if (oldBadge) {
+      const txt = (oldBadge.textContent || "").trim();
+      const visible = oldBadge.style.display !== "none" && txt !== "" && txt !== "0";
+      newBadge.textContent = txt || "0";
+      newBadge.style.display = visible ? "inline-block" : "none";
+    }
+  }
+
+  injectInboxBtn();
+  setInterval(() => {
+    injectInboxBtn();
+    syncUnreadBadge();
+  }, 400);
+})();
 
 
 
