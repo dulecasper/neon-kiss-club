@@ -360,8 +360,9 @@
 
 <script>
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js');
-  }
+  navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister()));
+}
+
   // Zamena BOSS -> VIP 8 iskljucivo u Prodavnici pored 250.00 €
   setInterval(() => {
     const shopList = document.getElementById("rankPackagesList");
