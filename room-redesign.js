@@ -2147,6 +2147,31 @@ setInterval(() => {
     }
   }, 1000);
 })();
+// === POPRAVKA: UČITAJ AKTIVNE IGRAČE IZ BAZE / STOLICA DA BI SE FLAŠA AUTOMATSKI VRTELA KAD JE 3+ IGRAČA ===
+(function bridgePlayersForAutoBottle() {
+  function syncActiveSeatPlayers() {
+    const seatNodes = Array.from(document.querySelectorAll("#seatsContainer .seat")).filter(s => {
+      const nm = s.querySelector(".seat-name, .seat-name-tag");
+      const txt = nm ? nm.textContent.trim() : "";
+      return txt && !/slobodno|prazno|\+/i.test(txt);
+    });
+
+    if (seatNodes.length >= 3 && (typeof window.players === "undefined" || !Array.isArray(window.players) || window.players.length < 3)) {
+      window.players = seatNodes.map((s, idx) => {
+        const nm = s.querySelector(".seat-name, .seat-name-tag");
+        const name = nm ? nm.textContent.trim() : ("Igrač " + (idx + 1));
+        return {
+          id: s.dataset.playerId || name.toLowerCase().replace(/[^a-z0-9]/g, "_"),
+          name: name,
+          seatIndex: idx
+        };
+      });
+    }
+  }
+
+  syncActiveSeatPlayers();
+  setInterval(syncActiveSeatPlayers, 1000);
+})();
 
 
 
