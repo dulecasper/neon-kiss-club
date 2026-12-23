@@ -4580,6 +4580,7 @@ setInterval(syncActiveSeatPlayers, 1000);
       if (typeof renderTableSeats === "function") renderTableSeats();
     }
   }, 1500);
+})();
 
 
 
