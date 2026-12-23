@@ -2261,8 +2261,13 @@ setInterval(() => {
           seatIndex: idx
         };
       });
-    
+    }
   }
+
+  syncActiveSeatPlayers();
+  setInterval(syncActiveSeatPlayers, 1000);
+})();
+
 
   syncActiveSeatPlayers();
   setInterval(syncActiveSeatPlayers, 1000);
