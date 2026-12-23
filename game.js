@@ -481,11 +481,11 @@ function renderShop() {
     coinList.appendChild(card);
   });
 
-    RANKS.filter(r => r.buyable || r.id === 16 || r.id === 17).forEach(r => {
+    RANKS.filter(r => r.buyable || r.id === 17 || r.id === 18).forEach(r => {
     const card = document.createElement("div");
     card.className = "shop-card";
     const badge = typeof getRankBadgeSVG === "function" ? getRankBadgeSVG(r.id) : "";
-    const label = getRankLabel(r.id, currentUser ? currentUser.gender : "M");
+    const label = r.srM;
 
     if (r.buyable) {
       const price = currency === "EUR" ? r.eur.toFixed(2) + " €" : r.rsd + " din.";
