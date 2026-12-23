@@ -3285,6 +3285,196 @@ setInterval(() => {
     }
   }, 300);
 })();
+// === NOVI BELI NEONKISS LOBI (NASLOVNA SLIKA, PROFILNA, NOVČIĆI +, POENI ⭐, SOBE) ===
+(function overrideWithNeonKissWhiteLobby() {
+  let inLobby = sessionStorage.getItem("nkc_entered_room") !== "1";
+  let kickReasonMsg = sessionStorage.getItem("nkc_gold_kicked_msg") || "";
+  if (kickReasonMsg) {
+    sessionStorage.removeItem("nkc_gold_kicked_msg");
+    inLobby = true;
+  }
+
+  window.sendToClubLobby = async function(reasonText) {
+    try {
+      if (typeof DB_URL !== "undefined" && typeof myDbKey !== "undefined" && myDbKey) {
+        const path = window.currentRoomId === "room2"
+          ? DB_URL + "/rooms/room2/players/" + myDbKey + ".json"
+          : DB_URL + "/players/" + myDbKey + ".json";
+        await fetch(path, { method: "DELETE" }).catch(() => {});
+      }
+    } catch (e) {}
+
+    sessionStorage.removeItem("nkc_entered_room");
+    if (reasonText) sessionStorage.setItem("nkc_gold_kicked_msg", reasonText);
+    location.reload();
+  };
+
+  function compressCover(file) {
+    return new Promise(resolve => {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const scale = Math.min(1, 900 / img.width);
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/jpeg", 0.78));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function showWhiteLobby() {
+    if (!inLobby) return;
+    // Ukloni stari tamni lobi ako se pojavio
+    const oldLobby = document.getElementById("nkClubLobbyScreen");
+    if (oldLobby) oldLobby.remove();
+    if (document.getElementById("nkWhiteLobbyScreen")) return;
+
+    const user = (typeof currentUser !== "undefined" && currentUser) ? currentUser : { name: "Igrač", coins: 0, points: 0 };
+    const uKey = String(user.storageKey || user.name || "guest").toLowerCase().replace(/[^a-z0-9]/g, "_");
+    const savedCover = localStorage.getItem("nkc_cover_" + uKey) || "";
+    const avatarSrc = user.photo || user.avatarUrl || "";
+    const isBoss = user.coins === Infinity || user.isBoss === true || Number(user.rankId) === 99;
+    const coinsText = isBoss ? "∞" : Number(user.coins || 0).toLocaleString("sr-RS");
+    const pointsText = Number(user.points || user.kisses || 0).toLocaleString("sr-RS");
+
+    const screen = document.createElement("div");
+    screen.id = "nkWhiteLobbyScreen";
+    screen.style.cssText =
+      "position:fixed;inset:0;z-index:100500;background:#f5f6fa;color:#1e1e2f;" +
+      "overflow-y:auto;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;";
+
+    screen.innerHTML =
+      '<div style="position:sticky;top:0;z-index:20;background:#ffffff;border-bottom:1px solid #eceef4;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 8px rgba(0,0,0,0.04);">' +
+        '<div style="font-size:1.2rem;font-weight:900;background:linear-gradient(90deg,#e91e63,#8e24aa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">💋 NeonKiss Club <span style="font-size:0.78rem;color:#788292;-webkit-text-fill-color:#788292;font-weight:700;">• Lobi</span></div>' +
+        '<div style="display:flex;align-items:center;gap:8px;">' +
+          '<button type="button" id="nkWlInboxBtn" style="position:relative;border:1px solid #eceef4;background:#fff0f5;color:#d81b60;width:38px;height:38px;border-radius:50%;font-size:1.05rem;cursor:pointer;display:flex;align-items:center;justify-content:center;">💌' +
+            '<span id="nkWlInboxDot" style="display:none;position:absolute;top:-3px;right:-3px;background:#e91e63;color:#fff;font-size:0.68rem;font-weight:900;padding:1px 5px;border-radius:10px;">0</span>' +
+          '</button>' +
+          '<button type="button" id="nkWlProfileBtn" style="border:1px solid #eceef4;background:#f5f6fa;color:#1e1e2f;padding:8px 13px;border-radius:20px;font-size:0.82rem;font-weight:700;cursor:pointer;">👤 Profil</button>' +
+        '</div>' +
+      '</div>' +
+
+      '<div style="max-width:680px;margin:0 auto;padding-bottom:32px;">' +
+        '<div style="background:#ffffff;box-shadow:0 2px 10px rgba(0,0,0,0.06);border-radius:0 0 18px 18px;overflow:hidden;margin-bottom:14px;">' +
+          '<div id="nkWlCoverBox" style="position:relative;height:185px;background:' + (savedCover ? 'url(' + savedCover + ') center/cover no-repeat' : 'linear-gradient(135deg,#e91e63,#ab47bc,#5c6bc0)') + ';">' +
+            '<label for="nkWlCoverInput" style="position:absolute;right:12px;bottom:12px;background:rgba(255,255,255,0.94);color:#1e1e2f;padding:7px 12px;border-radius:10px;font-size:0.78rem;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.18);display:inline-flex;align-items:center;gap:5px;">📷 Promeni naslovnu</label>' +
+            '<input type="file" id="nkWlCoverInput" accept="image/*" style="display:none;" />' +
+          '</div>' +
+
+          '<div style="padding:0 18px 18px;position:relative;">' +
+            '<div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;margin-top:-46px;">' +
+              '<div id="nkWlAvatarWrap" style="width:104px;height:104px;border-radius:50%;border:4px solid #ffffff;background:#f5f6fa;box-shadow:0 3px 10px rgba(0,0,0,0.16);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:2.6rem;flex-shrink:0;cursor:pointer;">' +
+                (avatarSrc ? '<img src="' + avatarSrc + '" style="width:100%;height:100%;object-fit:cover;" />' : '<span>' + (user.avatar || "😎") + '</span>') +
+              '</div>' +
+
+              '<div style="flex:1;min-width:210px;padding-top:50px;">' +
+                '<div style="font-size:1.32rem;font-weight:900;color:#1e1e2f;line-height:1.2;">' + (user.name || "Igrač") + '</div>' +
+                '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:8px;">' +
+                  '<div style="display:inline-flex;align-items:center;gap:6px;background:#fff0f5;border:1px solid #f8bbd0;padding:5px 8px 5px 11px;border-radius:20px;">' +
+                    '<span style="font-size:1.05rem;">🪙</span>' +
+                    '<span id="nkWlCoinsVal" style="font-weight:800;font-size:0.9rem;color:#880e4f;">' + coinsText + '</span>' +
+                    '<button type="button" id="nkWlAddCoinsBtn" style="width:24px;height:24px;border-radius:50%;border:none;background:linear-gradient(135deg,#e91e63,#c2185b);color:#fff;font-size:1rem;font-weight:900;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">+</button>' +
+                  '</div>' +
+                  '<div style="display:inline-flex;align-items:center;gap:6px;background:#fff8e1;border:1px solid #ffe082;padding:5px 12px;border-radius:20px;">' +
+                    '<span style="font-size:1.05rem;">⭐</span>' +
+                    '<span id="nkWlPointsVal" style="font-weight:800;font-size:0.9rem;color:#b26a00;">' + pointsText + '</span>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+
+        (kickReasonMsg ? '<div style="margin:0 12px 14px;padding:12px 14px;border-radius:12px;background:#ffebee;border:1px solid #ef5350;color:#c62828;font-size:0.86rem;font-weight:700;">' + kickReasonMsg + '</div>' : '') +
+
+        '<div style="padding:0 12px;display:flex;flex-direction:column;gap:12px;">' +
+          '<div style="font-size:0.95rem;font-weight:800;color:#5c667a;padding:0 4px;">🍾 Izaberi sto za igru</div>' +
+
+          '<div style="background:#ffffff;border-radius:14px;padding:16px;box-shadow:0 2px 8px rgba(0,0,0,0.05);border:1px solid #eceef4;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
+              '<span style="font-size:1.05rem;font-weight:900;color:#1e1e2f;">🍾 Sto #1 — Glavni Klub</span>' +
+              '<span id="nkWlCount1" style="padding:3px 10px;border-radius:12px;background:#e8f5e9;color:#2e7d32;font-size:0.78rem;font-weight:800;">👥 0/10</span>' +
+            '</div>' +
+            '<div style="font-size:0.82rem;color:#5c667a;margin-bottom:12px;">Glavna soba za upoznavanje, flert, cipelice i vrtenje flaše.</div>' +
+            '<button type="button" id="nkWlJoinRoom1" style="width:100%;padding:11px;border:none;border-radius:10px;background:linear-gradient(135deg,#e91e63,#c2185b);color:#fff;font-weight:800;font-size:0.92rem;cursor:pointer;">🚀 Uđi za Sto #1</button>' +
+          '</div>' +
+
+          '<div style="background:#ffffff;border-radius:14px;padding:16px;box-shadow:0 2px 8px rgba(0,0,0,0.05);border:1px solid #eceef4;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
+              '<span style="font-size:1.05rem;font-weight:900;color:#1e1e2f;">🥂 Sto #2 — VIP Salon</span>' +
+              '<span id="nkWlCount2" style="padding:3px 10px;border-radius:12px;background:#f3e5f5;color:#7b1fa2;font-size:0.78rem;font-weight:800;">👥 0/10</span>' +
+            '</div>' +
+            '<div style="font-size:0.82rem;color:#5c667a;margin-bottom:12px;">Druga soba sa posebnom flašom i posebnim četom za novu ekipu.</div>' +
+            '<button type="button" id="nkWlJoinRoom2" style="width:100%;padding:11px;border:none;border-radius:10px;background:linear-gradient(135deg,#8e24aa,#5e35b1);color:#fff;font-weight:800;font-size:0.92rem;cursor:pointer;">✨ Uđi za Sto #2</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(screen);
+
+    document.getElementById("nkWlCoverInput").onchange = async function(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const dataUrl = await compressCover(file);
+      try { localStorage.setItem("nkc_cover_" + uKey, dataUrl); } catch (err) {}
+      document.getElementById("nkWlCoverBox").style.background = "url(" + dataUrl + ") center/cover no-repeat";
+    };
+
+    document.getElementById("nkWlAddCoinsBtn").onclick = () => {
+      const shopBtn = document.getElementById("btnShop") ||
+        Array.from(document.querySelectorAll("button, div")).find(el => /prodavnica|shop|vip/i.test(el.textContent || "") && el.id !== "nkWlAddCoinsBtn");
+      if (shopBtn) shopBtn.click();
+    };
+
+    document.getElementById("nkWlProfileBtn").onclick = () => {
+      if (typeof openProfileModal === "function") openProfileModal(currentUser);
+      else document.getElementById("nkHudProfile")?.click();
+    };
+    document.getElementById("nkWlAvatarWrap").onclick = () => {
+      if (typeof openProfileModal === "function") openProfileModal(currentUser);
+    };
+    document.getElementById("nkWlInboxBtn").onclick = () => {
+      if (typeof window.openMessengerPage === "function") window.openMessengerPage(null);
+      else document.getElementById("btnEnv")?.click();
+    };
+
+    function enterRoom(rmId) {
+      sessionStorage.setItem("nkc_active_room", rmId);
+      sessionStorage.setItem("nkc_entered_room", "1");
+      location.reload();
+    }
+    document.getElementById("nkWlJoinRoom1").onclick = () => enterRoom("room1");
+    document.getElementById("nkWlJoinRoom2").onclick = () => enterRoom("room2");
+  }
+
+  setInterval(async () => {
+    const loginEl = document.getElementById("loginScreen") || document.getElementById("authScreen");
+    const isLoginVisible = loginEl && loginEl.style.display !== "none" && !loginEl.classList.contains("hidden");
+    const hasUser = typeof currentUser !== "undefined" && currentUser && currentUser.name;
+    if (!isLoginVisible && hasUser) {
+      showWhiteLobby();
+    }
+
+    if (document.getElementById("nkWhiteLobbyScreen") && typeof DB_URL !== "undefined") {
+      try {
+        const [p1, p2] = await Promise.all([
+          fetch(DB_URL + "/players.json?t=" + Date.now()).then(r => r.json()).catch(() => null),
+          fetch(DB_URL + "/rooms/room2/players.json?t=" + Date.now()).then(r => r.json()).catch(() => null)
+        ]);
+        const el1 = document.getElementById("nkWlCount1");
+        const el2 = document.getElementById("nkWlCount2");
+        if (el1) el1.textContent = "👥 " + (p1 ? Object.keys(p1).length : 0) + "/10";
+        if (el2) el2.textContent = "👥 " + (p2 ? Object.keys(p2).length : 0) + "/10";
+      } catch (e) {}
+    }
+  }, 600);
+})();
 
   
 
