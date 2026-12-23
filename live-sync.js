@@ -252,8 +252,7 @@ if (currentUser) renderTableSeats();
     { id: 12, srM: "VIP 8",        srF: "VIP 8",        en: "VIP 8",     minPoints: 999999,   buyable: true, eur: 250, rsd: 29300 },
     { id: 13, srM: "VIP 9",        srF: "VIP 9",        en: "VIP 9",     minPoints: 999999,   buyable: true, eur: 370, rsd: 43400 },
     { id: 14, srM: "VIP 10",       srF: "VIP 10",       en: "VIP 10",    minPoints: 999999,   buyable: true, eur: 500, rsd: 58600 },
-    { id: 16, srM: "Legendary",    srF: "Legendary",    en: "Legendary", minPoints: 5000000,  buyable: false },
-    { id: 17, srM: "Mistik",       srF: "Mistik",       en: "Mistik",    minPoints: 10000000, buyable: false },
+    
         { id: 15, srM: "MODERATOR",    srF: "MODERATOR",    en: "MODERATOR", minPoints: 999999,   buyable: false },
     { id: 16, srM: "BOSS",         srF: "BOSS",         en: "BOSS",      minPoints: Infinity, buyable: false },
     { id: 17, srM: "Legendary",    srF: "Legendary",    en: "Legendary", minPoints: 5000000,  buyable: false },
