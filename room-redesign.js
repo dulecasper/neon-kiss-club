@@ -3962,6 +3962,48 @@ setInterval(() => {
   syncPhotosButtonInLobby();
   setInterval(syncPhotosButtonInLobby, 500);
 })();
+// === ZAMENA STAROG DUGMETA POTPUNO NOVIM DUGMETOM "🖼️ SLIKE" (BEZ MEŠANJA) ===
+(function replaceOldBtnWithCleanGalleryBtn() {
+  const hideOld = document.createElement("style");
+  hideOld.textContent = "#nkWlProfileBtn { display: none !important; visibility: hidden !important; pointer-events: none !important; }";
+  document.head.appendChild(hideOld);
+
+  function ensureCleanGalleryBtn() {
+    const lobby = document.getElementById("nkWhiteLobbyScreen");
+    if (!lobby) return;
+    const oldBtn = document.getElementById("nkWlProfileBtn");
+    if (!oldBtn || !oldBtn.parentElement) return;
+
+    let newBtn = document.getElementById("nkWlCleanGalleryBtn");
+    if (!newBtn) {
+      newBtn = document.createElement("button");
+      newBtn.type = "button";
+      newBtn.id = "nkWlCleanGalleryBtn";
+      newBtn.style.cssText =
+        "display:inline-flex;align-items:center;gap:6px;background:#fff0f5;border:1px solid #f8bbd0;" +
+        "color:#c2185b;padding:9px 15px;border-radius:20px;font-size:0.95rem;font-weight:800;cursor:pointer;";
+      newBtn.onclick = function(e) {
+        e.stopPropagation();
+        oldBtn.click();
+      };
+      oldBtn.parentElement.appendChild(newBtn);
+    }
+
+    const user = (typeof currentUser !== "undefined" && currentUser) ? currentUser : { name: "Igrač" };
+    const uKey = String(user.storageKey || user.name || "guest").toLowerCase().replace(/[^a-z0-9]/g, "_");
+    let count = 0;
+    try {
+      const arr = JSON.parse(localStorage.getItem("nkc_gallery_" + uKey) || "[]");
+      if (Array.isArray(arr)) count = arr.length;
+    } catch (e) {}
+
+    const isEn = window.nkcLang === "en";
+    newBtn.innerHTML = '<span style="font-size:1.18rem;">🖼️</span> ' + (isEn ? "Photos" : "Slike") + " (" + count + ")";
+  }
+
+  ensureCleanGalleryBtn();
+  setInterval(ensureCleanGalleryBtn, 400);
+})();
 
   
 
