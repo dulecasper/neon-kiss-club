@@ -623,4 +623,34 @@ button:hover { transform: translateY(-1px); }
   justify-content: center !important;
   flex-shrink: 0 !important;
 }
+/* POSEBAN SJAJ ZA LEGENDARY (ID 16) I MISTIK (ID 17) */
+@keyframes legendaryPulse {
+  0%, 100% {
+    filter: drop-shadow(0 0 4px #ff9900) drop-shadow(0 0 10px #ff3300);
+    transform: scale(1);
+  }
+  50% {
+    filter: drop-shadow(0 0 8px #ffd166) drop-shadow(0 0 18px #ff5500);
+    transform: scale(1.08);
+  }
+}
+
+@keyframes mistikAurora {
+  0%, 100% {
+    filter: drop-shadow(0 0 5px #00ffaa) drop-shadow(0 0 12px #7b2cbf);
+    transform: scale(1);
+  }
+  50% {
+    filter: drop-shadow(0 0 10px #80ffea) drop-shadow(0 0 20px #b5179e);
+    transform: scale(1.1);
+  }
+}
+
+.rank-badge-legendary {
+  animation: legendaryPulse 2.2s infinite ease-in-out;
+}
+
+.rank-badge-mistik {
+  animation: mistikAurora 2s infinite ease-in-out;
+}
 
