@@ -985,41 +985,49 @@ syncMyPlayerToDb = async function() {
     }
   } catch (e) {}
 };
-// === 3D GEJMING BEDŽEVI PO RANGOVIMA + EKSKLUZIVNI BOSS GRB ===
+// === 3D GEJMING BEDŽEVI PO RANGOVIMA + LEGENDARY & MISTIK + BOSS GRB ===
 function getRankBadgeSVG(rankId) {
   const styles = {
-    1:  { c1: "#cd7f32", c2: "#8c4a19", rim: "#f3b072", stars: "★", wings: false, crown: false },
-    2:  { c1: "#d88a3c", c2: "#7c3f11", rim: "#ffd09b", stars: "★★", wings: false, crown: false },
+    1:  { c1: "#cd7f32", c2: "#8c4a19", rim: "#f3b072", stars: "★",   wings: false, crown: false },
+    2:  { c1: "#d88a3c", c2: "#7c3f11", rim: "#ffd09b", stars: "★★",  wings: false, crown: false },
     3:  { c1: "#e69c4c", c2: "#6e350c", rim: "#ffe1ba", stars: "★★★", wings: false, crown: false },
-    4:  { c1: "#d9e2ec", c2: "#627d98", rim: "#ffffff", stars: "★", wings: true,  crown: false },
-    5:  { c1: "#ffd700", c2: "#b8860b", rim: "#fff6a9", stars: "★", wings: true,  crown: false },
-    6:  { c1: "#ffdf33", c2: "#a67600", rim: "#fff9c4", stars: "★★", wings: true,  crown: false },
+    4:  { c1: "#d9e2ec", c2: "#627d98", rim: "#ffffff", stars: "★",   wings: true,  crown: false },
+    5:  { c1: "#ffd700", c2: "#b8860b", rim: "#fff6a9", stars: "★",   wings: true,  crown: false },
+    6:  { c1: "#ffdf33", c2: "#a67600", rim: "#fff9c4", stars: "★★",  wings: true,  crown: false },
     7:  { c1: "#ffe666", c2: "#996b00", rim: "#ffffff", stars: "★★★", wings: true,  crown: false },
-    8:  { c1: "#00f0ff", c2: "#006699", rim: "#b3faff", stars: "◆", wings: true,  crown: true },
-    9:  { c1: "#ff2a85", c2: "#80003a", rim: "#ff99c8", stars: "◆◆", wings: true,  crown: true },
-    10: { c1: "#b84dff", c2: "#4b0082", rim: "#e8c2ff", stars: "👑", wings: true,  crown: true },
-    11: { c1: "#00e676", c2: "#005c2e", rim: "#a5ffcf", stars: "⚔️", wings: true,  crown: false },
-    12: { c1: "#ff1744", c2: "#5e0013", rim: "#ffd700", stars: "👑", wings: true,  crown: true }
+    8:  { c1: "#00f0ff", c2: "#006699", rim: "#b3faff", stars: "♦",   wings: true,  crown: true },
+    9:  { c1: "#ff2a85", c2: "#80003a", rim: "#ff99c8", stars: "♦♦",  wings: true,  crown: true },
+    10: { c1: "#b84dff", c2: "#4b0082", rim: "#e8c2ff", stars: "👑",  wings: true,  crown: true },
+    11: { c1: "#00d4ff", c2: "#003d66", rim: "#99ebff", stars: "💎",  wings: true,  crown: true },
+    12: { c1: "#ff3399", c2: "#660033", rim: "#ffb3d9", stars: "💎",  wings: true,  crown: true },
+    13: { c1: "#9d4edd", c2: "#240046", rim: "#e0aaff", stars: "⚡",  wings: true,  crown: true },
+    14: { c1: "#ffd166", c2: "#7f4f24", rim: "#fff3b0", stars: "👑",  wings: true,  crown: true },
+    15: { c1: "#00e676", c2: "#005c2e", rim: "#a5ffcf", stars: "⚔️",  wings: true,  crown: false },
+    16: { c1: "#ff9900", c2: "#b31b00", rim: "#ffe066", stars: "🔥",  wings: true,  crown: true, badgeClass: "rank-badge-legendary" },
+    17: { c1: "#00ffaa", c2: "#5b00b8", rim: "#80ffea", stars: "🔮",  wings: true,  crown: true, badgeClass: "rank-badge-mistik" },
+    99: { c1: "#ff1744", c2: "#5e0013", rim: "#ffd700", stars: "👑",  wings: true,  crown: true }
   };
   const s = styles[rankId] || styles[1];
   const gid = "bg_" + rankId + "_" + Math.floor(Math.random() * 9999);
-  const w = rankId === 12 ? 34 : 26;
-  const h = rankId === 12 ? 34 : 26;
+  const w = rankId === 99 ? 34 : (rankId === 17 ? 32 : (rankId === 16 ? 30 : 26));
+  const h = rankId === 99 ? 34 : (rankId === 17 ? 32 : (rankId === 16 ? 30 : 26));
+  const extraClass = s.badgeClass ? ` class="${s.badgeClass}"` : "";
 
-  return `<svg width="${w}" height="${h}" viewBox="0 0 64 64" style="vertical-align:middle;margin-right:4px;filter:drop-shadow(0 0 4px ${s.rim});">
+  return `<svg${extraClass} width="${w}" height="${h}" viewBox="0 0 64 64" style="vertical-align:middle;margin-right:4px;">
     <defs>
       <linearGradient id="${gid}" x1="0%" y1="0%" x2="0%" y2="100%">
         <stop offset="0%" stop-color="${s.c1}"/>
         <stop offset="100%" stop-color="${s.c2}"/>
       </linearGradient>
     </defs>
-    ${s.wings ? `<path d="M12 24 L2 18 L6 30 L2 36 L14 38 Z M52 24 L62 18 L58 30 L62 36 L50 38 Z" fill="${s.rim}" opacity="0.9"/>` : ""}
-    <polygon points="32,8 52,18 48,46 32,58 16,46 12,18" fill="url(#${gid})" stroke="${s.rim}" stroke-width="3.5"/>
-    <polygon points="32,14 46,22 43,43 32,52 21,43 18,22" fill="none" stroke="#ffffff" stroke-opacity="0.45" stroke-width="1.5"/>
+    ${s.wings ? `<path d="M12 24 L2 18 L6 30 L2 36 L14 38 Z M52 24 L62 18 L58 30 L62 36 L50 38 Z" fill="${s.rim}" opacity="0.85"/>` : ""}
+    <polygon points="32,8 52,18 48,46 32,58 16,46 12,18" fill="url(#${gid})" stroke="${s.rim}" stroke-width="3"/>
+    <polygon points="32,14 46,22 43,43 32,52 21,43 18,22" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1.5"/>
     ${s.crown ? `<polygon points="22,10 26,3 32,8 38,3 42,10" fill="#ffd700" stroke="#fff" stroke-width="1"/>` : ""}
-    <text x="32" y="38" text-anchor="middle" fill="#ffffff" font-size="${rankId === 99 ? 18 : 13}" font-weight="bold" font-family="Arial">${s.stars}</text>
+    <text x="32" y="38" text-anchor="middle" fill="#ffffff" font-size="${rankId === 99 ? 18 : 14}" font-weight="900">${s.stars}</text>
   </svg>`;
 }
+
 
 getRankLabel = function(rankId, gender) {
   const r = RANKS.find(x => x.id === rankId) || RANKS[0];
