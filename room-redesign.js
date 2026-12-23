@@ -2243,7 +2243,8 @@ setInterval(() => {
 
 
 // === POPRAVKA: UČITAJ AKTIVNE IGRAČE IZ BAZE / STOLICA DA BI SE FLAŠA AUTOMATSKI VRTELA KAD JE 3+ IGRAČA ===
-function syncActiveSeatPlayers() {
+const syncActiveSeatPlayers = function() {
+
   const seatNodes = Array.from(document.querySelectorAll("#seatsContainer .seat")).filter(s => {
     const nm = s.querySelector(".seat-name, .seat-name-tag");
     const txt = nm ? nm.textContent.trim() : "";
