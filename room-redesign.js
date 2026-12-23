@@ -4582,21 +4582,19 @@ setInterval(syncActiveSeatPlayers, 1000);
     }
   }, 1500);
   // ============================================================================
-// === AUTENTIČNI KISS KISS SISTEM (4 FAZE + OBOSTRANI POLJUBAC + SUDAR SRCA) ===
+// === AUTENTIČNI KISS KISS SISTEM (3s NAJAVA -> 8s ŠANSA -> 3.2s FLAŠA -> 5s ODLUKA) ===
 // ============================================================================
 (function initAuthenticKissKiss() {
   let kkHandledAnimRound = "";
   let kkHandledResultId = "";
   let kkTurnIndex = 0;
 
-  // Normalizacija pola (podržava M/F, musko/zensko, male/female)
   function normGender(g) {
     const s = String(g || "").trim().toLowerCase();
     if (s.startsWith("z") || s.startsWith("ž") || s === "f" || s === "female") return "F";
     return "M";
   }
 
-  // Izvuci stvarne online igrače za stolom
   function getTablePlayers() {
     if (typeof players === "undefined" || !Array.isArray(players)) return [];
     const seen = new Set();
@@ -4609,116 +4607,43 @@ setInterval(syncActiveSeatPlayers, 1000);
     });
   }
 
-  // Kreiraj čist, kompaktan UI panel na dnu (iznad donjih dugmića, nikad preko igrača)
   function ensureKissKissUI() {
     let box = document.getElementById("kkAuthenticBox");
     if (box) return box;
 
     const style = document.createElement("style");
-    style.textContent = `
-      #kkAuthenticBox {
-        display: none;
-        position: fixed !important;
-        top: auto !important;
-        bottom: 72px !important;
-        left: 50% !important;
-        transform: translateX(-50%) !important;
-        z-index: 9800 !important;
-        width: min(92vw, 350px) !important;
-        padding: 9px 12px !important;
-        border-radius: 16px !important;
-        box-sizing: border-box !important;
-        background: linear-gradient(135deg, rgba(18, 7, 36, 0.96), rgba(58, 10, 50, 0.96)) !important;
-        border: 1.5px solid rgba(255, 64, 129, 0.85) !important;
-        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.8), 0 0 16px rgba(255, 64, 129, 0.35) !important;
-        color: #fff !important;
-        text-align: center !important;
-        backdrop-filter: blur(10px) !important;
-      }
-      .kk-top-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        margin-bottom: 6px;
-      }
-      .kk-title {
-        font-size: 0.82rem;
-        font-weight: 800;
-        color: #ff80ab;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .kk-timer {
-        font-size: 0.78rem;
-        font-weight: 800;
-        color: #ffd54f;
-        background: rgba(255, 213, 79, 0.14);
-        padding: 2px 8px;
-        border-radius: 99px;
-        white-space: nowrap;
-      }
-      .kk-pair-row {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-        margin: 6px 0;
-        font-size: 0.84rem;
-        font-weight: 700;
-      }
-      .kk-pill {
-        padding: 4px 10px;
-        border-radius: 99px;
-        background: rgba(255, 255, 255, 0.08);
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        max-width: 125px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .kk-pill.accepted {
-        border-color: #00e676;
-        background: rgba(0, 230, 118, 0.18);
-        color: #b9f6ca;
-      }
-      .kk-btn-row {
-        display: flex;
-        gap: 8px;
-        margin-top: 6px;
-      }
-      .kk-btn {
-        flex: 1;
-        padding: 8px 10px;
-        border: none;
-        border-radius: 11px;
-        font-size: 0.82rem;
-        font-weight: 800;
-        cursor: pointer;
-        color: #fff;
-      }
-      .kk-btn-kiss {
-        background: linear-gradient(135deg, #ff1744, #ff4081);
-        box-shadow: 0 4px 12px rgba(255, 23, 68, 0.45);
-      }
-      .kk-btn-skip {
-        background: rgba(255, 255, 255, 0.14);
-        border: 1px solid rgba(255, 255, 255, 0.25);
-      }
-      .kk-btn-boost {
-        width: 100%;
-        background: linear-gradient(135deg, #ff4081, #ff9100);
-      }
-      .kk-sub {
-        margin-top: 5px;
-        font-size: 0.72rem;
-        color: #b2ebf2;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-    `;
+    style.textContent =
+      "#kkAuthenticBox {" +
+        "display: none;" +
+        "position: fixed !important;" +
+        "top: auto !important;" +
+        "bottom: 72px !important;" +
+        "left: 50% !important;" +
+        "transform: translateX(-50%) !important;" +
+        "z-index: 9800 !important;" +
+        "width: min(92vw, 350px) !important;" +
+        "padding: 9px 12px !important;" +
+        "border-radius: 16px !important;" +
+        "box-sizing: border-box !important;" +
+        "background: linear-gradient(135deg, rgba(18, 7, 36, 0.96), rgba(58, 10, 50, 0.96)) !important;" +
+        "border: 1.5px solid rgba(255, 64, 129, 0.85) !important;" +
+        "box-shadow: 0 8px 28px rgba(0, 0, 0, 0.8), 0 0 16px rgba(255, 64, 129, 0.35) !important;" +
+        "color: #fff !important;" +
+        "text-align: center !important;" +
+        "backdrop-filter: blur(10px) !important;" +
+      "}" +
+      ".kk-top-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }" +
+      ".kk-title { font-size: 0.83rem; font-weight: 800; color: #ff80ab; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }" +
+      ".kk-timer { font-size: 0.78rem; font-weight: 800; color: #ffd54f; background: rgba(255, 213, 79, 0.16); padding: 2px 8px; border-radius: 99px; white-space: nowrap; }" +
+      ".kk-pair-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 5px 0; font-size: 0.83rem; font-weight: 700; }" +
+      ".kk-pill { padding: 4px 10px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.2); max-width: 125px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }" +
+      ".kk-pill.accepted { border-color: #00e676; background: rgba(0, 230, 118, 0.2); color: #b9f6ca; }" +
+      ".kk-btn-row { display: flex; gap: 8px; margin-top: 6px; }" +
+      ".kk-btn { flex: 1; padding: 8px 10px; border: none; border-radius: 11px; font-size: 0.83rem; font-weight: 800; cursor: pointer; color: #fff; }" +
+      ".kk-btn-kiss { background: linear-gradient(135deg, #ff1744, #ff4081); box-shadow: 0 4px 12px rgba(255, 23, 68, 0.45); }" +
+      ".kk-btn-skip { background: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255, 255, 255, 0.28); }" +
+      ".kk-btn-boost { width: 100%; background: linear-gradient(135deg, #ff4081, #ff9100); }" +
+      ".kk-sub { margin-top: 4px; font-size: 0.73rem; color: #b2ebf2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }";
     document.head.appendChild(style);
 
     box = document.createElement("div");
@@ -4727,7 +4652,6 @@ setInterval(syncActiveSeatPlayers, 1000);
     return box;
   }
 
-  // Animacija kao u pravom Kiss Kiss-u: dva poljupca poleću sa oba igrača i sudaraju se na sredini!
   function playAuthenticKissCollision(name1, name2) {
     const seats = Array.from(document.querySelectorAll("#seatsContainer .seat"));
     const findSeat = (nm) => seats.find(s => {
@@ -4738,7 +4662,7 @@ setInterval(syncActiveSeatPlayers, 1000);
     const s1 = findSeat(name1);
     const s2 = findSeat(name2);
     const midX = window.innerWidth / 2;
-    const midY = window.innerHeight * 0.45;
+    const midY = window.innerHeight * 0.44;
 
     const r1 = s1 ? s1.getBoundingClientRect() : { left: midX - 90, top: midY, width: 0, height: 0 };
     const r2 = s2 ? s2.getBoundingClientRect() : { left: midX + 90, top: midY, width: 0, height: 0 };
@@ -4748,29 +4672,28 @@ setInterval(syncActiveSeatPlayers, 1000);
     k1.textContent = "💋";
     k2.textContent = "💋";
 
-    const baseCss = `
-      position: fixed;
-      transform: translate(-50%, -50%) scale(0.7);
-      font-size: 50px;
-      z-index: 100020;
-      pointer-events: none;
-      filter: drop-shadow(0 0 18px rgba(255, 64, 129, 0.95));
-      transition: left 0.95s cubic-bezier(0.22, 1, 0.36, 1), top 0.95s cubic-bezier(0.22, 1, 0.36, 1), transform 0.95s ease;
-    `;
-    k1.style.cssText = baseCss + `left:${r1.left + r1.width / 2}px;top:${r1.top + r1.height / 2}px;`;
-    k2.style.cssText = baseCss + `left:${r2.left + r2.width / 2}px;top:${r2.top + r2.height / 2}px;`;
+    const baseCss =
+      "position: fixed;" +
+      "transform: translate(-50%, -50%) scale(0.7);" +
+      "font-size: 50px;" +
+      "z-index: 100020;" +
+      "pointer-events: none;" +
+      "filter: drop-shadow(0 0 18px rgba(255, 64, 129, 0.95));" +
+      "transition: left 0.9s cubic-bezier(0.22, 1, 0.36, 1), top 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s ease;";
+    k1.style.cssText = baseCss + "left:" + (r1.left + r1.width / 2) + "px;top:" + (r1.top + r1.height / 2) + "px;";
+    k2.style.cssText = baseCss + "left:" + (r2.left + r2.width / 2) + "px;top:" + (r2.top + r2.height / 2) + "px;";
 
     document.body.appendChild(k1);
     document.body.appendChild(k2);
 
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
-        k1.style.left = `${midX - 18}px`;
-        k1.style.top = `${midY}px`;
+        k1.style.left = (midX - 16) + "px";
+        k1.style.top = midY + "px";
         k1.style.transform = "translate(-50%, -50%) scale(1.3)";
 
-        k2.style.left = `${midX + 18}px`;
-        k2.style.top = `${midY}px`;
+        k2.style.left = (midX + 16) + "px";
+        k2.style.top = midY + "px";
         k2.style.transform = "translate(-50%, -50%) scale(1.3)";
       });
     });
@@ -4780,17 +4703,16 @@ setInterval(syncActiveSeatPlayers, 1000);
       k2.remove();
       const burst = document.createElement("div");
       burst.textContent = "💖";
-      burst.style.cssText = `
-        position: fixed;
-        left: ${midX}px;
-        top: ${midY}px;
-        transform: translate(-50%, -50%) scale(0.5);
-        font-size: 92px;
-        z-index: 100025;
-        pointer-events: none;
-        filter: drop-shadow(0 0 26px rgba(255, 23, 68, 1));
-        transition: transform 0.55s cubic-bezier(0.17, 0.89, 0.32, 1.49), opacity 0.55s ease;
-      `;
+      burst.style.cssText =
+        "position: fixed;" +
+        "left: " + midX + "px;" +
+        "top: " + midY + "px;" +
+        "transform: translate(-50%, -50%) scale(0.5);" +
+        "font-size: 92px;" +
+        "z-index: 100025;" +
+        "pointer-events: none;" +
+        "filter: drop-shadow(0 0 26px rgba(255, 23, 68, 1));" +
+        "transition: transform 0.5s cubic-bezier(0.17, 0.89, 0.32, 1.49), opacity 0.5s ease;";
       document.body.appendChild(burst);
       requestAnimationFrame(() => {
         burst.style.transform = "translate(-50%, -50%) scale(1.55)";
@@ -4799,24 +4721,23 @@ setInterval(syncActiveSeatPlayers, 1000);
         burst.style.opacity = "0";
         setTimeout(() => burst.remove(), 450);
       }, 650);
-    }, 950);
+    }, 900);
   }
 
   function showHeartBreak() {
     const midX = window.innerWidth / 2;
-    const midY = window.innerHeight * 0.45;
+    const midY = window.innerHeight * 0.44;
     const hb = document.createElement("div");
     hb.textContent = "💔";
-    hb.style.cssText = `
-      position: fixed;
-      left: ${midX}px;
-      top: ${midY}px;
-      transform: translate(-50%, -50%) scale(0.6);
-      font-size: 84px;
-      z-index: 100025;
-      pointer-events: none;
-      transition: transform 0.45s ease, opacity 0.45s ease;
-    `;
+    hb.style.cssText =
+      "position: fixed;" +
+      "left: " + midX + "px;" +
+      "top: " + midY + "px;" +
+      "transform: translate(-50%, -50%) scale(0.6);" +
+      "font-size: 84px;" +
+      "z-index: 100025;" +
+      "pointer-events: none;" +
+      "transition: transform 0.45s ease, opacity 0.45s ease;";
     document.body.appendChild(hb);
     requestAnimationFrame(() => {
       hb.style.transform = "translate(-50%, -50%) scale(1.3)";
@@ -4826,14 +4747,11 @@ setInterval(syncActiveSeatPlayers, 1000);
       setTimeout(() => hb.remove(), 450);
     }, 850);
   }
-
-  // Glavna petlja igre (koordinator je igrač koji je prvi u sortiranoj listi)
   async function tickKissKiss() {
     if (typeof DB_URL === "undefined" || typeof currentUser === "undefined" || !currentUser) return;
     const list = getTablePlayers();
     const box = ensureKissKissUI();
 
-    // Sakrij stari actionBar da se nikad ne meša sa ovim
     const oldBar = document.getElementById("actionBar");
     if (oldBar) oldBar.classList.add("hidden");
 
@@ -4855,17 +4773,17 @@ setInterval(syncActiveSeatPlayers, 1000);
       return;
     }
 
-    // Pokreni novu rundu ako nema aktivne ili je zastarela
+    // Pokreni novu rundu sa 3s najavom ako nema aktivne ili je zastarela
     if (!state || !state.roundId || now - Number(state.updatedAt || 0) > 25000) {
       if (isCoordinator) {
         const spinner = sorted[kkTurnIndex % sorted.length];
         kkTurnIndex++;
         const newState = {
           roundId: "kk_" + now,
-          phase: "BIDDING",
+          phase: "ANNOUNCE",
           spinnerName: spinner.name,
           spinnerGender: normGender(spinner.gender),
-          endsAt: now + 7000,
+          endsAt: now + 3000,
           updatedAt: now,
           bids: {}
         };
@@ -4874,13 +4792,37 @@ setInterval(syncActiveSeatPlayers, 1000);
       return;
     }
 
-    // === FAZA 1: PRIPREMA I POVEĆANJE ŠANSE (7s) ===
-    if (state.phase === "BIDDING") {
+    // === FAZA 1: NAJAVA KO JE SLEDEĆI NA REDU (3 SEKUNDE) ===
+    if (state.phase === "ANNOUNCE") {
+      const secLeft = Math.max(0, Math.ceil((Number(state.endsAt) - now) / 1000));
+      box.style.display = "block";
+      box.innerHTML =
+        '<div class="kk-top-row">' +
+          '<div class="kk-title">🍾 Sledeći na redu je: <b>' + state.spinnerName + '</b></div>' +
+          '<div class="kk-timer">⏳ ' + secLeft + 's</div>' +
+        '</div>' +
+        '<div class="kk-sub">Pripremite se za povećanje šanse...</div>';
+
+      if (isCoordinator && now >= Number(state.endsAt)) {
+        await fetch(DB_URL + "/kk_authentic.json", {
+          method: "PATCH",
+          body: JSON.stringify({
+            phase: "BIDDING",
+            endsAt: now + 8000,
+            updatedAt: now
+          })
+        }).catch(() => {});
+      }
+    }
+
+    // === FAZA 2: POVEĆANJE ŠANSE ZA POLJUBAC - SUPROTNI POL (8 SEKUNDI) ===
+    else if (state.phase === "BIDDING") {
       const secLeft = Math.max(0, Math.ceil((Number(state.endsAt) - now) / 1000));
       const spinLow = String(state.spinnerName || "").trim().toLowerCase();
       const spinGen = state.spinnerGender || "M";
       const myGen = normGender(currentUser.gender);
       const canBid = myLow !== spinLow && myGen !== spinGen;
+
       const bidsObj = state.bids || {};
       const validBids = Object.values(bidsObj).filter(b => b && b.name && normGender(b.gender) !== spinGen);
       validBids.sort((a, b) => Number(b.clicks || 0) - Number(a.clicks || 0));
@@ -4891,18 +4833,18 @@ setInterval(syncActiveSeatPlayers, 1000);
       box.style.display = "block";
       box.innerHTML =
         '<div class="kk-top-row">' +
-          '<div class="kk-title">🍾 <b>' + state.spinnerName + '</b> vrti flašu...</div>' +
+          '<div class="kk-title">🔥 Povećaj šansu za <b>' + state.spinnerName + '</b></div>' +
           '<div class="kk-timer">⏳ ' + secLeft + 's</div>' +
         '</div>' +
         (canBid
-          ? '<button id="kkBtnBoost" class="kk-btn kk-btn-boost" type="button">🔥 Povećaj šansu (20 🪙)</button>'
+          ? '<button id="kkBtnBoost" class="kk-btn kk-btn-boost" type="button">💋 Povećaj šansu za poljubac (20 🪙)</button>'
           : '<div class="kk-sub" style="margin-bottom:4px;color:#ffd54f;">' +
-              (myLow === spinLow ? 'Ti si na redu za okretanje!' : 'Čeka se okretanje flaše...') +
+              (myLow === spinLow ? 'Uskoro vrtiš flašu!' : 'Samo suprotni pol može da poveća šansu') +
             '</div>') +
         '<div class="kk-sub">' +
           (validBids.length > 0
             ? '🔥 Najveća šansa: <b>' + topBidName + '</b> (' + topBidClicks + 'x)'
-            : 'Niko suprotnog pola još nije povećao šansu') +
+            : 'Niko još nije povećao šansu') +
         '</div>';
 
       const boostBtn = document.getElementById("kkBtnBoost");
@@ -4936,7 +4878,7 @@ setInterval(syncActiveSeatPlayers, 1000);
             phase: "SPINNING",
             winnerName: winner.name,
             spunAt: now,
-            endsAt: now + 13500,
+            endsAt: now + 8200,
             updatedAt: now,
             votes: {}
           })
@@ -4944,7 +4886,7 @@ setInterval(syncActiveSeatPlayers, 1000);
       }
     }
 
-    // === FAZA 2 & 3: VRTENJE FLAŠE (3.2s) PA ODLUKA OBA IGRAČA (10s) ===
+    // === FAZA 3 & 4: VRTENJE FLAŠE (3.2s) PA ODLUKA OBA IGRAČA (5 SEKUNDI) ===
     else if (state.phase === "SPINNING") {
       if (kkHandledAnimRound !== state.roundId) {
         kkHandledAnimRound = state.roundId;
@@ -4990,7 +4932,7 @@ setInterval(syncActiveSeatPlayers, 1000);
       box.style.display = "block";
       box.innerHTML =
         '<div class="kk-top-row">' +
-          '<div class="kk-title">💋 Da li će biti poljupca?</div>' +
+          '<div class="kk-title">💋 Poljubi ili Preskoči?</div>' +
           '<div class="kk-timer">⏳ ' + secLeft + 's</div>' +
         '</div>' +
         '<div class="kk-pair-row">' +
@@ -5003,7 +4945,7 @@ setInterval(syncActiveSeatPlayers, 1000);
               '<button id="kkVoteKiss" class="kk-btn kk-btn-kiss" type="button">💋 Poljubi</button>' +
               '<button id="kkVoteSkip" class="kk-btn kk-btn-skip" type="button">❌ Preskoči</button>' +
             '</div>'
-          : '<div class="kk-sub">Čeka se odluka oba igrača...</div>');
+          : '<div class="kk-sub">Čeka se odluka oba igrača (5s)...</div>');
 
       const voteKissBtn = document.getElementById("kkVoteKiss");
       const voteSkipBtn = document.getElementById("kkVoteSkip");
@@ -5037,7 +4979,8 @@ setInterval(syncActiveSeatPlayers, 1000);
             body: JSON.stringify({
               phase: "RESULT",
               outcome: bothKissed ? "KISS" : "NO_KISS",
-              endsAt: now + 3200,
+              endsAt: now + 3000,
+              updatedAt: now
               updatedAt: now
             })
           }).catch(() => {});
@@ -5045,7 +4988,7 @@ setInterval(syncActiveSeatPlayers, 1000);
       }
     }
 
-    // === FAZA 4: REZULTAT I ANIMACIJA ===
+    // === FAZA 5: SUDAR POLJUBACA ILI ODBIJANJE (3 SEKUNDE) ===
     else if (state.phase === "RESULT") {
       if (kkHandledResultId !== state.roundId) {
         kkHandledResultId = state.roundId;
@@ -5076,10 +5019,10 @@ setInterval(syncActiveSeatPlayers, 1000);
         kkTurnIndex++;
         const nextState = {
           roundId: "kk_" + now,
-          phase: "BIDDING",
+          phase: "ANNOUNCE",
           spinnerName: spinner.name,
           spinnerGender: normGender(spinner.gender),
-          endsAt: now + 7000,
+          endsAt: now + 3000,
           updatedAt: now,
           bids: {}
         };
@@ -5088,10 +5031,11 @@ setInterval(syncActiveSeatPlayers, 1000);
     }
   }
 
-  setInterval(tickKissKiss, 900);
+  setInterval(tickKissKiss, 750);
 })();
 
-})();
+    
+        
 
 
 
