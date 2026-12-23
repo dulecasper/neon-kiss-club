@@ -49,17 +49,8 @@ const FRAMES = [
   { id: "frame-royal-boss", sr: "Kraljevski Zlatni", en: "Royal Gold", cost: 50000 }
 ];
 
-const INITIAL_BOTS = [
-  { id: "p2", name: "Elena", gender: "F", avatar: "💃", rankId: 5, coins: 12400, points: 1100, frame: "frame-neon-pink", clan: "VELVET", contribution: 1400 },
-  { id: "p3", name: "Marko", gender: "M", avatar: "🕺", rankId: 3, coins: 4200, points: 520, frame: "frame-cyber-blue", clan: "NIGHT", contribution: 900 },
-  { id: "p4", name: "Sofia", gender: "F", avatar: "👸", rankId: 9, coins: 85000, points: 4500, frame: "frame-diamond", clan: "VELVET", contribution: 3200 },
-  { id: "p5", name: "Luka", gender: "M", avatar: "😎", rankId: 2, coins: 3100, points: 210, frame: "frame-default", clan: "PULSE", contribution: 400 },
-  { id: "p6", name: "Mia", gender: "F", avatar: "🦋", rankId: 6, coins: 19000, points: 1800, frame: "frame-fire", clan: "VELVET", contribution: 1800 },
-  { id: "p7", name: "Stefan", gender: "M", avatar: "🔥", rankId: 11, coins: 30000, points: 3100, frame: "frame-cyber-blue", clan: "NIGHT", contribution: 2100 },
-  { id: "p8", name: "Nina", gender: "F", avatar: "🌸", rankId: 1, coins: 3000, points: 40, frame: "frame-default", clan: "PULSE", contribution: 150 },
-  { id: "p9", name: "Aleksa", gender: "M", avatar: "🦁", rankId: 7, coins: 24500, points: 2200, frame: "frame-fire", clan: "NIGHT", contribution: 1500 },
-  { id: "p10", name: "Tara", gender: "F", avatar: "✨", rankId: 4, coins: 8800, points: 980, frame: "frame-neon-pink", clan: "PULSE", contribution: 1100 }
-];
+const INITIAL_BOTS = [];
+
 
 const INITIAL_CLANS = [
   { tag: "VELVET", name: "Velvet Kiss", points: 6400 },
