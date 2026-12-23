@@ -511,7 +511,7 @@ document.getElementById("btnShop").onclick = () => {
   renderShop();
   const modal = document.getElementById("shopModal");
   modal.classList.add("active");
-  modal.style.cssText = "display:flex !important; position:fixed !important; inset:0 !important; width:100vw !important; height:100dvh !important; z-index:999999 !important; background:#0d0f1a !important; padding:0 !important; margin:0 !important; overflow-y:auto !important; align-items:flex-start !important; justify-content:center !important;";
+  modal.style.cssText = "display:flex !important; position:fixed !important; inset:0 !important; width:100vw !important; height:100dvh !important; z-index:9999999 !important; background:#0d0f1a !important; padding:0 !important; margin:0 !important; overflow-y:auto !important; align-items:flex-start !important; justify-content:center !important;";
   const box = modal.querySelector(".modal-box");
   if (box) {
     box.style.cssText = "width:100% !important; max-width:100% !important; min-height:100dvh !important; margin:0 !important; border-radius:0 !important; border:none !important; padding:16px 18px 80px 18px !important; box-sizing:border-box !important; background:#0d0f1a !important;";
