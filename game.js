@@ -234,11 +234,16 @@ function renderTableSeats() {
 }
 
 document.getElementById("btnSpin").onclick = () => {
-  const otherPlayers = players.filter(p => p.id !== "me");
-  const target = otherPlayers[Math.floor(Math.random() * otherPlayers.length)];
+  const myGender = (currentUser && currentUser.gender) ? currentUser.gender : "M";
+  const oppositePlayers = players.filter(p => p.id !== "me" && p.gender !== myGender);
+  const pool = oppositePlayers.length > 0 ? oppositePlayers : players.filter(p => p.id !== "me");
+  if (pool.length === 0) return;
+
+  const target = pool[Math.floor(Math.random() * pool.length)];
   const targetIndex = players.findIndex(p => p.id === target.id);
   const targetAngle = targetIndex * (360 / players.length);
-  currentRotation += 1440 + (targetAngle - (currentRotation % 360));
+  const delta = ((targetAngle - (currentRotation % 360)) + 360) % 360;
+  currentRotation += 1440 + delta;
   document.getElementById("bottleWrapper").style.transform = "rotate(" + currentRotation + "deg)";
   document.getElementById("actionBar").classList.add("hidden");
   document.getElementById("giftTray").classList.add("hidden");
@@ -246,9 +251,10 @@ document.getElementById("btnSpin").onclick = () => {
     selectedTargetPlayer = target;
     renderTableSeats();
     document.getElementById("actionBar").classList.remove("hidden");
-    document.getElementById("actionPrompt").innerHTML = "Flaša je pokazala na: <strong>" + target.name + "</strong> (" + getRankLabel(target.rankId, target.gender) + ")";
+    document.getElementById("actionPrompt").innerHTML = "Flaša je pokazala na: <strong>" + target.name + "</strong>";
   }, 3300);
 };
+
 
 document.getElementById("btnKiss").onclick = () => {
   if (!selectedTargetPlayer) return;
