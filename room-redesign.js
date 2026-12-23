@@ -4553,6 +4553,7 @@ setInterval(syncActiveSeatPlayers, 1000);
   ].join("\n");
   document.head.appendChild(css);
 })();
+}
 
   
 
