@@ -4789,7 +4789,7 @@ setInterval(syncActiveSeatPlayers, 1000);
     const list = getTablePlayers();
     const box = ensureKissKissUI();
 
-    const list = getTablePlayers();
+    
     const box = ensureKissKissUI();
 
     const oldBar = document.getElementById("actionBar");
