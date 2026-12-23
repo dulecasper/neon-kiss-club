@@ -4974,16 +4974,16 @@ setInterval(syncActiveSeatPlayers, 1000);
         const timedOut = (now >= Number(state.endsAt));
 
         if (bothKissed || anyoneSkipped || timedOut) {
-          await fetch(DB_URL + "/kk_authentic.json", {
-            method: "PATCH",
-            body: JSON.stringify({
-              phase: "RESULT",
-              outcome: bothKissed ? "KISS" : "NO_KISS",
-              endsAt: now + 3000,
-              updatedAt: now
-              updatedAt: now
-            })
-          }).catch(() => {});
+                 await fetch(DB_URL + "/kk_authentic.json", {
+         method: "PATCH",
+         body: JSON.stringify({
+           phase: "RESULT",
+           outcome: bothKissed ? "KISS" : "NO_KISS",
+           endsAt: now + 3000,
+           updatedAt: now
+         })
+       }).catch(() => {});
+
         }
       }
     }
