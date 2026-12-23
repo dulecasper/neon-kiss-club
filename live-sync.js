@@ -261,7 +261,8 @@ if (currentUser) renderTableSeats();
   // Automatsko napredovanje poenima (rangovi 2-5, kao i Legendary 16 i Mistik 17)
   checkAutoRankUp = function() {
     if (!currentUser || currentUser.rankId === 15 || currentUser.rankId === 99) return;
-    const autoRanks =;
+        const autoRanks = new Array(17, 16, 5, 4, 3, 2);
+
     for (const r of autoRanks) {
       const rankObj = RANKS.find(x => x.id === r);
       if (rankObj && currentUser.points >= rankObj.minPoints && currentUser.rankId < r) {
