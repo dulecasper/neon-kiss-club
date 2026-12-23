@@ -4004,6 +4004,226 @@ setInterval(() => {
   ensureCleanGalleryBtn();
   setInterval(ensureCleanGalleryBtn, 400);
 })();
+// === ZAKLJUČANE PARICE I SLIKE NA PROFILU + NOVI STATUS: "👑 ZLATNI NEON STATUS" ===
+(function initGoldenNeonStatusAndPrivacy() {
+  const GOLD_NEON_POINTS_REQ = 5000;
+  const GOLD_NEON_COIN_PRICE = 1500;
+
+  function isOwnerBoss(u) {
+    if (!u) return false;
+    const nm = String(u.name || "").trim().toLowerCase();
+    return u.isBoss === true || u.coins === Infinity || Number(u.rankId) === 99 || nm === "boss" || nm === "duki";
+  }
+
+  // Proveri da li igrač ima aktivan Zlatni Neon Status (ili je BOSS)
+  window.hasGoldenNeonStatus = function(u) {
+    const usr = u || (typeof currentUser !== "undefined" ? currentUser : null);
+    if (!usr) return false;
+    if (isOwnerBoss(usr)) return true;
+    const pts = Number(usr.points || usr.kisses || 0);
+    if (pts >= GOLD_NEON_POINTS_REQ) return true;
+    const uKey = String(usr.storageKey || usr.name || "").toLowerCase().replace(/[^a-z0-9]/g, "_");
+    const exp = Number(localStorage.getItem("nkc_gold_neon_exp_" + uKey) || usr.goldNeonUntil || 0);
+    return exp > Date.now();
+  };
+
+  // Dnevni bonus cipelica za Zlatni Neon Status (15 običnih + 5 zlatnih svaki dan!)
+  function grantDailyGoldenNeonShoes() {
+    if (typeof currentUser === "undefined" || !currentUser || !currentUser.name) return;
+    if (!window.hasGoldenNeonStatus(currentUser) || isOwnerBoss(currentUser)) return;
+
+    const today = new Date().toISOString().slice(0, 10);
+    const uKey = String(currentUser.storageKey || currentUser.name).toLowerCase().replace(/[^a-z0-9]/g, "_");
+    const lastDay = localStorage.getItem("nkc_gn_shoes_day_" + uKey);
+    if (lastDay === today) return;
+
+    localStorage.setItem("nkc_gn_shoes_day_" + uKey, today);
+    const invKey = "nk_shoes_inv_" + uKey;
+    let inv = { normal: 3, gold: 0, day: today };
+    try {
+      const old = JSON.parse(localStorage.getItem(invKey) || "null");
+      if (old) inv = old;
+    } catch (e) {}
+
+    inv.normal = Math.max(Number(inv.normal || 0), 15);
+    inv.gold = Math.max(Number(inv.gold || 0), 5);
+    inv.day = today;
+    try { localStorage.setItem(invKey, JSON.stringify(inv)); } catch (e) {}
+  }
+
+  // Prozor za kupovinu ili pregled Zlatnog Neon Statusa
+  window.openGoldenNeonModal = function() {
+    let m = document.getElementById("nkGoldenNeonModal");
+    if (m) m.remove();
+
+    const user = (typeof currentUser !== "undefined" && currentUser) ? currentUser : { name: "Igrač", coins: 0, points: 0 };
+    const active = window.hasGoldenNeonStatus(user);
+    const pts = Number(user.points || user.kisses || 0);
+
+    m = document.createElement("div");
+    m.id = "nkGoldenNeonModal";
+    m.style.cssText =
+      "position:fixed;inset:0;z-index:1000010;background:rgba(10,12,24,0.8);backdrop-filter:blur(6px);" +
+      "display:flex;align-items:center;justify-content:center;padding:16px;";
+
+    m.innerHTML =
+      '<div style="width:100%;max-width:410px;background:linear-gradient(160deg,#fffdf5,#fff4d6);border:2px solid #ffb300;border-radius:20px;padding:20px;color:#2c1e00;box-shadow:0 14px 36px rgba(0,0,0,0.4);">' +
+        '<div style="text-align:center;font-size:2.2rem;margin-bottom:4px;">👑</div>' +
+        '<div style="text-align:center;font-size:1.25rem;font-weight:900;color:#b26a00;">Zlatni Neon Status</div>' +
+        '<div style="text-align:center;font-size:0.82rem;color:#6d4c00;margin:4px 0 14px;">' +
+          (active ? "✅ Status je AKTIVAN na tvom profilu!" : "Otključaj ekskluzivne VIP privilegije u klubu") +
+        '</div>' +
+
+        '<div style="background:#ffffff;border:1px solid #ffe082;border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:0.85rem;line-height:1.6;">' +
+          '<div>👁️ <b>Vidiš ko ti je gledao profil</b> (lista posetilaca)</div>' +
+          '<div>🖼️ <b>Otključavaš i gledaš tuđe slike</b> na profilima</div>' +
+          '<div>👢 <b>Dnevno dobijaš 15 običnih + 5 zlatnih cipelica</b></div>' +
+          '<div>👑 <b>Zlatna kruna</b> pored tvog imena u Lobiju i sobama</div>' +
+        '</div>' +
+
+        '<div style="font-size:0.8rem;color:#5d4037;text-align:center;margin-bottom:12px;">' +
+          '⭐ Osvaja se besplatno na <b>' + GOLD_NEON_POINTS_REQ + ' poena</b> (tvoji poeni: <b>' + pts + '</b>)' +
+        '</div>' +
+
+        (active
+          ? '<button type="button" id="nkCloseGnBtn" style="width:100%;padding:11px;border:none;border-radius:12px;background:linear-gradient(135deg,#ffb300,#fb8c00);color:#fff;font-weight:900;font-size:0.92rem;cursor:pointer;">✨ Super, zatvori</button>'
+          : '<button type="button" id="nkBuyGnCoinsBtn" style="width:100%;padding:12px;margin-bottom:8px;border:none;border-radius:12px;background:linear-gradient(135deg,#ffb300,#f57c00);color:#fff;font-weight:900;font-size:0.92rem;cursor:pointer;box-shadow:0 4px 12px rgba(245,124,0,0.35);">👑 Kupi Zlatni Neon (' + GOLD_NEON_COIN_PRICE + ' 🪙 / 30 dana)</button>' +
+            '<button type="button" id="nkCloseGnBtn" style="width:100%;padding:9px;border:none;border-radius:10px;background:rgba(0,0,0,0.08);color:#4e342e;font-weight:700;cursor:pointer;">Zatvori</button>'
+        ) +
+      '</div>';
+
+    document.body.appendChild(m);
+    document.getElementById("nkCloseGnBtn").onclick = () => m.remove();
+    m.onclick = ev => { if (ev.target === m) m.remove(); };
+
+    const buyBtn = document.getElementById("nkBuyGnCoinsBtn");
+    if (buyBtn) {
+      buyBtn.onclick = function() {
+        if (Number(user.coins || 0) < GOLD_NEON_COIN_PRICE) {
+          alert("Nemaš dovoljno novčića (" + GOLD_NEON_COIN_PRICE + " 🪙) za Zlatni Neon Status!");
+          return;
+        }
+        user.coins = Number(user.coins || 0) - GOLD_NEON_COIN_PRICE;
+        const uKey = String(user.storageKey || user.name || "").toLowerCase().replace(/[^a-z0-9]/g, "_");
+        const until = Date.now() + 30 * 24 * 60 * 60 * 1000;
+        user.goldNeonUntil = until;
+        try { localStorage.setItem("nkc_gold_neon_exp_" + uKey, String(until)); } catch (e) {}
+
+        if (typeof updateHeaderUI === "function") updateHeaderUI();
+        if (typeof DB_URL !== "undefined" && typeof myDbKey !== "undefined" && myDbKey) {
+          fetch(DB_URL + "/players/" + myDbKey + ".json", {
+            method: "PATCH",
+            body: JSON.stringify({ coins: user.coins, goldNeonUntil: until })
+          }).catch(() => {});
+        }
+        grantDailyGoldenNeonShoes();
+        m.remove();
+        alert("👑 Čestitamo! Aktiviran je Zlatni Neon Status (15 običnih + 5 zlatnih cipelica dnevno)!");
+      };
+    }
+  };
+
+  // Dodaj dugme "👑 Zlatni Neon" u Lobi pored novčića i zvezdice
+  function injectGoldenNeonBadgeInLobby() {
+    const ptsBadge = document.getElementById("nkWlPointsVal");
+    if (!ptsBadge || !ptsBadge.parentElement || !ptsBadge.parentElement.parentElement) return;
+    const row = ptsBadge.parentElement.parentElement;
+
+    let gnPill = document.getElementById("nkWlGoldNeonPill");
+    if (!gnPill) {
+      gnPill = document.createElement("button");
+      gnPill.type = "button";
+      gnPill.id = "nkWlGoldNeonPill";
+      gnPill.style.cssText =
+        "display:inline-flex;align-items:center;gap:5px;background:linear-gradient(135deg,#fff8e1,#ffecb3);" +
+        "border:1.5px solid #ffb300;padding:5px 11px;border-radius:20px;font-size:0.82rem;font-weight:900;" +
+        "color:#995c00;cursor:pointer;box-shadow:0 2px 6px rgba(255,179,0,0.22);";
+      gnPill.onclick = () => window.openGoldenNeonModal();
+      row.appendChild(gnPill);
+    }
+
+    const active = window.hasGoldenNeonStatus();
+    gnPill.innerHTML = active ? "👑 Zlatni Neon ✅" : "👑 Zlatni Neon";
+  }
+
+  // Zabeleži ko je gledao profil i zaštiti parice + slike kad se otvori tuđi profil
+  function protectProfileModalPrivacy() {
+    const profModal = document.getElementById("profileModal");
+    if (!profModal || profModal.classList.contains("hidden") || profModal.style.display === "none") return;
+
+    const nameEl = document.getElementById("profName");
+    if (!nameEl) return;
+    const cl = nameEl.cloneNode(true);
+    cl.querySelectorAll("svg, span, img, button").forEach(x => x.remove());
+    const viewedName = (cl.textContent || "").trim();
+    if (!viewedName) return;
+
+    const me = (typeof currentUser !== "undefined" && currentUser) ? currentUser : {};
+    const myName = String(me.name || "").trim();
+    const isSelf = myName && myName.toLowerCase() === viewedName.toLowerCase();
+    const iAmBoss = isOwnerBoss(me);
+    const iHaveGoldNeon = window.hasGoldenNeonStatus(me);
+
+    // 1. Zabeleži posetu profilu u Firebase (ako gledaš tuđi profil)
+    const visitSig = viewedName + "_" + myName;
+    if (!isSelf && myName && profModal._lastVisitSig !== visitSig && typeof DB_URL !== "undefined") {
+      profModal._lastVisitSig = visitSig;
+      const targetKey = viewedName.toLowerCase().replace(/[^a-z0-9]/g, "_");
+      fetch(DB_URL + "/profile_views/" + targetKey + "/" + Date.now() + ".json", {
+        method: "PUT",
+        body: JSON.stringify({ viewer: myName, time: Date.now() })
+      }).catch(() => {});
+    }
+
+    // 2. Zaključaj PARICE na tuđem profilu (vidi samo vlasnik tog profila i ti kao BOSS)
+    profModal.querySelectorAll("div, span, p, b, strong").forEach(el => {
+      if (el.children.length === 0 && /novči|coins|🪙/i.test(el.textContent || "") && /\d+|∞/.test(el.textContent || "")) {
+        if (!isSelf && !iAmBoss) {
+          el.textContent = "🪙 🔒 Zaključano";
+        }
+      }
+    });
+
+    // 3. Zaključaj SLIKE na tuđem profilu (vidi vlasnik profila, BOSS i Zlatni Neon Status)
+    const canSeePhotos = isSelf || iAmBoss || iHaveGoldNeon;
+    let lockBox = document.getElementById("nkProfilePhotosPrivacyBox");
+    if (!lockBox) {
+      lockBox = document.createElement("div");
+      lockBox.id = "nkProfilePhotosPrivacyBox";
+      lockBox.style.cssText = "margin-top:10px;padding:10px 12px;border-radius:12px;text-align:center;font-size:0.8rem;";
+      const bodyTarget = profModal.querySelector(".modal-content, .profile-card") || profModal;
+      bodyTarget.appendChild(lockBox);
+    }
+      if (isSelf && (iHaveGoldNeon || iAmBoss) && typeof DB_URL !== "undefined") {
+        const myKey = myName.toLowerCase().replace(/[^a-z0-9]/g, "_");
+        if (!lockBox._loadedViews) {
+          lockBox._loadedViews = true;
+          fetch(DB_URL + "/profile_views/" + myKey + ".json?t=" + Date.now())
+            .then(r => r.json())
+            .then(data => {
+              const list = data ? Object.values(data).reverse().slice(0, 6) : new Array();
+              lockBox.style.background = "rgba(255,215,0,0.12)";
+              lockBox.style.border = "1px solid rgba(255,215,0,0.45)";
+              lockBox.style.color = "#fff8e1";
+              lockBox.innerHTML = list.length > 0
+                ? ("👁️ <b>Ko ti je gledao profil:</b> " + list.map(v => v.viewer).join(", "))
+                : "👁️ <b>Ko ti je gledao profil:</b> Još niko nije posetio tvoj profil.";
+            })
+            .catch(() => {});
+        }
+      } else {
+        lockBox.innerHTML = "";
+      }
+    }
+  }
+
+  grantDailyGoldenNeonShoes();
+  setInterval(() => {
+    grantDailyGoldenNeonShoes();
+    injectGoldenNeonBadgeInLobby();
+    protectProfileModalPrivacy();
+  }, 700);
+})();
 
   
 
