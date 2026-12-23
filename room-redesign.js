@@ -1991,11 +1991,13 @@ setInterval(() => {
       const spinnerId = (spinner.id === "me" && typeof myDbKey !== "undefined" && myDbKey) ? myDbKey : (spinner.id || spinner.name);
       const newRound = {
         roundId: "rnd_" + now + "_" + Math.floor(Math.random() * 9999),
-        phase: "BIDDING",
+                phase: "BIDDING",
         spinnerId: spinnerId,
         spinnerName: spinner.name,
+        spinnerGender: spinner.gender || "M",
         startedAt: now,
         endsAt: now + 10000
+
       };
       await fetch(DB_URL + "/kiss_round.json", {
         method: "PUT",
