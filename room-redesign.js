@@ -4581,36 +4581,6 @@ setInterval(syncActiveSeatPlayers, 1000);
     }
   }, 1500);
 
-  // Automatski prihvati poljubac u ime bota posle 4s da bi video let poljupca
-  let lastBotKissRound = "";
-  setInterval(() => {
-    if (typeof DB_URL === "undefined" || typeof INITIAL_BOTS === "undefined") return;
-    const botNames = INITIAL_BOTS.slice(0, 2).map(b => String(b.name || "").trim().toLowerCase());
-    fetch(DB_URL + "/kiss_round.json?t=" + Date.now())
-      .then(r => r.json())
-      .then(rRes => {
-        if (!rRes || rRes.phase !== "SPINNING" || !rRes.roundId || rRes.roundId === lastBotKissRound) return;
-        const sLow = String(rRes.spinnerName || "").trim().toLowerCase();
-        const wLow = String(rRes.winnerName || "").trim().toLowerCase();
-        if (botNames.includes(sLow) || botNames.includes(wLow)) {
-          lastBotKissRound = rRes.roundId;
-          setTimeout(() => {
-            fetch(DB_URL + "/kiss_round_result.json", {
-              method: "PUT",
-              body: JSON.stringify({
-                id: "res_" + Date.now(),
-                result: "KISS",
-                fromName: rRes.spinnerName,
-                toName: rRes.winnerName,
-                ts: Date.now()
-              })
-            }).catch(() => {});
-          }, 4200);
-        }
-      })
-      .catch(() => {});
-  }, 1500);
-})();
 
 
   
