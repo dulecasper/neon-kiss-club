@@ -4597,17 +4597,43 @@ setInterval(syncActiveSeatPlayers, 1000);
     return "M";
   }
 
-  function getTablePlayers() {
-    if (typeof players === "undefined" || !Array.isArray(players)) return [];
+    function getTablePlayers() {
     const seen = new Set();
-    return players.filter(p => {
-      if (!p || !p.name) return false;
-      const key = String(p.name).trim().toLowerCase();
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
+    const result = [];
+    if (typeof players !== "undefined" && Array.isArray(players)) {
+      players.forEach(p => {
+        if (!p || !p.name) return;
+        const key = String(p.name).trim().toLowerCase();
+        if (seen.has(key)) return;
+        seen.add(key);
+        result.push(p);
+      });
+    }
+    if (result.length < 3) {
+      document.querySelectorAll("#seatsContainer .seat").forEach((s, idx) => {
+        const tag = s.querySelector(".seat-name, .seat-name-tag");
+        const nm = tag ? tag.textContent.trim() : "";
+        if (!nm || /slobodno|prazno|\+/i.test(nm)) return;
+        const key = nm.toLowerCase();
+        if (seen.has(key)) return;
+        seen.add(key);
+        result.push({ name: nm, gender: s.dataset.gender || "M", seatIndex: idx });
+      });
+    }
+    // Sakrij staru ljubičastu pilulu "Na redu:" i staro dugme ZAVRTI FLAŠU kad su 3+ igrača
+    if (result.length >= 3) {
+      const spinBtn = document.getElementById("btnSpin");
+      if (spinBtn) spinBtn.style.setProperty("display", "none", "important");
+      document.querySelectorAll("div, span, p").forEach(el => {
+        if (el.children.length === 0 && el.textContent && el.textContent.includes("Na redu:")) {
+          const pill = el.closest("div") || el;
+          pill.style.setProperty("display", "none", "important");
+        }
+      });
+    }
+    return result;
   }
+
 
   function ensureKissKissUI() {
     let box = document.getElementById("kkAuthenticBox");
