@@ -4783,7 +4783,12 @@ setInterval(syncActiveSeatPlayers, 1000);
     }, 850);
   }
   async function tickKissKiss() {
-    if (typeof DB_URL === "undefined" || typeof currentUser === "undefined" || !currentUser) return;
+      async function tickKissKiss() {
+    const dbUrl = (typeof DB_URL !== "undefined" && DB_URL) || window.DB_URL || window.FIREBASE_DB_URL || "https://firebasedatabase.app";
+    const me = (typeof currentUser !== "undefined" && currentUser) || window.currentUser || { name: (document.querySelector("#headerUserName, .profile-name") || {}).textContent || "BOSS", gender: "M" };
+    const list = getTablePlayers();
+    const box = ensureKissKissUI();
+
     const list = getTablePlayers();
     const box = ensureKissKissUI();
 
