@@ -4556,6 +4556,61 @@ setInterval(syncActiveSeatPlayers, 1000);
   document.head.appendChild(css);
 })();
 })();
+// === PRIVREMENI TEST: UKLJUČI 2 POSTOJEĆA BOTA IZ INITIAL_BOTS KAD SI SAM U SOBI ===
+(function enableInitialBotsForTest() {
+  setInterval(() => {
+    if (typeof players === "undefined" || typeof INITIAL_BOTS === "undefined" || !Array.isArray(INITIAL_BOTS)) return;
+    const realPlayers = players.filter(p => !String(p.id || "").startsWith("bot"));
+
+    // Ako je samo 1 pravi igrač za stolom, ubaci prva 2 bota iz INITIAL_BOTS
+    if (realPlayers.length === 1 && players.length < 3) {
+      INITIAL_BOTS.slice(0, 2).forEach((b, i) => {
+        const botId = b.id || ("bot_test_" + i);
+        if (!players.some(p => p.id === botId)) {
+          players.push(Object.assign({}, b, { id: botId }));
+        }
+      });
+      if (typeof renderTableSeats === "function") renderTableSeats();
+    }
+    // Čim uđe drugi pravi igrač, skloni botove sa stola
+    else if (realPlayers.length >= 2 && players.some(p => String(p.id || "").startsWith("bot"))) {
+      for (let i = players.length - 1; i >= 0; i--) {
+        if (String(players[i].id || "").startsWith("bot")) players.splice(i, 1);
+      }
+      if (typeof renderTableSeats === "function") renderTableSeats();
+    }
+  }, 1500);
+
+  // Automatski prihvati poljubac u ime bota posle 4s da bi video let poljupca
+  let lastBotKissRound = "";
+  setInterval(() => {
+    if (typeof DB_URL === "undefined" || typeof INITIAL_BOTS === "undefined") return;
+    const botNames = INITIAL_BOTS.slice(0, 2).map(b => String(b.name || "").trim().toLowerCase());
+    fetch(DB_URL + "/kiss_round.json?t=" + Date.now())
+      .then(r => r.json())
+      .then(rRes => {
+        if (!rRes || rRes.phase !== "SPINNING" || !rRes.roundId || rRes.roundId === lastBotKissRound) return;
+        const sLow = String(rRes.spinnerName || "").trim().toLowerCase();
+        const wLow = String(rRes.winnerName || "").trim().toLowerCase();
+        if (botNames.includes(sLow) || botNames.includes(wLow)) {
+          lastBotKissRound = rRes.roundId;
+          setTimeout(() => {
+            fetch(DB_URL + "/kiss_round_result.json", {
+              method: "PUT",
+              body: JSON.stringify({
+                id: "res_" + Date.now(),
+                result: "KISS",
+                fromName: rRes.spinnerName,
+                toName: rRes.winnerName,
+                ts: Date.now()
+              })
+            }).catch(() => {});
+          }, 4200);
+        }
+      })
+      .catch(() => {});
+  }, 1500);
+})();
 
 
   
