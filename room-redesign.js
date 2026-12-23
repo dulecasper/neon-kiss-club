@@ -2121,19 +2121,35 @@ setInterval(() => {
               : activePlayers.find(p => String(p.name).trim().toLowerCase() === spinLow) || targetPlayer;
             if (typeof selectedTargetPlayer !== "undefined") selectedTargetPlayer = partner;
 
-            const actionBar = document.getElementById("actionBar");
-            const promptEl = document.getElementById("actionPrompt");
-            const btnKiss = document.getElementById("btnKiss");
-            if (actionBar && promptEl) {
-              actionBar.classList.remove("hidden");
-              actionBar.style.display = "block";
-              promptEl.innerHTML = "💋 <b>" + rRes.spinnerName + "</b> & <b>" + rRes.winnerName + "</b> — Poljubac?";
-              if (btnKiss) btnKiss.style.display = "inline-block";
-              wireRejectButton();
+                      const actionBar = document.getElementById("actionBar");
+          const promptEl = document.getElementById("actionPrompt");
+          const btnKiss = document.getElementById("btnKiss");
+          if (actionBar && promptEl) {
+            actionBar.classList.remove("hidden");
+            actionBar.style.display = "block";
+            promptEl.innerHTML = "💋 <b>" + rRes.spinnerName + "</b> & <b>" + rRes.winnerName + "</b> — poljubac?";
+            if (btnKiss) {
+              btnKiss.style.display = "inline-block";
+              btnKiss.onclick = function() {
+                actionBar.classList.add("hidden");
+                actionBar.style.display = "none";
+                if (typeof DB_URL !== "undefined") {
+                  fetch(DB_URL + "/kiss_round_result.json", {
+                    method: "PUT",
+                    body: JSON.stringify({
+                      id: "res_" + Date.now(),
+                      result: "KISS",
+                      fromName: rRes.spinnerName,
+                      toName: rRes.winnerName,
+                      ts: Date.now()
+                    })
+                  }).catch(() => {});
+                }
+              };
             }
+            wireRejectButton();
           }
-        }, 3300);
-      }
+
 
       if (amICoordinator && now - Number(rRes.spunAt || now) > 11000) {
         const actionBar = document.getElementById("actionBar");
@@ -2149,6 +2165,57 @@ setInterval(() => {
     }
   }
 
+          function flyKissBetweenPlayers(fromName, toName) {
+    const seats = Array.from(document.querySelectorAll("#seatsContainer .seat"));
+    const findSeat = (name) => seats.find(s => {
+      const tag = s.querySelector(".seat-name, .seat-name-tag");
+      return tag && tag.textContent.trim().toLowerCase().includes(String(name || "").trim().toLowerCase());
+    });
+    const fromSeat = findSeat(fromName);
+    const toSeat = findSeat(toName);
+    if (!fromSeat || !toSeat) {
+      showCenterEmoji("💋", 130);
+      return;
+    }
+    const r1 = fromSeat.getBoundingClientRect();
+    const r2 = toSeat.getBoundingClientRect();
+    const startX = r1.left + r1.width / 2;
+    const startY = r1.top + r1.height / 2;
+    const endX = r2.left + r2.width / 2;
+    const endY = r2.top + r2.height / 2;
+
+    const kissEl = document.createElement("div");
+    kissEl.textContent = "💋";
+    kissEl.style.cssText = `
+      position: fixed;
+      left: ${startX}px;
+      top: ${startY}px;
+      transform: translate(-50%, -50%) scale(0.6);
+      font-size: 54px;
+      z-index: 100010;
+      pointer-events: none;
+      filter: drop-shadow(0 0 18px rgba(255, 64, 129, 0.95));
+      transition: left 1.15s cubic-bezier(0.22, 1, 0.36, 1), top 1.15s cubic-bezier(0.22, 1, 0.36, 1), transform 1.15s ease;
+    `;
+    document.body.appendChild(kissEl);
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        kissEl.style.left = `${endX}px`;
+        kissEl.style.top = `${endY}px`;
+        kissEl.style.transform = "translate(-50%, -50%) scale(1.45)";
+      });
+    });
+
+    setTimeout(() => {
+      kissEl.textContent = "💖";
+      kissEl.style.transform = "translate(-50%, -50%) scale(1.9)";
+      kissEl.style.opacity = "0";
+      kissEl.style.transition = "transform 0.45s ease, opacity 0.45s ease";
+      setTimeout(() => kissEl.remove(), 460);
+    }, 1150);
+  }
+
   let lastResId = "";
   setInterval(() => {
     runCoordinatorTick();
@@ -2161,12 +2228,16 @@ setInterval(() => {
           if (Date.now() - Number(res.ts || 0) > 8000) return;
           if (res.result === "REJECT") {
             showCenterEmoji("💔", 130);
+          } else if (res.result === "KISS") {
+            flyKissBetweenPlayers(res.fromName, res.toName);
           }
         })
         .catch(() => {});
     }
   }, 1000);
 })();
+
+
 // === POPRAVKA: UČITAJ AKTIVNE IGRAČE IZ BAZE / STOLICA DA BI SE FLAŠA AUTOMATSKI VRTELA KAD JE 3+ IGRAČA ===
 (function bridgePlayersForAutoBottle() {
   function syncActiveSeatPlayers() {
