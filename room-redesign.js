@@ -3754,6 +3754,214 @@ setInterval(() => {
   s.textContent = "#nkClubLobbyScreen { display: none !important; visibility: hidden !important; pointer-events: none !important; }";
   document.head.appendChild(s);
 })();
+// === DUGME "🖼️ SLIKE" U LOBIJU + GALERIJA ZA UBACIVANJE I PREGLED SLIKA ===
+(function initLobbyPhotoGallery() {
+  function compressGalleryPhoto(file, maxW) {
+    return new Promise(resolve => {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/jpeg", 0.78));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function getUserStorageInfo() {
+    const user = (typeof currentUser !== "undefined" && currentUser) ? currentUser : { name: "Igrač" };
+    const uKey = String(user.storageKey || user.name || "guest").toLowerCase().replace(/[^a-z0-9]/g, "_");
+    return { user, uKey, lsKey: "nkc_gallery_" + uKey };
+  }
+
+  function loadUserPhotos() {
+    const { user, lsKey } = getUserStorageInfo();
+    try {
+      const arr = JSON.parse(localStorage.getItem(lsKey) || "[]");
+      if (Array.isArray(arr)) return arr;
+    } catch (e) {}
+    return Array.isArray(user.gallery) ? user.gallery : [];
+  }
+
+  function saveUserPhotos(photos) {
+    const { user, lsKey } = getUserStorageInfo();
+    try { localStorage.setItem(lsKey, JSON.stringify(photos)); } catch (e) {}
+    if (user) {
+      user.gallery = photos;
+      try {
+        if (user.storageKey) {
+          const saved = JSON.parse(localStorage.getItem(user.storageKey) || "{}");
+          saved.gallery = photos;
+          localStorage.setItem(user.storageKey, JSON.stringify(saved));
+        }
+      } catch (e) {}
+      if (typeof DB_URL !== "undefined" && typeof myDbKey !== "undefined" && myDbKey) {
+        fetch(DB_URL + "/players/" + myDbKey + "/gallery.json", {
+          method: "PUT",
+          body: JSON.stringify(photos)
+        }).catch(() => {});
+      }
+    }
+  }
+
+  function openLobbyPhotosModal() {
+    let modal = document.getElementById("nkLobbyPhotosModal");
+    if (modal) modal.remove();
+
+    const isEn = window.nkcLang === "en";
+    const photos = loadUserPhotos();
+
+    modal = document.createElement("div");
+    modal.id = "nkLobbyPhotosModal";
+    modal.style.cssText =
+      "position:fixed;inset:0;z-index:1000000;background:rgba(15,18,30,0.75);backdrop-filter:blur(6px);" +
+      "display:flex;align-items:center;justify-content:center;padding:14px;";
+
+    modal.innerHTML =
+      '<div style="width:100%;max-width:460px;max-height:86vh;background:#ffffff;border-radius:18px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 14px 36px rgba(0,0,0,0.35);color:#1e1e2f;">' +
+        '<div style="padding:14px 16px;border-bottom:1px solid #eceef4;display:flex;align-items:center;justify-content:space-between;">' +
+          '<div style="font-size:1.05rem;font-weight:900;color:#e91e63;">🖼️ ' + (isEn ? "My Photos" : "Moje slike") + ' (' + photos.length + ')</div>' +
+          '<button type="button" id="nkClosePhotosModal" style="border:none;background:#f5f6fa;color:#1e1e2f;width:32px;height:32px;border-radius:50%;font-weight:900;cursor:pointer;">✕</button>' +
+        '</div>' +
+
+        '<div style="padding:12px 16px;border-bottom:1px solid #eceef4;background:#fff8fb;">' +
+          '<div id="nkAddPhotoWrap" style="position:relative;width:100%;padding:11px;border-radius:12px;background:linear-gradient(135deg,#e91e63,#c2185b);color:#fff;font-weight:800;font-size:0.9rem;text-align:center;cursor:pointer;box-shadow:0 3px 10px rgba(233,30,99,0.3);overflow:hidden;">' +
+            '➕ ' + (isEn ? "Upload New Photo" : "Ubaci novu sliku") +
+            '<input type="file" id="nkGalleryFileInp" accept="image/*" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:5;" />' +
+          '</div>' +
+        '</div>' +
+
+        '<div id="nkPhotosGrid" style="padding:14px;overflow-y:auto;display:grid;grid-template-columns:repeat(2,1fr);gap:10px;">' +
+          (photos.length === 0
+            ? '<div style="grid-column:1/-1;text-align:center;padding:28px 10px;color:#788292;font-size:0.86rem;">' +
+                (isEn ? "No photos yet. Tap the button above to add your first photo!" : "Još nemaš ubačenih slika. Dodirni dugme iznad da dodaš prvu sliku!") +
+              '</div>'
+            : photos.map((src, idx) =>
+                '<div style="position:relative;border-radius:12px;overflow:hidden;border:1px solid #eceef4;background:#f5f6fa;aspect-ratio:1/1;">' +
+                  '<img src="' + src + '" data-idx="' + idx + '" class="nk-gal-thumb" style="width:100%;height:100%;object-fit:cover;cursor:pointer;" />' +
+                  '<div style="position:absolute;bottom:6px;left:6px;right:6px;display:flex;justify-content:space-between;gap:4px;">' +
+                    '<button type="button" data-setav="' + idx + '" style="flex:1;padding:5px 6px;border:none;border-radius:8px;background:rgba(255,255,255,0.92);color:#1e1e2f;font-size:0.7rem;font-weight:800;cursor:pointer;">👤 ' + (isEn ? "Avatar" : "Profilna") + '</button>' +
+                    '<button type="button" data-del="' + idx + '" style="padding:5px 8px;border:none;border-radius:8px;background:rgba(229,57,53,0.92);color:#fff;font-size:0.72rem;font-weight:800;cursor:pointer;">🗑️</button>' +
+                  '</div>' +
+                '</div>'
+              ).join('')
+          ) +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(modal);
+
+    document.getElementById("nkClosePhotosModal").onclick = () => modal.remove();
+    modal.onclick = ev => { if (ev.target === modal) modal.remove(); };
+
+    // Dodavanje nove slike
+    document.getElementById("nkGalleryFileInp").onchange = async function(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const dataUrl = await compressGalleryPhoto(file, 650);
+      const list = loadUserPhotos();
+      list.unshift(dataUrl);
+      if (list.length > 12) list.pop();
+      saveUserPhotos(list);
+      openLobbyPhotosModal();
+    };
+
+    // Postavljanje slike kao profilne
+    modal.querySelectorAll("[data-setav]").forEach(btn => {
+      btn.onclick = function() {
+        const idx = Number(btn.getAttribute("data-setav"));
+        const list = loadUserPhotos();
+        const chosen = list[idx];
+        if (!chosen) return;
+        if (typeof currentUser !== "undefined" && currentUser) {
+          currentUser.photo = chosen;
+          currentUser.avatarUrl = chosen;
+          try {
+            if (currentUser.storageKey) {
+              const saved = JSON.parse(localStorage.getItem(currentUser.storageKey) || "{}");
+              saved.photo = chosen;
+              saved.avatarUrl = chosen;
+              localStorage.setItem(currentUser.storageKey, JSON.stringify(saved));
+            }
+          } catch (err) {}
+          if (typeof DB_URL !== "undefined" && typeof myDbKey !== "undefined" && myDbKey) {
+            fetch(DB_URL + "/players/" + myDbKey + "/photo.json", {
+              method: "PUT",
+              body: JSON.stringify(chosen)
+            }).catch(() => {});
+          }
+        }
+        const avWrap = document.getElementById("nkWlAvatarWrap");
+        if (avWrap) {
+          const inp = avWrap.querySelector("input");
+          avWrap.innerHTML = '<img src="' + chosen + '" style="width:100%;height:100%;object-fit:cover;" />';
+          if (inp) avWrap.appendChild(inp);
+        }
+        alert(isEn ? "Profile photo updated!" : "Profilna slika je uspešno postavljena!");
+      };
+    });
+
+    // Brisanje slike
+    modal.querySelectorAll("[data-del]").forEach(btn => {
+      btn.onclick = function() {
+        const idx = Number(btn.getAttribute("data-del"));
+        const list = loadUserPhotos();
+        list.splice(idx, 1);
+        saveUserPhotos(list);
+        openLobbyPhotosModal();
+      };
+    });
+
+    // Pregled slike preko celog ekrana
+    modal.querySelectorAll(".nk-gal-thumb").forEach(img => {
+      img.onclick = function() {
+        const full = document.createElement("div");
+        full.style.cssText = "position:fixed;inset:0;z-index:1000005;background:rgba(0,0,0,0.92);display:flex;align-items:center;justify-content:center;padding:16px;";
+        full.innerHTML = '<img src="' + img.src + '" style="max-width:100%;max-height:92vh;border-radius:12px;" />';
+        full.onclick = () => full.remove();
+        document.body.appendChild(full);
+      };
+    });
+  }
+
+  // Pretvori dugme #nkWlProfileBtn u dugme "🖼️ Slike" i prikaži ga
+  function syncPhotosButtonInLobby() {
+    const lobby = document.getElementById("nkWhiteLobbyScreen");
+    if (!lobby) return;
+    const btn = document.getElementById("nkWlProfileBtn");
+    if (!btn) return;
+
+    const isEn = window.nkcLang === "en";
+    const count = loadUserPhotos().length;
+    btn.style.setProperty("display", "inline-flex", "important");
+    btn.style.alignItems = "center";
+    btn.style.gap = "5px";
+    btn.style.background = "#fff0f5";
+    btn.style.border = "1px solid #f8bbd0";
+    btn.style.color = "#c2185b";
+    btn.style.padding = "9px 14px";
+    btn.style.fontSize = "0.92rem";
+    btn.innerHTML = '<span style="font-size:1.15rem;">🖼️</span>' + (isEn ? "Photos" : "Slike") + " (" + count + ")";
+
+    if (!btn._photosWired) {
+      btn._photosWired = true;
+      btn.addEventListener("click", function(e) {
+        e.stopImmediatePropagation();
+        openLobbyPhotosModal();
+      }, true);
+    }
+  }
+
+  syncPhotosButtonInLobby();
+  setInterval(syncPhotosButtonInLobby, 500);
+})();
 
   
 
