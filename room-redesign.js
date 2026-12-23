@@ -4335,6 +4335,152 @@ setInterval(() => {
   renderSolidHeader();
   setInterval(renderSolidHeader, 600);
 })();
+// === DIREKTNO "+" ZA GALERIJU SLIKA (BEZ PLUS-A NA PROFILNOJ SLICI) ===
+(function directGalleryPlusFix() {
+  // Ukloni plus sa profilne slike ako postoji
+  const hideAvPlus = document.createElement("style");
+  hideAvPlus.textContent = "#nkWlAvatarPlusBadge { display: none !important; }";
+  document.head.appendChild(hideAvPlus);
+
+  function compressGalImg(file) {
+    return new Promise(resolve => {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const scale = Math.min(1, 650 / img.width);
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/jpeg", 0.78));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function getGalKey() {
+    const user = (typeof currentUser !== "undefined" && currentUser) ? currentUser : { name: "Igrač" };
+    const uKey = String(user.storageKey || user.name || "guest").toLowerCase().replace(/[^a-z0-9]/g, "_");
+    return { user, uKey, lsKey: "nkc_gallery_" + uKey };
+  }
+
+  function readGal() {
+    const { user, lsKey } = getGalKey();
+    try {
+      const arr = JSON.parse(localStorage.getItem(lsKey) || "[]");
+      if (Array.isArray(arr)) return arr;
+    } catch (e) {}
+    return Array.isArray(user.gallery) ? user.gallery : new Array();
+  }
+
+  function writeGal(list) {
+    const { user, lsKey } = getGalKey();
+    try { localStorage.setItem(lsKey, JSON.stringify(list)); } catch (e) {}
+    if (user) {
+      user.gallery = list;
+      if (typeof DB_URL !== "undefined" && typeof myDbKey !== "undefined" && myDbKey) {
+        fetch(DB_URL + "/players/" + myDbKey + "/gallery.json", {
+          method: "PUT",
+          body: JSON.stringify(list)
+        }).catch(() => {});
+      }
+    }
+  }
+
+  window.openCleanGalleryWithPlus = function() {
+    let modal = document.getElementById("nkCleanGalModal");
+    if (modal) modal.remove();
+
+    const isEn = window.nkcLang === "en";
+    const photos = readGal();
+
+    modal = document.createElement("div");
+    modal.id = "nkCleanGalModal";
+    modal.style.cssText =
+      "position:fixed;inset:0;z-index:1000020;background:rgba(15,18,30,0.78);backdrop-filter:blur(6px);" +
+      "display:flex;align-items:center;justify-content:center;padding:14px;";
+
+    modal.innerHTML =
+      '<div style="width:100%;max-width:460px;max-height:86vh;background:#ffffff;border-radius:18px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 14px 36px rgba(0,0,0,0.35);color:#1e1e2f;">' +
+        '<div style="padding:14px 16px;border-bottom:1px solid #eceef4;display:flex;align-items:center;justify-content:space-between;">' +
+          '<div style="font-size:1.05rem;font-weight:900;color:#e91e63;">🖼️ ' + (isEn ? "My Gallery" : "Moja galerija") + ' (' + photos.length + ')</div>' +
+          '<button type="button" id="nkCloseCleanGal" style="border:none;background:#f5f6fa;color:#1e1e2f;width:34px;height:34px;border-radius:50%;font-weight:900;cursor:pointer;">✕</button>' +
+        '</div>' +
+
+        '<div style="padding:14px;overflow-y:auto;display:grid;grid-template-columns:repeat(2,1fr);gap:10px;">' +
+          // VELIKA "+" KARTICA U GALERIJI ZA DODAVANJE SLIKA
+          '<div style="position:relative;border-radius:12px;border:2px dashed #e91e63;background:#fff0f5;aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#c2185b;cursor:pointer;overflow:hidden;">' +
+            '<div style="font-size:2.6rem;font-weight:900;line-height:1;">+</div>' +
+            '<div style="font-size:0.8rem;font-weight:800;margin-top:6px;">' + (isEn ? "Add Photo" : "Dodaj sliku") + '</div>' +
+            '<input type="file" id="nkCleanGalInp" accept="image/*" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:10;" />' +
+          '</div>' +
+
+          photos.map((src, idx) =>
+            '<div style="position:relative;border-radius:12px;overflow:hidden;border:1px solid #eceef4;background:#f5f6fa;aspect-ratio:1/1;">' +
+              '<img src="' + src + '" class="nk-cgal-img" style="width:100%;height:100%;object-fit:cover;cursor:pointer;" />' +
+              '<button type="button" data-delgal="' + idx + '" style="position:absolute;top:6px;right:6px;width:28px;height:28px;border:none;border-radius:50%;background:rgba(229,57,53,0.92);color:#fff;font-size:0.8rem;font-weight:900;cursor:pointer;">🗑️</button>' +
+            '</div>'
+          ).join('') +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(modal);
+
+    document.getElementById("nkCloseCleanGal").onclick = () => modal.remove();
+    modal.onclick = ev => { if (ev.target === modal) modal.remove(); };
+
+    document.getElementById("nkCleanGalInp").onchange = async function(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const dataUrl = await compressGalImg(file);
+      const list = readGal();
+      list.unshift(dataUrl);
+      if (list.length > 15) list.pop();
+      writeGal(list);
+      window.openCleanGalleryWithPlus();
+    };
+
+    modal.querySelectorAll("[data-delgal]").forEach(btn => {
+      btn.onclick = function() {
+        const idx = Number(btn.getAttribute("data-delgal"));
+        const list = readGal();
+        list.splice(idx, 1);
+        writeGal(list);
+        window.openCleanGalleryWithPlus();
+      };
+    });
+
+    modal.querySelectorAll(".nk-cgal-img").forEach(img => {
+      img.onclick = function() {
+        const full = document.createElement("div");
+        full.style.cssText = "position:fixed;inset:0;z-index:1000030;background:rgba(0,0,0,0.92);display:flex;align-items:center;justify-content:center;padding:16px;";
+        full.innerHTML = '<img src="' + img.src + '" style="max-width:100%;max-height:92vh;border-radius:12px;" />';
+        full.onclick = () => full.remove();
+        document.body.appendChild(full);
+      };
+    });
+  };
+
+  // Poveži dugme "🖼️ Slike" gore da direktno otvara ovu galeriju sa "+" karticom
+  document.addEventListener("click", function(e) {
+    if (e.target.closest("#nkSolidPhotos") || e.target.closest("#nkWlCleanGalleryBtn")) {
+      e.stopImmediatePropagation();
+      window.openCleanGalleryWithPlus();
+    }
+  }, true);
+})();
+// === DUGME ZA PREVOD U JEDNOM REDU + SAKRIJ DONJE DUGMIĆE SOBE DOK SI U LOBIJU ===
+(function polishLobbyLangAndBottomButtons() {
+  const css = document.createElement("style");
+  css.textContent = [
+    "#nkSolidLang { width: 128px !important; white-space: nowrap !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; padding: 0 8px !important; }",
+    "body:has(#nkWhiteLobbyScreen) #nkRoomSwitchBtn, body:has(#nkWhiteLobbyScreen) #nkMusicToggleBtn, body:has(#nkWhiteLobbyScreen) [id*='music'], body:has(#nkWhiteLobbyScreen) [id*='Music'] { display: none !important; }"
+  ].join("\n");
+  document.head.appendChild(css);
+})();
 
   
 
