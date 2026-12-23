@@ -3748,6 +3748,12 @@ setInterval(() => {
   setupDirectFileOverlays();
   setInterval(setupDirectFileOverlays, 500);
 })();
+// === ZAUSTAVI BLINKANJE: TRAJNO SAKRIJ STARI TAMNI LOBI ===
+(function stopLobbyFlicker() {
+  const s = document.createElement("style");
+  s.textContent = "#nkClubLobbyScreen { display: none !important; visibility: hidden !important; pointer-events: none !important; }";
+  document.head.appendChild(s);
+})();
 
   
 
