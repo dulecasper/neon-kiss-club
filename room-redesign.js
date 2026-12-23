@@ -3134,6 +3134,151 @@ setInterval(() => {
   ensureRoomSwitcherUI();
   setInterval(syncRoomLabelText, 800);
 })();
+// === LOBI (GLAVNI HOL SA IZBOROM SOBA) + ZLATNA CIPELICA IZBACUJE U LOBI ===
+(function initClubLobbyAndGoldKick() {
+  // Proveri da li igrač treba da krene u Lobiju (po ulasku ili posle izbacivanja Zlatnom cipelicom)
+  let inLobby = sessionStorage.getItem("nkc_entered_room") !== "1";
+  let kickReasonMsg = sessionStorage.getItem("nkc_gold_kicked_msg") || "";
+  if (kickReasonMsg) {
+    sessionStorage.removeItem("nkc_gold_kicked_msg");
+    inLobby = true;
+  }
+
+  // Funkcija koja šalje igrača u Lobi i briše ga sa stola
+  window.sendToClubLobby = async function(reasonText) {
+    try {
+      if (typeof DB_URL !== "undefined" && typeof myDbKey !== "undefined" && myDbKey) {
+        const path = window.currentRoomId === "room2"
+          ? DB_URL + "/rooms/room2/players/" + myDbKey + ".json"
+          : DB_URL + "/players/" + myDbKey + ".json";
+        await fetch(path, { method: "DELETE" }).catch(() => {});
+      }
+    } catch (e) {}
+
+    sessionStorage.removeItem("nkc_entered_room");
+    if (reasonText) {
+      sessionStorage.setItem("nkc_gold_kicked_msg", reasonText);
+    }
+    location.reload();
+  };
+
+  // Presretni Zlatnu cipelicu iz /room_event.json -> umesto običnog reload-a šalje igrača u Lobi!
+  let handledGoldLobbyEv = "";
+  setInterval(() => {
+    if (typeof DB_URL === "undefined" || typeof currentUser === "undefined" || !currentUser) return;
+    fetch(DB_URL + "/room_event.json?t=" + Date.now())
+      .then(r => r.json())
+      .then(ev => {
+        if (!ev || ev.type !== "SHOE_KICK" || ev.shoeType !== "gold" || !ev.eventId) return;
+        if (ev.eventId === handledGoldLobbyEv) return;
+        handledGoldLobbyEv = ev.eventId;
+
+        if (Date.now() - Number(ev.time || 0) > 14000) return;
+
+        const myName = String(currentUser.name || "").trim().toLowerCase();
+        const targetName = String(ev.targetName || "").trim().toLowerCase();
+        const isBoss = currentUser.isBoss === true || currentUser.coins === Infinity || Number(currentUser.rankId) === 99 || myName === "boss" || myName === "duki";
+
+        if (myName && myName === targetName && !isBoss) {
+          setTimeout(() => {
+            window.sendToClubLobby("👢✨ Izbačen/a si u Lobi Zlatnom cipelicom od strane igrača " + (ev.fromName || "BOSS") + "!");
+          }, 900);
+        }
+      })
+      .catch(() => {});
+  }, 900);
+
+  // Preusmeri donje levo dugme "Promeni sobu" da otvara Lobi
+  function hookLobbyButton() {
+    const btn = document.getElementById("nkRoomSwitchBtn");
+    if (btn && !btn._lobbyHooked) {
+      btn.innerHTML = "🏛️ Lobi • " + (window.currentRoomId === "room2" ? "Sto #2" : "Sto #1");
+      btn.onclick = () => window.sendToClubLobby("");
+      btn._lobbyHooked = true;
+    }
+  }
+  setInterval(hookLobbyButton, 600);
+
+  // Nacrtaj pun ekran Lobija kada je igrač u Lobiju
+  async function renderClubLobby() {
+    if (!inLobby) return;
+    if (document.getElementById("nkClubLobbyScreen")) return;
+
+    const lobby = document.createElement("div");
+    lobby.id = "nkClubLobbyScreen";
+    lobby.style.cssText =
+      "position:fixed;inset:0;z-index:100200;" +
+      "background:radial-gradient(circle at top,#1d1042 0%,#090d1e 65%,#040610 100%);" +
+      "display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;color:#fff;overflow-y:auto;";
+
+    lobby.innerHTML =
+      '<div style="width:100%;max-width:420px;text-align:center;">' +
+        '<div style="font-size:2.1rem;margin-bottom:4px;">💋</div>' +
+        '<h1 style="margin:0;font-size:1.45rem;font-weight:900;letter-spacing:0.5px;background:linear-gradient(90deg,#00f0ff,#ff4081);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">NEON KISS CLUB</h1>' +
+        '<div style="font-size:0.82rem;color:#b0bec5;margin:4px 0 16px;">Dobrodošli u Lobi • Izaberite sto za igru</div>' +
+
+        (kickReasonMsg
+          ? '<div style="margin-bottom:14px;padding:10px 12px;border-radius:12px;background:rgba(255,23,68,0.18);border:1px solid #ff5252;color:#ffd54f;font-size:0.82rem;font-weight:700;">' + kickReasonMsg + '</div>'
+          : '') +
+
+        '<div style="display:flex;flex-direction:column;gap:12px;margin-bottom:16px;">' +
+          // SOBA 1
+          '<div style="padding:15px;border-radius:18px;background:linear-gradient(145deg,rgba(18,32,68,0.95),rgba(32,16,58,0.95));border:1.5px solid rgba(0,240,255,0.55);box-shadow:0 8px 24px rgba(0,0,0,0.55);text-align:left;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
+              '<span style="font-size:1.05rem;font-weight:900;color:#fff;">🍾 Sto #1 — Glavni Klub</span>' +
+              '<span id="nkLobbyCount1" style="padding:3px 9px;border-radius:10px;background:rgba(0,230,118,0.18);border:1px solid #00e676;color:#00e676;font-size:0.78rem;font-weight:800;">Učitavanje...</span>' +
+            '</div>' +
+            '<div style="font-size:0.78rem;color:#b0bec5;margin-bottom:12px;">Glavna sala za druženje, flert i vrtenje flaše</div>' +
+            '<button type="button" id="nkEnterRoom1Btn" style="width:100%;padding:11px;border:none;border-radius:12px;background:linear-gradient(135deg,#00e5ff,#00b0ff);color:#061024;font-weight:900;font-size:0.9rem;cursor:pointer;">🚀 UĐI ZA STO #1</button>' +
+          '</div>' +
+
+          // SOBA 2
+          '<div style="padding:15px;border-radius:18px;background:linear-gradient(145deg,rgba(46,14,56,0.95),rgba(20,18,54,0.95));border:1.5px solid rgba(255,64,129,0.65);box-shadow:0 8px 24px rgba(0,0,0,0.55);text-align:left;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
+              '<span style="font-size:1.05rem;font-weight:900;color:#fff;">🥂 Sto #2 — VIP Salon</span>' +
+              '<span id="nkLobbyCount2" style="padding:3px 9px;border-radius:10px;background:rgba(255,64,129,0.2);border:1px solid #ff80ab;color:#ff80ab;font-size:0.78rem;font-weight:800;">Učitavanje...</span>' +
+            '</div>' +
+            '<div style="font-size:0.78rem;color:#b0bec5;margin-bottom:12px;">Druga soba za ekipu i nove runde poljubaca</div>' +
+            '<button type="button" id="nkEnterRoom2Btn" style="width:100%;padding:11px;border:none;border-radius:12px;background:linear-gradient(135deg,#ff4081,#f50057);color:#fff;font-weight:900;font-size:0.9rem;cursor:pointer;">✨ UĐI ZA STO #2</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(lobby);
+
+    function enterSelectedRoom(rmId) {
+      sessionStorage.setItem("nkc_active_room", rmId);
+      sessionStorage.setItem("nkc_entered_room", "1");
+      location.reload();
+    }
+
+    document.getElementById("nkEnterRoom1Btn").onclick = () => enterSelectedRoom("room1");
+    document.getElementById("nkEnterRoom2Btn").onclick = () => enterSelectedRoom("room2");
+
+    // Učitaj uživo broj igrača u obe sobe
+    async function refreshLobbyCounts() {
+      if (typeof DB_URL === "undefined") return;
+      try {
+        const [p1, p2] = await Promise.all([
+          fetch(DB_URL + "/players.json?t=" + Date.now()).then(r => r.json()).catch(() => null),
+          fetch(DB_URL + "/rooms/room2/players.json?t=" + Date.now()).then(r => r.json()).catch(() => null)
+        ]);
+        const c1 = p1 ? Object.keys(p1).length : 0;
+        const c2 = p2 ? Object.keys(p2).length : 0;
+        const el1 = document.getElementById("nkLobbyCount1");
+        const el2 = document.getElementById("nkLobbyCount2");
+        if (el1) el1.textContent = "👥 " + c1 + "/10 igrača";
+        if (el2) el2.textContent = "👥 " + c2 + "/10 igrača";
+      } catch (e) {}
+    }
+
+    refreshLobbyCounts();
+    setInterval(refreshLobbyCounts, 2500);
+  }
+
+  renderClubLobby();
+})();
+
 
 
 
