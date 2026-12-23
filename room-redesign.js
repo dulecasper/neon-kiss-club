@@ -2149,7 +2149,7 @@ setInterval(() => {
             }
             wireRejectButton();
           }
-
+}, 3300);
 
       if (amICoordinator && now - Number(rRes.spunAt || now) > 11000) {
         const actionBar = document.getElementById("actionBar");
