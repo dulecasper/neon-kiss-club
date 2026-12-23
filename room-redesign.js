@@ -2988,6 +2988,152 @@ setInterval(() => {
     }
   }, 400);
 })();
+// === SISTEM ZA DVE SOBE ZA FLAŠU (STO #1 I STO #2 + PREBACIVANJE ZLATNOM CIPELICOM) ===
+(function initMultiRoomSystem() {
+  const ROOMS = {
+    room1: { id: "room1", label: "Sto #1", fullName: "🍾 Sto #1 — Glavni Klub" },
+    room2: { id: "room2", label: "Sto #2", fullName: "🥂 Sto #2 — VIP Salon" }
+  };
+
+  // Trenutna soba igrača (pamti se u sessionStorage)
+  window.currentRoomId = sessionStorage.getItem("nkc_active_room") || "room1";
+  if (!ROOMS[window.currentRoomId]) window.currentRoomId = "room1";
+
+  // Preusmeri Firebase putanje (/players, /chat, /room_event) prema aktivnoj sobi!
+  // Sto #1 koristi originalne putanje (/players, /chat) da ostane 100% kompatibilan,
+  // dok Sto #2 koristi /rooms/room2/players, /rooms/room2/chat itd.
+  const origFetch = window.fetch;
+  window.fetch = function(input, init) {
+    let url = typeof input === "string" ? input : (input && input.url) || "";
+    if (window.currentRoomId === "room2" && (url.includes("firebaseio.com") || url.includes("firebasedatabase.app"))) {
+      url = url
+        .replace(/\/players(\/|\.json)/, "/rooms/room2/players$1")
+        .replace(/\/chat(\/|\.json)/, "/rooms/room2/chat$1")
+        .replace(/\/room_event\.json/, "/rooms/room2/room_event.json")
+        .replace(/\/auto_kiss_round2(\/|\.json)/, "/rooms/room2/auto_kiss_round2$1")
+        .replace(/\/auto_kiss_reject2\.json/, "/rooms/room2/auto_kiss_reject2.json");
+
+      if (typeof input === "string") {
+        input = url;
+      } else if (input && input.url) {
+        input = new Request(url, input);
+      }
+    }
+    return origFetch.apply(this, [input, init]);
+  };
+
+  // Prebacivanje u drugu sobu
+  window.switchBottleRoom = async function(targetRoomId) {
+    if (!ROOMS[targetRoomId] || targetRoomId === window.currentRoomId) return;
+
+    // Obriši igrača iz stare sobe pre prelaska
+    try {
+      if (typeof DB_URL !== "undefined" && typeof myDbKey !== "undefined" && myDbKey) {
+        const oldPath = window.currentRoomId === "room2"
+          ? DB_URL + "/rooms/room2/players/" + myDbKey + ".json"
+          : DB_URL + "/players/" + myDbKey + ".json";
+        await origFetch(oldPath, { method: "DELETE" }).catch(() => {});
+      }
+    } catch (e) {}
+
+    sessionStorage.setItem("nkc_active_room", targetRoomId);
+    location.reload();
+  };
+
+  // Dugme i prozor za izbor soba (Sto #1 / Sto #2)
+  function ensureRoomSwitcherUI() {
+    if (document.getElementById("nkRoomSwitchBtn")) return;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "nkRoomSwitchBtn";
+    btn.style.cssText = [
+      "position: fixed;",
+      "left: 12px;",
+      "bottom: 54px;",
+      "z-index: 9800;",
+      "display: inline-flex;",
+      "align-items: center;",
+      "gap: 6px;",
+      "padding: 7px 12px;",
+      "border-radius: 12px;",
+      "background: linear-gradient(135deg, rgba(16,28,62,0.94), rgba(45,14,68,0.94));",
+      "border: 1px solid rgba(0,240,255,0.55);",
+      "color: #fff;",
+      "font-size: 0.78rem;",
+      "font-weight: 800;",
+      "cursor: pointer;",
+      "box-shadow: 0 4px 14px rgba(0,0,0,0.6);"
+    ].join(" ");
+    btn.innerHTML = "🚪 " + ROOMS[window.currentRoomId].label + " <span style='color:#00f0ff;font-size:0.7rem;'>▼ Promeni sobu</span>";
+    btn.onclick = openRoomPickerModal;
+    document.body.appendChild(btn);
+  }
+
+  async function openRoomPickerModal() {
+    let modal = document.getElementById("nkRoomPickerModal");
+    if (modal) modal.remove();
+
+    let count1 = 0;
+    let count2 = 0;
+    try {
+      if (typeof DB_URL !== "undefined") {
+        const [p1, p2] = await Promise.all([
+          origFetch(DB_URL + "/players.json?t=" + Date.now()).then(r => r.json()).catch(() => null),
+          origFetch(DB_URL + "/rooms/room2/players.json?t=" + Date.now()).then(r => r.json()).catch(() => null)
+        ]);
+        count1 = p1 ? Object.keys(p1).length : 0;
+        count2 = p2 ? Object.keys(p2).length : 0;
+      }
+    } catch (e) {}
+
+    modal = document.createElement("div");
+    modal.id = "nkRoomPickerModal";
+    modal.style.cssText =
+      "position:fixed;inset:0;z-index:100050;background:rgba(4,8,20,0.82);backdrop-filter:blur(6px);" +
+      "display:flex;align-items:center;justify-content:center;padding:16px;";
+
+    const isR1 = window.currentRoomId === "room1";
+    modal.innerHTML =
+      '<div style="width:100%;max-width:360px;background:linear-gradient(160deg,#101935,#1f1038);border:1.5px solid #00f0ff;border-radius:18px;padding:18px;color:#fff;box-shadow:0 12px 32px rgba(0,0,0,0.8);">' +
+        '<div style="font-size:1.05rem;font-weight:900;text-align:center;color:#00f0ff;margin-bottom:4px;">🍾 Izaberi sobu za igru</div>' +
+        '<div style="font-size:0.78rem;text-align:center;color:#b0bec5;margin-bottom:14px;">Svaka soba ima svoj sto, flašu i poseban čet</div>' +
+
+        '<button type="button" id="pickRoom1Btn" style="width:100%;padding:12px;margin-bottom:10px;border-radius:12px;border:1.5px solid ' + (isR1 ? "#00e676" : "rgba(255,255,255,0.2)") + ';background:' + (isR1 ? "rgba(0,230,118,0.16)" : "rgba(255,255,255,0.06)") + ';color:#fff;text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center;">' +
+          '<div><div style="font-weight:800;font-size:0.92rem;">🍾 Sto #1 — Glavni Klub</div><div style="font-size:0.75rem;color:#90caf9;">' + (isR1 ? "✅ Trenutno si u ovoj sobi" : "Dodirni da uđeš u Sto #1") + '</div></div>' +
+          '<span style="font-weight:900;color:#ffd54f;font-size:0.85rem;">' + count1 + '/10</span>' +
+        '</button>' +
+
+        '<button type="button" id="pickRoom2Btn" style="width:100%;padding:12px;margin-bottom:14px;border-radius:12px;border:1.5px solid ' + (!isR1 ? "#00e676" : "rgba(255,255,255,0.2)") + ';background:' + (!isR1 ? "rgba(0,230,118,0.16)" : "rgba(255,255,255,0.06)") + ';color:#fff;text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center;">' +
+          '<div><div style="font-weight:800;font-size:0.92rem;">🥂 Sto #2 — VIP Salon</div><div style="font-size:0.75rem;color:#90caf9;">' + (!isR1 ? "✅ Trenutno si u ovoj sobi" : "Dodirni da uđeš u Sto #2") + '</div></div>' +
+          '<span style="font-weight:900;color:#ffd54f;font-size:0.85rem;">' + count2 + '/10</span>' +
+        '</button>' +
+
+        '<button type="button" id="closeRoomPickerBtn" style="width:100%;padding:9px;border:none;border-radius:10px;background:rgba(255,255,255,0.12);color:#fff;font-weight:700;cursor:pointer;">Zatvori</button>' +
+      '</div>';
+
+    document.body.appendChild(modal);
+    document.getElementById("pickRoom1Btn").onclick = () => window.switchBottleRoom("room1");
+    document.getElementById("pickRoom2Btn").onclick = () => window.switchBottleRoom("room2");
+    document.getElementById("closeRoomPickerBtn").onclick = () => modal.remove();
+    modal.onclick = (ev) => { if (ev.target === modal) modal.remove(); };
+  }
+
+  // Ažuriraj i tekst u donjoj statusnoj traci da piše "Sto #2" kad si u drugoj sobi
+  function syncRoomLabelText() {
+    ensureRoomSwitcherUI();
+    if (window.currentRoomId === "room2") {
+      document.querySelectorAll("div, span").forEach(el => {
+        if (el.children.length === 0 && /Sto #1\s*\(/.test(el.textContent || "")) {
+          el.textContent = el.textContent.replace("Sto #1", "Sto #2");
+        }
+      });
+    }
+  }
+
+  ensureRoomSwitcherUI();
+  setInterval(syncRoomLabelText, 800);
+})();
 
 
 
