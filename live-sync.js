@@ -201,30 +201,45 @@ sendGift = async function(gift) {
   document.getElementById("actionBar").style.display = "none";
 };
 
-// 5. Osluškivanje tuđeg vrtenja flaše i animacija uživo
-setInterval(async () => {
-  if (!currentUser || typeof DB_URL === "undefined") return;
-  try {
-    const res = await fetch(DB_URL + "/room_event.json");
-    const ev = await res.json();
-    if (!ev || !ev.eventId || ev.eventId === lastHandledEventId) return;
-    if (Date.now() - ev.time > 12000) return;
+// 5. Osluškivanje tuđeg vrtenja flaše i animacija uživo (Real-Time Stream bez opterećenja baze)
+function handleIncomingRoomEvent(ev) {
+  if (!currentUser || !ev || !ev.eventId || ev.eventId === lastHandledEventId) return;
+  if (Date.now() - ev.time > 12000) return;
+  lastHandledEventId = ev.eventId;
+  if (ev.fromId === myDbKey) return;
 
-    lastHandledEventId = ev.eventId;
-    if (ev.fromId === myDbKey) return;
-
-    if (ev.type === "SPIN") {
-      const targetIndex = players.findIndex(p => (p.id === "me" ? myDbKey : p.id) === ev.targetId);
-      if (targetIndex !== -1) {
-        const targetAngle = targetIndex * (360 / players.length);
-        currentRotation += 1440 + (targetAngle - (currentRotation % 360));
-        document.getElementById("bottleWrapper").style.transform = "rotate(" + currentRotation + "deg)";
-      }
-      addSystemMsg("🍾 " + ev.fromName + " vrti flašu ka igraču " + ev.targetName + "!");
-    } else if (ev.type === "ANIM" && ev.emoji) {
-      triggerViberKissAnimation(ev.emoji);
+  if (ev.type === "SPIN") {
+    const targetIndex = players.findIndex(p => (p.id === "me" ? myDbKey : p.id) === ev.targetId);
+    if (targetIndex !== -1) {
+      const targetAngle = targetIndex * (360 / players.length);
+      currentRotation += 1440 + (targetAngle - (currentRotation % 360));
+      document.getElementById("bottleWrapper").style.transform = "rotate(" + currentRotation + "deg)";
     }
-  } catch (e) {}
+    addSystemMsg("🍾 " + ev.fromName + " vrti flašu ka igraču " + ev.targetName + "!");
+  } else if (ev.type === "ANIM" && ev.emoji) {
+    triggerViberKissAnimation(ev.emoji);
+  }
+}
+
+(function startRoomEventStream() {
+  if (typeof DB_URL === "undefined") return;
+  try {
+    const es = new EventSource(DB_URL + "/room_event.json");
+    const onData = (e) => {
+      try {
+        const parsed = JSON.parse(e.data);
+        if (parsed && parsed.data) handleIncomingRoomEvent(parsed.data);
+      } catch (_) {}
+    };
+    es.addEventListener("put", onData);
+    es.addEventListener("patch", onData);
+    es.onerror = () => {
+      es.close();
+      setTimeout(startRoomEventStream, 5000);
+    };
+  } catch (_) {}
+})();
+
 }, 2000);
 // === SKLANJANJE OZNAKE KLANA ISPRED IMENA ZA STOLOM (OSTaje U PROFILU) ===
 const origRenderWithoutClan = renderTableSeats;
@@ -399,7 +414,8 @@ setInterval(async () => {
       })
     }).catch(() => {});
   }
-}, 3000);
+}, 25000);
+
 
 };
 
