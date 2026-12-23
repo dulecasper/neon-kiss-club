@@ -2157,7 +2157,7 @@ setInterval(() => {
           actionBar.classList.add("hidden");
           actionBar.style.display = "none";
         }
-        await fetch(DB_URL + "/kiss_round.json", {
+         fetch(DB_URL + "/kiss_round.json", {
           method: "PATCH",
           body: JSON.stringify({ phase: "DONE", doneAt: now })
         }).catch(() => {});
