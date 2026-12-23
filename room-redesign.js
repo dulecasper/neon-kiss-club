@@ -2040,26 +2040,34 @@ setInterval(() => {
         boostBtn.textContent = "💖 Povećaj šansu (" + nextPrice + " 🪙) [" + myClicksThisRound + "/5]";
       }
 
-      const bidsObj = rRes.bids || {};
-      const validBids = Object.values(bidsObj).filter(b => b && b.name && String(b.name).toLowerCase() !== String(rRes.spinnerName).toLowerCase());
+            const spinGender = rRes.spinnerGender || (activePlayers.find(p => String(p.name).trim().toLowerCase() === String(rRes.spinnerName || "").trim().toLowerCase())?.gender) || "M";
+      const bidObj = rRes.bids || {};
+      const validBids = Object.values(bidObj).filter(b => {
+        if (!b || !b.name) return false;
+        const bLow = String(b.name).trim().toLowerCase();
+        if (bLow === String(rRes.spinnerName || "").trim().toLowerCase()) return false;
+        const pObj = activePlayers.find(p => String(p.name).trim().toLowerCase() === bLow);
+        return pObj && pObj.gender !== spinGender;
+      });
       validBids.sort((a, b) => (Number(b.clicks) - Number(a.clicks)) || (Number(a.ts) - Number(b.ts)));
 
       const leaderEl = document.getElementById("nkLeaderInfo");
       if (validBids.length > 0) {
-        leaderEl.textContent = "🔥 Najveća šansa: " + validBids[0].name + " (" + validBids[0].clicks + "/5 💖)";
+        leaderEl.textContent = "🔥 Najveća šansa: " + validBids[0].name + " (" + validBids[0].clicks + "x)";
       } else {
-        leaderEl.textContent = "Još niko nije ponudio šansu — klikni prvi!";
+        leaderEl.textContent = "Još niko suprotnog pola nije ponudio šansu!";
       }
 
       if (amICoordinator && now >= Number(rRes.endsAt)) {
-        const candidates = activePlayers.filter(p => String(p.name).trim().toLowerCase() !== String(rRes.spinnerName).trim().toLowerCase());
+        const oppCandidates = activePlayers.filter(p => String(p.name).trim().toLowerCase() !== String(rRes.spinnerName || "").trim().toLowerCase() && p.gender !== spinGender);
+        const candidates = oppCandidates.length > 0 ? oppCandidates : activePlayers.filter(p => String(p.name).trim().toLowerCase() !== String(rRes.spinnerName || "").trim().toLowerCase());
         let winner = candidates[Math.floor(Math.random() * candidates.length)] || activePlayers[0];
-
         if (validBids.length > 0) {
           const topBidName = String(validBids[0].name).trim().toLowerCase();
           const matchedWinner = candidates.find(p => String(p.name).trim().toLowerCase() === topBidName);
           if (matchedWinner) winner = matchedWinner;
         }
+
 
         const winId = (winner.id === "me" && typeof myDbKey !== "undefined" && myDbKey) ? myDbKey : (winner.id || winner.name);
         await fetch(DB_URL + "/kiss_round.json", {
