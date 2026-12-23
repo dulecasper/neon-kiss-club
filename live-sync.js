@@ -254,14 +254,17 @@ if (currentUser) renderTableSeats();
     { id: 14, srM: "VIP 10",       srF: "VIP 10",       en: "VIP 10",    minPoints: 999999,   buyable: true, eur: 500, rsd: 58600 },
     { id: 16, srM: "Legendary",    srF: "Legendary",    en: "Legendary", minPoints: 5000000,  buyable: false },
     { id: 17, srM: "Mistik",       srF: "Mistik",       en: "Mistik",    minPoints: 10000000, buyable: false },
-    { id: 15, srM: "MODERATOR",    srF: "MODERATOR",    en: "MODERATOR", minPoints: 999999,   buyable: false },
-    { id: 99, srM: "BOSS",         srF: "BOSS",         en: "BOSS",      minPoints: Infinity, buyable: false }
+        { id: 15, srM: "MODERATOR",    srF: "MODERATOR",    en: "MODERATOR", minPoints: 999999,   buyable: false },
+    { id: 16, srM: "BOSS",         srF: "BOSS",         en: "BOSS",      minPoints: Infinity, buyable: false },
+    { id: 17, srM: "Legendary",    srF: "Legendary",    en: "Legendary", minPoints: 5000000,  buyable: false },
+    { id: 18, srM: "Mistik",       srF: "Mistik",       en: "Mistik",    minPoints: 10000000, buyable: false }
   );
 
-  // Automatsko napredovanje poenima (rangovi 2-5, kao i Legendary 16 i Mistik 17)
+  // Automatsko napredovanje poenima (rangovi 2-5, kao i Legendary 17 i Mistik 18)
   checkAutoRankUp = function() {
-    if (!currentUser || currentUser.rankId === 15 || currentUser.rankId === 99) return;
-        const autoRanks = new Array(17, 16, 5, 4, 3, 2);
+    if (!currentUser || currentUser.rankId === 15 || currentUser.rankId === 16) return;
+    const autoRanks = new Array(18, 17, 5, 4, 3, 2);
+
 
     for (const r of autoRanks) {
       const rankObj = RANKS.find(x => x.id === r);
