@@ -1876,18 +1876,20 @@ setInterval(() => {
     if (banner) return banner;
     banner = document.createElement("div");
     banner.id = "nkKissRoundBanner";
-    banner.style.cssText =
-      "display:none;position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:9500;" +
-      "width:92%;max-width:410px;padding:10px 14px;border-radius:16px;" +
-      "background:linear-gradient(135deg,rgba(26,10,46,0.95),rgba(65,12,56,0.95));" +
-      "border:1.5px solid rgba(255,64,129,0.7);box-shadow:0 8px 24px rgba(0,0,0,0.65);" +
+        banner.style.cssText =
+      "display:none;position:fixed;bottom:74px;left:50%;transform:translateX(-50%);z-index:9500;" +
+      "width:min(92vw,340px);padding:8px 12px;border-radius:14px;box-sizing:border-box;" +
+      "background:linear-gradient(135deg,rgba(20,8,38,0.94),rgba(55,10,48,0.94));" +
+      "border:1.5px solid rgba(255,64,129,0.75);box-shadow:0 6px 20px rgba(0,0,0,0.7);" +
       "color:#fff;text-align:center;backdrop-filter:blur(8px);";
     banner.innerHTML =
-      '<div id="nkKissTurnTitle" style="font-size:0.95rem;font-weight:800;color:#ff80ab;">💋 Spremamo rundu...</div>' +
-      '<div id="nkKissTimerRow" style="font-size:0.8rem;color:#ffd54f;margin:3px 0 8px;font-weight:700;">⏳ 10s • Povećaj šansu da se flaša okrene tebi!</div>' +
-      '<button id="nkBoostChanceBtn" type="button" style="width:100%;padding:9px 12px;border:none;border-radius:12px;background:linear-gradient(135deg,#ff4081,#f50057);color:#fff;font-weight:800;font-size:0.86rem;cursor:pointer;box-shadow:0 4px 12px rgba(245,0,87,0.45);">💖 Povećaj šansu (20 🪙) [0/5]</button>' +
-      '<div id="nkLeaderInfo" style="margin-top:6px;font-size:0.75rem;color:#b2ebf2;">Još niko nije ponudio šansu</div>';
-    document.body.appendChild(banner);
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">' +
+        '<div id="nkKissTurnTitle" style="font-size:0.82rem;font-weight:800;color:#ff80ab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">💋 Spreman za okretanje...</div>' +
+        '<div id="nkKissTimerRow" style="font-size:0.78rem;color:#ffd54f;font-weight:700;white-space:nowrap;">10s</div>' +
+      '</div>' +
+      '<button id="nkBoostChanceBtn" type="button" style="width:100%;padding:7px 10px;border:none;border-radius:10px;background:linear-gradient(135deg,#ff4081,#ff9100);color:#fff;font-weight:800;font-size:0.82rem;cursor:pointer;">🔥 Povećaj šansu</button>' +
+      '<div id="nkLeaderInfo" style="margin-top:5px;font-size:0.72rem;color:#b2ebf2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Još niko nije ponudio šansu!</div>';
+
     return banner;
   }
 
