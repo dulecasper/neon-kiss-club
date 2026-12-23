@@ -4677,6 +4677,13 @@ setInterval(syncActiveSeatPlayers, 1000);
     box = document.createElement("div");
     box.id = "kkAuthenticBox";
     document.body.appendChild(box);
+     const origSetDisplay = Object.getOwnPropertyDescriptor(CSSStyleDeclaration.prototype, "display");
+ new MutationObserver(() => {
+   if (box.style.display === "block" && box.style.getPropertyPriority("display") !== "important") {
+     box.style.setProperty("display", "block", "important");
+   }
+ }).observe(box, { attributes: true, attributeFilter: ["style"] });
+
     return box;
   }
 
