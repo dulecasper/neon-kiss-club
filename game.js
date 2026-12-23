@@ -481,26 +481,51 @@ function renderShop() {
     coinList.appendChild(card);
   });
 
-  RANKS.filter(r => r.buyable).forEach(r => {
-    const price = currency === "EUR" ? r.eur.toFixed(2) + " €" : r.rsd + " din.";
+    RANKS.filter(r => r.buyable || r.id === 16 || r.id === 17).forEach(r => {
     const card = document.createElement("div");
     card.className = "shop-card";
-    card.innerHTML = "<div><strong>" + getRankLabel(r.id, currentUser ? currentUser.gender : "M") + "</strong></div>" +
-      "<button class='btn-neon-pink'>" + price + "</button>";
-    card.querySelector("button").onclick = () => {
-      if (currentUser.rankId < r.id) currentUser.rankId = r.id;
-      updateHeaderUI();
-      renderTableSeats();
-      addSystemMsg("👑 Otključan rang: " + getRankLabel(r.id, currentUser.gender) + "!");
-    };
+    const badge = typeof getRankBadgeSVG === "function" ? getRankBadgeSVG(r.id) : "";
+    const label = getRankLabel(r.id, currentUser ? currentUser.gender : "M");
+
+    if (r.buyable) {
+      const price = currency === "EUR" ? r.eur.toFixed(2) + " €" : r.rsd + " din.";
+      card.innerHTML = `<div>${badge}<strong>${label}</strong> <small style="opacity:0.75;">(${r.minPoints.toLocaleString()} pts)</small></div>` +
+        `<button class='btn-neon-pink'>${price}</button>`;
+      card.querySelector("button").onclick = () => {
+        if (currentUser.rankId < r.id) currentUser.rankId = r.id;
+        updateHeaderUI();
+        renderTableSeats();
+        addSystemMsg("👑 Otključan rang: " + label + "!");
+      };
+    } else {
+      const borderCol = r.id === 17 ? "#00ffaa" : "#ff9900";
+      card.style.border = `1px solid ${borderCol}`;
+      card.innerHTML = `<div>${badge}<strong style="color:${borderCol};">${label}</strong> <small style="opacity:0.85;">(${r.minPoints.toLocaleString()} pts)</small></div>` +
+        `<span style="font-size:0.78rem;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,0.08);color:${borderCol};font-weight:700;">🏆 Samo poenima</span>`;
+    }
     rankList.appendChild(card);
   });
 }
 
 document.getElementById("btnShop").onclick = () => {
   renderShop();
-  document.getElementById("shopModal").classList.add("active");
+  const modal = document.getElementById("shopModal");
+  modal.classList.add("active");
+  modal.style.cssText = "display:flex !important; position:fixed !important; inset:0 !important; width:100vw !important; height:100dvh !important; z-index:999999 !important; background:#0d0f1a !important; padding:0 !important; margin:0 !important; overflow-y:auto !important; align-items:flex-start !important; justify-content:center !important;";
+  const box = modal.querySelector(".modal-box");
+  if (box) {
+    box.style.cssText = "width:100% !important; max-width:100% !important; min-height:100dvh !important; margin:0 !important; border-radius:0 !important; border:none !important; padding:16px 18px 80px 18px !important; box-sizing:border-box !important; background:#0d0f1a !important;";
+  }
+  const header = modal.querySelector(".modal-header");
+  if (header) {
+    header.style.cssText = "position:sticky !important; top:0 !important; z-index:1000000 !important; background:#0d0f1a !important; padding:12px 0 !important; border-bottom:1px solid rgba(255,255,255,0.15) !important; display:flex !important; align-items:center !important; justify-content:space-between !important;";
+  }
+  const closeBtn = modal.querySelector(".close-modal");
+  if (closeBtn) {
+    closeBtn.style.cssText = "width:42px !important; height:42px !important; font-size:26px !important; background:#ff2e7e !important; color:#fff !important; border:none !important; border-radius:10px !important; cursor:pointer !important; display:flex !important; align-items:center !important; justify-content:center !important; flex-shrink:0 !important;";
+  }
 };
+
 
 document.getElementById("currEUR").onclick = () => {
   currency = "EUR";
