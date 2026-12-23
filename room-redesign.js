@@ -3606,6 +3606,148 @@ setInterval(() => {
   applyLobbyLanguage();
   setInterval(applyLobbyLanguage, 600);
 })();
+// === FINALNO POVEZIVANJE SVIH DUGMIĆA I SLIKA U LOBIJU (100% RADI NA TABLETU I TELEFONU) ===
+(function connectAllLobbyControls() {
+  // Dodaj CSS pravilo da svi modali (Profil, Inbox, Prodavnica) uvek idu IZNAD Lobija
+  const st = document.createElement("style");
+  st.textContent = [
+    "#nkWhiteLobbyScreen { z-index: 5000 !important; }",
+    ".modal, .modal-overlay, [id*='Modal'], [id*='modal'], [id*='messenger'], [id*='Messenger'], [id*='shop'], [id*='Shop'], [id*='profile'], [id*='Profile'] { z-index: 999999 !important; }"
+  ].join("\n");
+  document.head.appendChild(st);
+
+  function compressPhoto(file, maxW) {
+    return new Promise(resolve => {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/jpeg", 0.8));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function setupDirectFileOverlays() {
+    const lobby = document.getElementById("nkWhiteLobbyScreen");
+    if (!lobby) return;
+
+    const user = (typeof currentUser !== "undefined" && currentUser) ? currentUser : {};
+    const uKey = String(user.storageKey || user.name || "guest").toLowerCase().replace(/[^a-z0-9]/g, "_");
+
+    // 1. NASLOVNA SLIKA (COVER) -> providan <input type="file"> direktno preko dugmeta!
+    const coverLbl = lobby.querySelector("label[for='nkWlCoverInput']");
+    if (coverLbl && !coverLbl._directOverlay) {
+      coverLbl._directOverlay = true;
+      coverLbl.removeAttribute("for");
+      coverLbl.style.position = "absolute";
+      coverLbl.style.overflow = "hidden";
+
+      const inp = document.createElement("input");
+      inp.type = "file";
+      inp.accept = "image/*";
+      inp.style.cssText = "position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:5;";
+      inp.onchange = async function(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const dataUrl = await compressPhoto(file, 900);
+        try { localStorage.setItem("nkc_cover_" + uKey, dataUrl); } catch (err) {}
+        const box = document.getElementById("nkWlCoverBox");
+        if (box) box.style.background = "url(" + dataUrl + ") center/cover no-repeat";
+      };
+      coverLbl.appendChild(inp);
+    }
+
+    // 2. PROFILNA SLIKA (AVATAR) -> providan <input type="file"> direktno preko okrugle slike!
+    const avWrap = document.getElementById("nkWlAvatarWrap");
+    if (avWrap && !avWrap._directOverlay) {
+      avWrap._directOverlay = true;
+      avWrap.style.position = "relative";
+
+      const inpAv = document.createElement("input");
+      inpAv.type = "file";
+      inpAv.accept = "image/*";
+      inpAv.style.cssText = "position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:10;";
+      inpAv.onchange = async function(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const dataUrl = await compressPhoto(file, 360);
+        if (typeof currentUser !== "undefined" && currentUser) {
+          currentUser.photo = dataUrl;
+          currentUser.avatarUrl = dataUrl;
+          try {
+            if (currentUser.storageKey) {
+              const saved = JSON.parse(localStorage.getItem(currentUser.storageKey) || "{}");
+              saved.photo = dataUrl;
+              saved.avatarUrl = dataUrl;
+              localStorage.setItem(currentUser.storageKey, JSON.stringify(saved));
+            }
+          } catch (err) {}
+          if (typeof DB_URL !== "undefined" && typeof myDbKey !== "undefined" && myDbKey) {
+            fetch(DB_URL + "/players/" + myDbKey + "/photo.json", {
+              method: "PUT",
+              body: JSON.stringify(dataUrl)
+            }).catch(() => {});
+          }
+        }
+        avWrap.innerHTML = '<img src="' + dataUrl + '" style="width:100%;height:100%;object-fit:cover;" />';
+        avWrap.appendChild(inpAv);
+      };
+      avWrap.appendChild(inpAv);
+    }
+  }
+
+  // Direktno hvatanje klikova u fazi "capture" za +, Poruke, Profil i Jezik
+  document.addEventListener("click", function(e) {
+    // Dugme "+" pored novčića -> otvara #btnShop
+    if (e.target.closest("#nkWlAddCoinsBtn")) {
+      e.stopImmediatePropagation();
+      const shopBtn = document.getElementById("btnShop");
+      if (shopBtn) shopBtn.click();
+      return;
+    }
+
+    // Dugme "💌" Poruke -> otvara Inbox / Messenger
+    if (e.target.closest("#nkWlInboxBtn")) {
+      e.stopImmediatePropagation();
+      if (typeof window.openMessengerPage === "function") {
+        window.openMessengerPage(null);
+      } else {
+        const b = document.getElementById("nkHudInbox") || document.getElementById("btnEnv");
+        if (b) b.click();
+      }
+      return;
+    }
+
+    // Dugme "👤 Profil" -> otvara Profil igrača
+    if (e.target.closest("#nkWlProfileBtn")) {
+      e.stopImmediatePropagation();
+      const profBtn = document.getElementById("nkHudProfile");
+      if (profBtn) {
+        profBtn.click();
+      } else if (typeof openProfileModal === "function" && typeof currentUser !== "undefined") {
+        openProfileModal(currentUser);
+      }
+      return;
+    }
+
+    // Dugme "SR / EN" -> prebaci i glavni jezik igrice (#btnLang)
+    if (e.target.closest("#nkWlLangBtn")) {
+      const mainLang = document.getElementById("btnLang");
+      if (mainLang) mainLang.click();
+    }
+  }, true);
+
+  setupDirectFileOverlays();
+  setInterval(setupDirectFileOverlays, 500);
+})();
 
   
 
