@@ -3475,6 +3475,137 @@ setInterval(() => {
     }
   }, 600);
 })();
+// === LOBI DORADA: VEĆI NATPIS NEONKISS CLUB, KRUPNIJE IKONE PORUKA I PROFILA + SR/ENG PREVOD ===
+(function enhanceWhiteLobbyHeaderAndLang() {
+  window.nkcLang = localStorage.getItem("nkc_lang") || "sr";
+
+  const DICT = {
+    sr: {
+      lobbyTag: "• Lobi",
+      profile: "Profil",
+      changeCover: "📷 Promeni naslovnu",
+      chooseTable: "🍾 Izaberi sto za igru",
+      room1Title: "🍾 Sto #1 — Glavni Klub",
+      room1Desc: "Glavna soba za upoznavanje, flert, cipelice i vrtenje flaše.",
+      room1Btn: "🚀 Uđi za Sto #1",
+      room2Title: "🥂 Sto #2 — VIP Salon",
+      room2Desc: "Druga soba sa posebnom flašom i posebnim četom za novu ekipu.",
+      room2Btn: "✨ Uđi za Sto #2",
+      playersWord: "igrača"
+    },
+    en: {
+      lobbyTag: "• Lobby",
+      profile: "Profile",
+      changeCover: "📷 Change cover",
+      chooseTable: "🍾 Choose a game table",
+      room1Title: "🍾 Table #1 — Main Club",
+      room1Desc: "Main room for meeting people, flirting, shoe kicks, and spinning the bottle.",
+      room1Btn: "🚀 Join Table #1",
+      room2Title: "🥂 Table #2 — VIP Lounge",
+      room2Desc: "Second room with a separate bottle and private room chat.",
+      room2Btn: "✨ Join Table #2",
+      playersWord: "players"
+    }
+  };
+
+  function applyLobbyLanguage() {
+    const lobby = document.getElementById("nkWhiteLobbyScreen");
+    if (!lobby) return;
+
+    const t = DICT[window.nkcLang] || DICT.sr;
+
+    // 1. Povećaj natpis "NeonKiss Club"
+    const topBar = lobby.firstElementChild;
+    if (topBar) {
+      topBar.style.padding = "12px 16px";
+      const brandEl = topBar.firstElementChild;
+      if (brandEl) {
+        brandEl.style.fontSize = "1.48rem";
+        brandEl.style.letterSpacing = "-0.3px";
+        brandEl.innerHTML =
+          '💋 NeonKiss Club <span style="font-size:0.86rem;color:#788292;-webkit-text-fill-color:#788292;font-weight:700;">' +
+          t.lobbyTag +
+          "</span>";
+      }
+
+      // 2. Ubaci SR / ENG dugme u desnu grupu pored poruka i profila
+      const rightGroup = topBar.lastElementChild;
+      if (rightGroup && !document.getElementById("nkWlLangBtn")) {
+        const langBtn = document.createElement("button");
+        langBtn.type = "button";
+        langBtn.id = "nkWlLangBtn";
+        langBtn.style.cssText =
+          "border:1px solid #e0e3eb;background:#f5f6fa;color:#1e1e2f;padding:8px 12px;" +
+          "border-radius:20px;font-size:0.86rem;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:4px;";
+        langBtn.onclick = function(e) {
+          e.stopPropagation();
+          window.nkcLang = window.nkcLang === "sr" ? "en" : "sr";
+          localStorage.setItem("nkc_lang", window.nkcLang);
+          applyLobbyLanguage();
+        };
+        rightGroup.insertBefore(langBtn, rightGroup.firstChild);
+      }
+
+      const langBtn = document.getElementById("nkWlLangBtn");
+      if (langBtn) {
+        langBtn.innerHTML = window.nkcLang === "sr" ? "🇷🇸 SR / 🇬🇧 EN" : "🇬🇧 EN / 🇷🇸 SR";
+      }
+    }
+
+    // 3. Povećaj ikonu za privatne poruke (💌)
+    const inboxBtn = document.getElementById("nkWlInboxBtn");
+    if (inboxBtn) {
+      inboxBtn.style.width = "46px";
+      inboxBtn.style.height = "46px";
+      inboxBtn.style.fontSize = "1.42rem";
+    }
+
+    // 4. Povećaj ikonu i dugme za Profil
+    const profBtn = document.getElementById("nkWlProfileBtn");
+    if (profBtn) {
+      profBtn.style.padding = "10px 16px";
+      profBtn.style.fontSize = "0.96rem";
+      profBtn.innerHTML = '<span style="font-size:1.2rem;margin-right:4px;">👤</span>' + t.profile;
+    }
+
+    // 5. Prevedi tekstove u Lobiju
+    const coverLbl = lobby.querySelector("label[for='nkWlCoverInput']");
+    if (coverLbl) coverLbl.textContent = t.changeCover;
+
+    const r1Btn = document.getElementById("nkWlJoinRoom1");
+    if (r1Btn) {
+      r1Btn.textContent = t.room1Btn;
+      const card1 = r1Btn.parentElement;
+      if (card1) {
+        const title1 = card1.querySelector("span");
+        if (title1) title1.textContent = t.room1Title;
+        const desc1 = card1.children[1];
+        if (desc1) desc1.textContent = t.room1Desc;
+      }
+    }
+
+    const r2Btn = document.getElementById("nkWlJoinRoom2");
+    if (r2Btn) {
+      r2Btn.textContent = t.room2Btn;
+      const card2 = r2Btn.parentElement;
+      if (card2) {
+        const title2 = card2.querySelector("span");
+        if (title2) title2.textContent = t.room2Title;
+        const desc2 = card2.children[1];
+        if (desc2) desc2.textContent = t.room2Desc;
+      }
+    }
+
+    lobby.querySelectorAll("div").forEach(d => {
+      if (d.children.length === 0 && /Izaberi sto za igru|Choose a game table/i.test(d.textContent || "")) {
+        d.textContent = t.chooseTable;
+      }
+    });
+  }
+
+  applyLobbyLanguage();
+  setInterval(applyLobbyLanguage, 600);
+})();
 
   
 
