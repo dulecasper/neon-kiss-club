@@ -907,8 +907,9 @@ if (currentUser) renderTableSeats();
   if (typeof getRankLabel === "function") {
     const origGetRankLabel = getRankLabel;
     getRankLabel = function (rankId, gender) {
-      if (Number(rankId) === 16) return "Legendary";
-      if (Number(rankId) === 17) return "Mistik";
+            if (Number(rankId) === 17) return "Legendary";
+      if (Number(rankId) === 18) return "Mistik";
+
       return origGetRankLabel(rankId, gender);
     };
   }
