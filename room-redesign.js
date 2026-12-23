@@ -2237,7 +2237,7 @@ setInterval(() => {
         .catch(() => {});
     }
   }, 1000);
-})();
+}
 
 
 // === POPRAVKA: UČITAJ AKTIVNE IGRAČE IZ BAZE / STOLICA DA BI SE FLAŠA AUTOMATSKI VRTELA KAD JE 3+ IGRAČA ===
