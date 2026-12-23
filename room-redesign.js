@@ -4782,7 +4782,7 @@ setInterval(syncActiveSeatPlayers, 1000);
       setTimeout(() => hb.remove(), 450);
     }, 850);
   }
-  async function tickKissKiss() {
+  
       async function tickKissKiss() {
     const dbUrl = (typeof DB_URL !== "undefined" && DB_URL) || window.DB_URL || window.FIREBASE_DB_URL || "https://firebasedatabase.app";
     const me = (typeof currentUser !== "undefined" && currentUser) || window.currentUser || { name: (document.querySelector("#headerUserName, .profile-name") || {}).textContent || "BOSS", gender: "M" };
