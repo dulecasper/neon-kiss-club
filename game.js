@@ -169,7 +169,8 @@ function finishLogin(saved, storageKey, isBossMode, fallbackNick, fallbackGender
     addSystemMsg("👑 BOSS " + currentUser.name + " je ušao za sto!");
   }
 
-  players = [currentUser].concat(JSON.parse(JSON.stringify(INITIAL_BOTS)));
+  players = [currentUser];
+
   document.getElementById("loginModal").classList.remove("active");
   updateHeaderUI();
   renderTableSeats();
