@@ -2166,7 +2166,8 @@ setInterval(() => {
       }
     }
   }
-
+  }
+  
           function flyKissBetweenPlayers(fromName, toName) {
     const seats = Array.from(document.querySelectorAll("#seatsContainer .seat"));
     const findSeat = (name) => seats.find(s => {
