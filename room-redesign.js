@@ -4194,6 +4194,21 @@ setInterval(() => {
       const bodyTarget = profModal.querySelector(".modal-content, .profile-card") || profModal;
       bodyTarget.appendChild(lockBox);
     }
+        if (!canSeePhotos) {
+      profModal.querySelectorAll("img").forEach(img => {
+        if (!img.closest("#profAvatar") && img.id !== "profAvatar") {
+          img.style.filter = "blur(14px)";
+        }
+      });
+      lockBox.style.background = "rgba(255,179,0,0.14)";
+      lockBox.style.border = "1px solid rgba(255,179,0,0.5)";
+      lockBox.style.color = "#ffd54f";
+      lockBox.innerHTML =
+        "🔒 <b>Slike i novčići su zaključani.</b><br>" +
+        "Aktiviraj <b>👑 Zlatni Neon Status</b> da bi video tuđe slike!";
+    } else {
+      profModal.querySelectorAll("img").forEach(img => { img.style.filter = ""; });
+
       if (isSelf && (iHaveGoldNeon || iAmBoss) && typeof DB_URL !== "undefined") {
         const myKey = myName.toLowerCase().replace(/[^a-z0-9]/g, "_");
         if (!lockBox._loadedViews) {
