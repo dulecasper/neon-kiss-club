@@ -3275,9 +3275,18 @@ setInterval(() => {
     refreshLobbyCounts();
     setInterval(refreshLobbyCounts, 2500);
   }
+  setInterval(() => {
+    const loginEl = document.getElementById("loginScreen") || document.getElementById("authScreen");
+    const isLoginVisible = loginEl && loginEl.style.display !== "none" && !loginEl.classList.contains("hidden");
+    const hasUser = typeof currentUser !== "undefined" && currentUser && currentUser.name;
 
-  renderClubLobby();
+    if (!isLoginVisible && hasUser) {
+      renderClubLobby();
+    }
+  }, 300);
 })();
+
+  
 
 
 
