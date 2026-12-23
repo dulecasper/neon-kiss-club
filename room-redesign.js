@@ -4252,6 +4252,89 @@ setInterval(() => {
   ].join("\n");
   document.head.appendChild(css);
 })();
+// === POTPUNO STATIČNA GORNJA TRAKA LOBIJA (NULA POMERANJA) ===
+(function buildRockSolidLobbyHeader() {
+  const st = document.createElement("style");
+  st.textContent = [
+    "#nkWhiteLobbyScreen > div:first-child { display: none !important; }",
+    "#nkWhiteLobbyScreen { padding-top: 66px !important; }",
+    "#nkSolidTopHeader { position: fixed; top: 0; left: 0; right: 0; height: 64px; z-index: 999999; background: #ffffff; border-bottom: 1px solid #eceef4; box-shadow: 0 2px 8px rgba(0,0,0,0.05); display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }",
+    "#nkSolidBrand { font-size: 1.35rem; font-weight: 900; background: linear-gradient(90deg, #e91e63, #8e24aa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; white-space: nowrap; }",
+    "#nkSolidActions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }",
+    "#nkSolidLang { width: 102px; height: 40px; border-radius: 20px; border: 1px solid #e0e3eb; background: #f5f6fa; color: #1e1e2f; font-size: 0.84rem; font-weight: 800; cursor: pointer; }",
+    "#nkSolidInbox { position: relative; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #eceef4; background: #fff0f5; color: #d81b60; font-size: 1.35rem; cursor: pointer; display: flex; align-items: center; justify-content: center; }",
+    "#nkSolidPhotos { width: 112px; height: 40px; border-radius: 20px; border: 1px solid #f8bbd0; background: #fff0f5; color: #c2185b; font-size: 0.9rem; font-weight: 800; cursor: pointer; }"
+  ].join("\n");
+  document.head.appendChild(st);
+
+  function renderSolidHeader() {
+    const lobby = document.getElementById("nkWhiteLobbyScreen");
+    let hdr = document.getElementById("nkSolidTopHeader");
+
+    if (!lobby || lobby.style.display === "none") {
+      if (hdr) hdr.style.display = "none";
+      return;
+    }
+
+    if (!hdr) {
+      hdr = document.createElement("div");
+      hdr.id = "nkSolidTopHeader";
+      hdr.innerHTML =
+        '<div id="nkSolidBrand">💋 NeonKiss Club</div>' +
+        '<div id="nkSolidActions">' +
+          '<button type="button" id="nkSolidLang">🇷🇸 SR / 🇬🇧 EN</button>' +
+          '<button type="button" id="nkSolidInbox">💌</button>' +
+          '<button type="button" id="nkSolidPhotos">🖼️ Slike</button>' +
+        '</div>';
+      document.body.appendChild(hdr);
+
+      document.getElementById("nkSolidLang").onclick = function() {
+        window.nkcLang = window.nkcLang === "sr" ? "en" : "sr";
+        localStorage.setItem("nkc_lang", window.nkcLang);
+        const mainLang = document.getElementById("btnLang");
+        if (mainLang) mainLang.click();
+        updateSolidTexts();
+      };
+
+      document.getElementById("nkSolidInbox").onclick = function() {
+        if (typeof window.openMessengerPage === "function") {
+          window.openMessengerPage(null);
+        } else {
+          const b = document.getElementById("nkHudInbox") || document.getElementById("btnEnv");
+          if (b) b.click();
+        }
+      };
+
+      document.getElementById("nkSolidPhotos").onclick = function() {
+        const oldBtn = document.getElementById("nkWlProfileBtn");
+        if (oldBtn) oldBtn.click();
+      };
+    }
+
+    hdr.style.display = "flex";
+    updateSolidTexts();
+  }
+
+  function updateSolidTexts() {
+    const isEn = window.nkcLang === "en";
+    const langEl = document.getElementById("nkSolidLang");
+    if (langEl) langEl.textContent = isEn ? "🇬🇧 EN / 🇷🇸 SR" : "🇷🇸 SR / 🇬🇧 EN";
+
+    const user = (typeof currentUser !== "undefined" && currentUser) ? currentUser : { name: "Igrač" };
+    const uKey = String(user.storageKey || user.name || "guest").toLowerCase().replace(/[^a-z0-9]/g, "_");
+    let count = 0;
+    try {
+      const arr = JSON.parse(localStorage.getItem("nkc_gallery_" + uKey) || "[]");
+      if (Array.isArray(arr)) count = arr.length;
+    } catch (e) {}
+
+    const phEl = document.getElementById("nkSolidPhotos");
+    if (phEl) phEl.textContent = "🖼️ " + (isEn ? "Photos" : "Slike") + " (" + count + ")";
+  }
+
+  renderSolidHeader();
+  setInterval(renderSolidHeader, 600);
+})();
 
   
 
