@@ -12,9 +12,13 @@ const RANKS = [
   { id: 11, srM: "VIP 7", srF: "VIP 7", en: "VIP 7", minPoints: 1100000, buyable: true, eur: 39.99, rsd: 4700 },
   { id: 12, srM: "VIP 8", srF: "VIP 8", en: "VIP 8", minPoints: 1500000, buyable: true, eur: 49.99, rsd: 5900 },
   { id: 13, srM: "VIP 9", srF: "VIP 9", en: "VIP 9", minPoints: 2000000, buyable: true, eur: 69.99, rsd: 8200 },
-  { id: 14, srM: "VIP 10", srF: "VIP 10", en: "VIP 10", minPoints: 3000000, buyable: true, eur: 99.99, rsd: 11800 },
+    { id: 14, srM: "VIP 10", srF: "VIP 10", en: "VIP 10", minPoints: 3000000, buyable: true, eur: 99.99, rsd: 11800 },
+  { id: 16, srM: "Legendary", srF: "Legendary", en: "Legendary", minPoints: 5000000, buyable: false },
+  { id: 17, srM: "Mistik", srF: "Mistik", en: "Mistik", minPoints: 10000000, buyable: false },
   { id: 15, srM: "MODERATOR", srF: "MODERATOR", en: "MODERATOR", minPoints: 99999999, buyable: false },
   { id: 99, srM: "BOSS", srF: "BOSS", en: "BOSS", minPoints: 999999999, buyable: false }
+
+
 ];
 
 
