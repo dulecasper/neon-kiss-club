@@ -831,3 +831,122 @@ if (currentUser) renderTableSeats();
       .catch(() => {});
   }, 1000);
 })();
+// === FULLSCREEN PRODAVNICA + ZATVARANJE NA X + SJAJ ZA LEGENDARY I MISTIK ===
+(function fixShopAndNewRanks() {
+  const st = document.createElement("style");
+  st.textContent = `
+    #shopModal.nk-shop-full {
+      display: flex !important;
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      width: 100vw !important;
+      height: 100dvh !important;
+      z-index: 9999999 !important;
+      background: #0d0f1a !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow-y: auto !important;
+      align-items: flex-start !important;
+      justify-content: center !important;
+    }
+    #shopModal.nk-shop-full .modal-box {
+      width: 100% !important;
+      max-width: 100% !important;
+      min-height: 100dvh !important;
+      margin: 0 !important;
+      border: none !important;
+      border-radius: 0 !important;
+      background: #0d0f1a !important;
+      padding: 0 16px 80px 16px !important;
+      box-sizing: border-box !important;
+    }
+    #shopModal.nk-shop-full .modal-header {
+      position: sticky !important;
+      top: 0 !important;
+      z-index: 10000000 !important;
+      background: #0d0f1a !important;
+      padding: 14px 0 !important;
+      margin: 0 0 12px 0 !important;
+      border-bottom: 1px solid rgba(255,255,255,0.15) !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+    }
+    #shopModal.nk-shop-full .close-modal {
+      width: 44px !important;
+      height: 44px !important;
+      font-size: 28px !important;
+      background: #ff2e7e !important;
+      color: #ffffff !important;
+      border: none !important;
+      border-radius: 10px !important;
+      cursor: pointer !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      flex-shrink: 0 !important;
+      pointer-events: auto !important;
+    }
+    @keyframes nkLegGlow {
+      0%, 100% { filter: drop-shadow(0 0 4px #ff9900) drop-shadow(0 0 10px #ff3300); transform: scale(1); }
+      50% { filter: drop-shadow(0 0 8px #ffd166) drop-shadow(0 0 18px #ff5500); transform: scale(1.08); }
+    }
+    @keyframes nkMisGlow {
+      0%, 100% { filter: drop-shadow(0 0 5px #00ffaa) drop-shadow(0 0 12px #7b2cbf); transform: scale(1); }
+      50% { filter: drop-shadow(0 0 10px #80ffea) drop-shadow(0 0 20px #b5179e); transform: scale(1.1); }
+    }
+    .rank-badge-legendary { animation: nkLegGlow 2.2s infinite ease-in-out; }
+    .rank-badge-mistik { animation: nkMisGlow 2s infinite ease-in-out; }
+  `;
+  document.head.appendChild(st);
+
+  // Ispravka imena za Legendary (16) i Mistik (17) svuda u aplikaciji
+  if (typeof getRankLabel === "function") {
+    const origGetRankLabel = getRankLabel;
+    getRankLabel = function (rankId, gender) {
+      if (Number(rankId) === 16) return "Legendary";
+      if (Number(rankId) === 17) return "Mistik";
+      return origGetRankLabel(rankId, gender);
+    };
+  }
+
+  function closeShopClean() {
+    const modal = document.getElementById("shopModal");
+    if (!modal) return;
+    modal.classList.remove("active", "nk-shop-full");
+    modal.removeAttribute("style");
+    modal.style.setProperty("display", "none", "important");
+  }
+
+  function openShopClean() {
+    const modal = document.getElementById("shopModal");
+    if (!modal) return;
+    if (typeof renderShop === "function") renderShop();
+    modal.removeAttribute("style");
+    const box = modal.querySelector(".modal-box");
+    const header = modal.querySelector(".modal-header");
+    if (box) box.removeAttribute("style");
+    if (header) header.removeAttribute("style");
+    modal.classList.add("active", "nk-shop-full");
+    modal.scrollTop = 0;
+  }
+
+  // Preuzmi dugme za otvaranje prodavnice i dugme X za zatvaranje
+  const btnShop = document.getElementById("btnShop");
+  if (btnShop) btnShop.onclick = openShopClean;
+
+  document.addEventListener("click", function (e) {
+    if (e.target.closest("#btnShop")) {
+      e.preventDefault();
+      e.stopPropagation();
+      openShopClean();
+    } else if (e.target.closest("#shopModal .close-modal") || e.target.closest("[data-close='shopModal']")) {
+      e.preventDefault();
+      e.stopPropagation();
+      closeShopClean();
+    }
+  }, true);
+})();
