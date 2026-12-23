@@ -240,7 +240,7 @@ function handleIncomingRoomEvent(ev) {
   } catch (_) {}
 })();
 
-}, 2000);
+
 // === SKLANJANJE OZNAKE KLANA ISPRED IMENA ZA STOLOM (OSTaje U PROFILU) ===
 const origRenderWithoutClan = renderTableSeats;
 renderTableSeats = function() {
