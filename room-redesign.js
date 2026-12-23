@@ -4239,6 +4239,19 @@ setInterval(() => {
     protectProfileModalPrivacy();
   }, 700);
 })();
+// === TRAJNO FIKSIRANJE GORNJE TRAKE LOBIJA (NULA POMERANJA) ===
+(function freezeLobbyTopBar() {
+  const css = document.createElement("style");
+  css.textContent = [
+    "#nkWhiteLobbyScreen > div:first-child { position: relative !important; height: 64px !important; padding: 0 16px !important; display: block !important; }",
+    "#nkWhiteLobbyScreen > div:first-child > div:first-child { position: absolute !important; left: 16px !important; top: 50% !important; transform: translateY(-50%) !important; max-width: calc(100% - 295px) !important; }",
+    "#nkWhiteLobbyScreen > div:first-child > div:last-child { position: absolute !important; right: 16px !important; top: 50% !important; transform: translateY(-50%) !important; display: flex !important; align-items: center !important; gap: 8px !important; margin: 0 !important; }",
+    "#nkWlLangBtn { position: static !important; width: 106px !important; height: 40px !important; padding: 0 !important; margin: 0 !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; }",
+    "#nkWlInboxBtn { position: relative !important; width: 42px !important; height: 42px !important; padding: 0 !important; margin: 0 !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; }",
+    "#nkWlCleanGalleryBtn { position: static !important; width: 112px !important; height: 40px !important; padding: 0 !important; margin: 0 !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; }"
+  ].join("\n");
+  document.head.appendChild(css);
+})();
 
   
 
