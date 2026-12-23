@@ -2090,15 +2090,25 @@ setInterval(() => {
       if (lastRoundAnimId !== rRes.roundId) {
         lastRoundAnimId = rRes.roundId;
 
-        const targetIndex = activePlayers.findIndex(p => String(p.name).trim().toLowerCase() === String(rRes.winnerName || "").trim().toLowerCase());
-        const targetPlayer = targetIndex !== -1 ? activePlayers[targetIndex] : activePlayers[0];
+              const targetIndex = activePlayers.findIndex(p => String(p.name).trim().toLowerCase() === String(rRes.winnerName || "").trim().toLowerCase());
+      const targetPlayer = targetIndex !== -1 ? activePlayers[targetIndex] : activePlayers[0];
 
-        if (targetIndex !== -1 && typeof currentRotation !== "undefined") {
-          const targetAngle = targetIndex * (360 / activePlayers.length);
-          currentRotation += 1440 + (targetAngle - (currentRotation % 360));
-          const bw = document.getElementById("bottleWrapper");
-          if (bw) bw.style.transform = "rotate(" + currentRotation + "deg)";
+      if (targetIndex !== -1 && typeof currentRotation !== "undefined") {
+        let targetAngle = targetIndex * (360 / activePlayers.length);
+        const seats = document.querySelectorAll("#seatsContainer .seat");
+        if (seats[targetIndex]) {
+          const sx = parseFloat(seats[targetIndex].style.left) || 50;
+          const sy = parseFloat(seats[targetIndex].style.top) || 50;
+          targetAngle = (Math.atan2(sy - 50, sx - 50) * 180 / Math.PI) + 90;
         }
+        const normTarget = ((targetAngle % 360) + 360) % 360;
+        const normCurr = ((currentRotation % 360) + 360) % 360;
+        const delta = ((normTarget - normCurr) + 360) % 360;
+        currentRotation += 1440 + delta;
+        const bw = document.getElementById("bottleWrapper");
+        if (bw) bw.style.transform = "rotate(" + currentRotation + "deg)";
+      }
+
 
         setTimeout(() => {
           const myLow = String(currentUser?.name || "").trim().toLowerCase();
