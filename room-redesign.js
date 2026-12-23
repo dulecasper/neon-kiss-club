@@ -4790,7 +4790,7 @@ setInterval(syncActiveSeatPlayers, 1000);
     const box = ensureKissKissUI();
 
     
-    const box = ensureKissKissUI();
+     box = ensureKissKissUI();
 
     const oldBar = document.getElementById("actionBar");
     if (oldBar) oldBar.classList.add("hidden");
