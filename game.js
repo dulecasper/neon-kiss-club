@@ -926,6 +926,45 @@ document.getElementById("btnBossSendCoins").onclick = async () => {
   document.getElementById("bossCoinAmount").value = "";
   alert("✅ Poslato " + amount.toLocaleString() + " novčića igraču " + target.name + "!");
 };
+document.getElementById("btnBossRemoveCoins").onclick = async () => {
+  const isBoss = typeof currentUser !== "undefined" && currentUser && (
+    Number(currentUser.rankId) === 16 ||
+    currentUser.isBoss === true ||
+    String(currentUser.name || "").trim().toUpperCase() === "BOSS"
+  );
+  if (!isBoss) {
+    alert("Samo BOSS može da skida novčiće!");
+    return;
+  }
+  const targetId = document.getElementById("bossTargetCoins").value;
+  const amount = Math.abs(Number(document.getElementById("bossCoinAmount").value));
+  const target = players.find(p => p.id === targetId);
+  if (!target || !amount || amount <= 0) {
+    alert("Izaberi igrača i upiši cifru!");
+    return;
+  }
+  if (target.id === "me") {
+    if (currentUser.coins !== Infinity) currentUser.coins = Math.max(0, currentUser.coins - amount);
+    updateHeaderUI();
+  } else {
+    const res = await fetch(DB_URL + "/players/" + target.id + "/coins.json");
+    const curCoins = await res.json();
+    const newCoins = Math.max(0, (Number(curCoins) || 0) - amount);
+    await fetch(DB_URL + "/players/" + target.id + "/coins.json", {
+      method: "PUT",
+      body: JSON.stringify(newCoins)
+    });
+    const memberKey = String(target.name || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
+    if (memberKey) {
+      await fetch(DB_URL + "/members/" + memberKey + "/coins.json", {
+        method: "PUT",
+        body: JSON.stringify(newCoins)
+      });
+    }
+  }
+  document.getElementById("bossCoinAmount").value = "";
+  alert("✅ Skinuto " + amount.toLocaleString() + " novčića igraču " + target.name + "!");
+};
 
 document.getElementById("btnBossSetRank").onclick = async () => {
   const targetId = document.getElementById("bossTargetRankUser").value;
