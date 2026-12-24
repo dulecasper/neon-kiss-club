@@ -921,13 +921,13 @@
     }
   `;
   document.head.appendChild(uniformTopHudCss);
-  // === SKRACENI BANER ALBUM + IKONA AI PODRSKE PORED NJEGA ===
+  // === SKRACENI BANER ALBUM + NEON KAPSULA AI PODRSKE ===
 const fixBannerAndModalsCss = document.createElement("style");
 fixBannerAndModalsCss.textContent = `
   .kk-album-bar {
-    flex: 0 1 142px !important;
-    max-width: 142px !important;
-    padding: 5px 8px !important;
+    flex: 0 1 136px !important;
+    max-width: 136px !important;
+    padding: 4px 7px !important;
     font-size: 11px !important;
     margin-right: 6px !important;
   }
@@ -935,16 +935,35 @@ fixBannerAndModalsCss.textContent = `
     padding: 1px 5px !important;
     font-size: 10px !important;
   }
+  @keyframes aiNeonPulse {
+    0%, 100% { box-shadow: 0 0 8px rgba(255, 42, 133, 0.7), inset 0 0 6px rgba(255, 42, 133, 0.3); }
+    50% { box-shadow: 0 0 16px rgba(255, 42, 133, 1), inset 0 0 10px rgba(147, 51, 234, 0.5); }
+  }
   #kkTopAiSupportBtn {
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 11px 0 4px;
+    border-radius: 999px;
     border: 1.5px solid #ff2a85;
-    box-shadow: 0 0 10px rgba(255, 42, 133, 0.7);
-    background: #140c26 url('ai-icon.png') center/cover no-repeat;
+    background: linear-gradient(135deg, #240b4c, #6b145a);
+    color: #ffffff;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
     cursor: pointer;
-    flex: 0 0 34px;
+    flex: 0 0 auto;
     margin-right: auto;
+    animation: aiNeonPulse 2.4s infinite ease-in-out;
+  }
+  #kkTopAiSupportBtn img {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid #f9a8d4;
   }
 `;
 document.head.appendChild(fixBannerAndModalsCss);
@@ -956,7 +975,7 @@ document.head.appendChild(fixBannerAndModalsCss);
       const aiBtn = document.createElement("button");
       aiBtn.type = "button";
       aiBtn.id = "kkTopAiSupportBtn";
-      aiBtn.title = "Neon AI Podrška";
+      aiBtn.innerHTML = `<img src="ai-icon.png" alt="AI"><span>AI Podrška</span>`;
       aiBtn.onclick = () => {
         if (typeof window.openAiSupport === "function") window.openAiSupport();
       };
@@ -965,6 +984,7 @@ document.head.appendChild(fixBannerAndModalsCss);
   };
   setInterval(tryInsert, 1000);
 })();
+
 
 
   // Ciscenje inline display stila sa svih modala pre svakog klika da bi ih originalni kod normalno otvarao
