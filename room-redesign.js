@@ -782,6 +782,58 @@
     backLobbyBtn.textContent = "←";
     backLobbyBtn.title = "Povratak u lobi";
   }
+  // === KOMPAKTNO DUGME ZA NOVCICE + BELA STRELICA ← + FILTER ULAZAKA U CETU ===
+  const compactHudAndChatCss = document.createElement("style");
+  compactHudAndChatCss.textContent = `
+    .kk-top-row1 {
+      display: flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+    }
+    #kkPillCoins {
+      flex: 0 0 auto !important;
+      width: auto !important;
+      min-width: 92px !important;
+      max-width: 130px !important;
+      gap: 8px !important;
+      padding: 4px 8px 4px 10px !important;
+    }
+    #kkPillHearts,
+    #kkPillResults,
+    #kkPillVip {
+      flex: 1 1 0 !important;
+      min-width: 0 !important;
+    }
+    #kkBtnPower {
+      color: #ffffff !important;
+      font-size: 18px !important;
+      font-weight: 900 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+  `;
+  document.head.appendChild(compactHudAndChatCss);
+
+  setInterval(() => {
+    // 1. Postavlja belu strelicu ulevo na dugme za povratak u lobi
+    const pwrBtn = document.getElementById("kkBtnPower");
+    if (pwrBtn && pwrBtn.textContent.trim() !== "←") {
+      pwrBtn.textContent = "←";
+      pwrBtn.title = "Povratak u lobi";
+    }
+
+    // 2. Sakriva sistemske poruke "je ušao za sto" / "napustio sto" iz javnog ceta
+    const feed = document.getElementById("kkFloatingFeed");
+    if (feed) {
+      feed.querySelectorAll(".kk-chat-card").forEach(card => {
+        const txt = card.textContent || "";
+        if (/ušao za sto|usao za sto|izašao iz sobe|napustio sto|joined the table|left the table/i.test(txt)) {
+          card.style.setProperty("display", "none", "important");
+        }
+      });
+    }
+  }, 400);
 
 })();
 
