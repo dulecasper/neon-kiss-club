@@ -5188,6 +5188,21 @@ setInterval(syncActiveSeatPlayers, 1000);
   }
   setInterval(syncFloatingMessages, 900);
 })();
+  // ZAKLJUCAVANJE POZICIJA SEDISTA (sprecava stari kod da ih pomera)
+  const fixedCoords = [
+    ["26%", "10%"], ["50%", "10%"], ["74%", "10%"],
+    ["13%", "37%"],                 ["87%", "37%"],
+    ["13%", "65%"],                 ["87%", "65%"],
+    ["26%", "90%"], ["50%", "90%"], ["74%", "90%"]
+  ];
+  document.querySelectorAll(".seat").forEach((seat, idx) => {
+    if (!fixedCoords[idx]) return;
+    const [fx, fy] = fixedCoords[idx];
+    seat.style.setProperty("left", fx, "important");
+    seat.style.setProperty("top", fy, "important");
+    Object.defineProperty(seat.style, "left", { get: () => fx, set: () => {}, configurable: true });
+    Object.defineProperty(seat.style, "top", { get: () => fy, set: () => {}, configurable: true });
+  });
 
 })();
 })()
