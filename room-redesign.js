@@ -474,21 +474,36 @@
     if (m) m.style.display = "flex";
     document.getElementById("btnShop")?.click();
   };
+    document.getElementById("nkFbCover").onclick = e => {
+    e.stopPropagation();
+    pickImage("nk_fb_cover_", "nkFbCover");
+  };
+  document.getElementById("nkFbAva").onclick = e => {
+    e.stopPropagation();
+    pickImage("nk_fb_ava_", "nkFbAva");
+  };
+  document.getElementById("nkFbShopPlus").onclick = e => {
+    e.stopPropagation();
+    document.getElementById("btnShop")?.click();
+  };
   document.getElementById("nkFbProfileBtn").onclick = () => {
-    const m = document.getElementById("profileModal");
-    if (m) m.style.display = "flex";
     document.getElementById("btnProfile")?.click();
   };
   document.getElementById("nkFbLeagueBtn").onclick = () => {
-    const m = document.getElementById("leagueModal");
-    if (m) m.style.display = "flex";
     document.querySelector(".league-banner")?.click();
   };
   document.getElementById("nkFbLogout").onclick = () => document.getElementById("btnLogout")?.click();
   document.getElementById("nkFbEnterRoom").onclick = () => fbLobby.classList.add("hidden");
 
-  // Uvek hvata klik na dugme ⏻ u sobi i vraca nazad u Facebook lobi/profil!
+  // Dugme X na bilo kom modalu uvek sigurno zatvara prozor
   document.addEventListener("click", e => {
+    if (e.target.closest(".close-modal, .modal-close, [id*='close'], [id*='Close']")) {
+      const mod = e.target.closest(".modal, .modal-overlay, [id*='Modal'], [id*='modal']");
+      if (mod) {
+        mod.classList.add("hidden");
+        mod.style.display = "";
+      }
+    }
     if (e.target.closest("#kkBtnPower")) {
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -497,6 +512,15 @@
   }, true);
 
   setInterval(() => {
+    // Sakrij dugme Muzika u sobi dok je lobi otvoren
+    const isLobbyVisible = !fbLobby.classList.contains("hidden");
+    document.querySelectorAll("button, div").forEach(el => {
+      if (el.children.length === 0 && /Muzika u sobi/i.test(el.textContent || "")) {
+        const box = el.closest("button") || el;
+        box.style.display = isLobbyVisible ? "none" : "";
+      }
+    });
+
     const c = document.getElementById("userCoins")?.textContent.trim();
     const k = document.getElementById("userKisses")?.textContent.trim();
     const u = getUName();
@@ -511,6 +535,7 @@
     }
   }, 600);
 })();
+
 
 
 
