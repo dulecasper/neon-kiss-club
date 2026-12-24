@@ -409,6 +409,17 @@ openPlayerProfile = async function(p) {
       openPrivateChat(target);
     };
     actions.appendChild(dmBtn);
+    const friendBtn = document.createElement("button");
+    friendBtn.type = "button";
+    friendBtn.className = "btn-neon-pink full-width";
+    friendBtn.style.marginTop = "8px";
+    friendBtn.textContent = "➕ Dodaj prijatelja";
+    friendBtn.onclick = function() {
+      if (typeof sendFriendRequest === "function") {
+        sendFriendRequest(target.name);
+      }
+    };
+    actions.appendChild(friendBtn);
 
     const giftFromProfBtn = document.createElement("button");
     giftFromProfBtn.type = "button";
