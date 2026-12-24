@@ -526,6 +526,80 @@
     box.innerHTML = `<img src="${c.toDataURL("image/png")}" style="width:260px;height:260px;border-radius:32px;box-shadow:0 0 25px #ff2d87"><p>Zadrži prst na slici -> Preuzmi sliku</p><button onclick="this.parentElement.remove()" style="padding:8px 18px;border-radius:12px;border:none;font-weight:700;">Zatvori</button>`;
     document.body.appendChild(box);
   };
+  // === REALISTICNA 3D FLASA SA SVETLOSNIM SNOPOM (BEZ STOLA) ===
+  const bottleCss = document.createElement("style");
+  bottleCss.textContent = `
+    #bottleWrapper {
+      width: 110px !important;
+      height: 110px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.8)) !important;
+    }
+    #bottle {
+      width: 44px !important;
+      height: 108px !important;
+      background: none !important;
+      border: none !important;
+      box-shadow: none !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    #bottle svg {
+      width: 100% !important;
+      height: 100% !important;
+      overflow: visible !important;
+    }
+    #kkTableStatus {
+      top: 63% !important;
+      background: rgba(14, 9, 28, 0.78) !important;
+      border: 1px solid rgba(245, 185, 66, 0.32) !important;
+      padding: 4px 14px !important;
+      border-radius: 14px !important;
+    }
+  `;
+  document.head.appendChild(bottleCss);
+
+  function upgradeBottleDesign() {
+    const bottleEl = document.getElementById("bottle");
+    if (bottleEl && !bottleEl.dataset.kkUpgraded) {
+      bottleEl.dataset.kkUpgraded = "1";
+      bottleEl.innerHTML = `
+        <svg viewBox="0 0 80 200" xmlns="http://w3.org">
+          <defs>
+            <linearGradient id="kkGlassGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#1b4332"/>
+              <stop offset="30%" stop-color="#40916c"/>
+              <stop offset="55%" stop-color="#74c69d"/>
+              <stop offset="85%" stop-color="#2d6a4f"/>
+              <stop offset="100%" stop-color="#081c15"/>
+            </linearGradient>
+            <linearGradient id="kkGoldFoil" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#b45309"/>
+              <stop offset="45%" stop-color="#fde047"/>
+              <stop offset="100%" stop-color="#92400e"/>
+            </linearGradient>
+            <linearGradient id="kkBeam" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0%" stop-color="rgba(255, 215, 100, 0.48)"/>
+              <stop offset="100%" stop-color="rgba(255, 45, 135, 0)"/>
+            </linearGradient>
+          </defs>
+          <polygon points="31,18 49,18 68,-45 12,-45" fill="url(#kkBeam)"/>
+          <path d="M29,16 L51,16 L53,55 C64,68 68,82 68,102 L68,182 C68,191 61,196 52,196 L28,196 C19,196 12,191 12,182 L12,102 C12,82 16,68 27,55 Z" fill="url(#kkGlassGrad)" stroke="#a7f3d0" stroke-width="1.5"/>
+          <rect x="28" y="8" width="24" height="36" rx="4" fill="url(#kkGoldFoil)"/>
+          <rect x="26" y="42" width="28" height="6" rx="3" fill="#fef08a"/>
+          <rect x="17" y="102" width="46" height="54" rx="8" fill="#180c2e" stroke="#f5b942" stroke-width="2"/>
+          <text x="40" y="125" text-anchor="middle" font-size="16">💋</text>
+          <text x="40" y="143" text-anchor="middle" fill="#fde047" font-family="sans-serif" font-weight="900" font-size="8">NEON KISS</text>
+          <path d="M21,85 C19,105 19,155 21,180" stroke="rgba(255,255,255,0.45)" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+        </svg>
+      `;
+    }
+  }
+  upgradeBottleDesign();
+  setInterval(upgradeBottleDesign, 1000);
 
 })();
 
