@@ -919,6 +919,40 @@
     }
   `;
   document.head.appendChild(uniformTopHudCss);
+  // === POPRAVKA PONOVNOG OTVARANJA SVIH PROZORA (PRODAVNICA, RAMOVI, LIGA, PROFIL) ===
+  function openModalClean(modalId, triggerId) {
+    const mod = document.getElementById(modalId);
+    if (mod) {
+      mod.classList.remove("hidden");
+      mod.style.setProperty("display", "flex", "important");
+      mod.style.setProperty("visibility", "visible", "important");
+    }
+    if (triggerId) {
+      const btn = document.getElementById(triggerId) || document.querySelector(triggerId);
+      if (btn) btn.click();
+    }
+  }
+
+  // Povezujemo sve gornje i donje dugmice da uvek sigurno otvaraju svoj prozor
+  const bindClean = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
+  bindClean("kkPillCoins",   () => openModalClean("shopModal", "btnShop"));
+  bindClean("kkPillHearts",  () => openModalClean("profileModal", "btnProfile"));
+  bindClean("kkPillResults", () => openModalClean("leagueModal", ".league-banner"));
+  bindClean("kkPillVip",     () => openModalClean("framesModal", "btnFrames"));
+  bindClean("kkBtnEvents",   () => openModalClean("leagueModal", ".league-banner"));
+  bindClean("kkBtnAlbum",    () => openModalClean("framesModal", "btnFrames"));
+  bindClean("kkDockGift",    () => openModalClean("shopModal", "btnShop"));
+
+  // Uredno zatvaranje bilo kog modala na X bez blokiranja sledeceg otvaranja
+  document.addEventListener("click", e => {
+    if (e.target.closest(".close-modal, .modal-close, [id*='close'], [id*='Close']")) {
+      const mod = e.target.closest(".modal, .modal-overlay, [id*='Modal'], [id*='modal']");
+      if (mod) {
+        mod.classList.add("hidden");
+        mod.style.setProperty("display", "none", "important");
+      }
+    }
+  }, true);
 
   })();
 
