@@ -1153,6 +1153,112 @@
 
     pPopup.classList.add("open");
   }, true);
+  // === NEUNISTIVO CUVANJE SLIKA (INDEXEDDB) + DIREKTAN DODIR NA IGRACA ===
+  function saveImgDB(key, dataUrl) {
+    try { localStorage.setItem(key, dataUrl); } catch (e) {}
+    const req = indexedDB.open("NeonKissPhotosDB", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("pics");
+    req.onsuccess = () => {
+      const tx = req.result.transaction("pics", "readwrite");
+      tx.objectStore("pics").put(dataUrl, key);
+    };
+  }
+  function loadImgDB(key, cb) {
+    const ls = localStorage.getItem(key);
+    if (ls) cb(ls);
+    const req = indexedDB.open("NeonKissPhotosDB", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("pics");
+    req.onsuccess = () => {
+      const tx = req.result.transaction("pics", "readonly");
+      const getReq = tx.objectStore("pics").get(key);
+      getReq.onsuccess = () => { if (getReq.result) cb(getReq.result); };
+    };
+  }
+
+  // Ucitaj slike iz baze cim se stranica otvori i svake sekunde dok se ne prikazu
+  setInterval(() => {
+    const cov = document.getElementById("nkFbCover");
+    const ava = document.getElementById("nkFbAva");
+    if (cov && !cov.dataset.loadedDb) {
+      loadImgDB("nk_cover_perm", url => { cov.style.backgroundImage = `url("${url}")`; cov.dataset.loadedDb = "1"; });
+    }
+    if (ava && !ava.dataset.loadedDb) {
+      loadImgDB("nk_ava_perm", url => { ava.style.backgroundImage = `url("${url}")`; ava.dataset.loadedDb = "1"; });
+    }
+  }, 800);
+
+  // Zameni klikove za izbor naslovne i profilne da upisuju u IndexedDB
+  const cBox = document.getElementById("nkFbCover");
+  const aBox = document.getElementById("nkFbAva");
+  if (cBox) cBox.onclick = () => {
+    const i = document.createElement("input"); i.type = "file"; i.accept = "image/*";
+    i.onchange = e => {
+      const f = e.target.files?.[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        const im = new Image();
+        im.onload = () => {
+          const cv = document.createElement("canvas");
+          const sc = im.width > 640 ? 640 / im.width : 1;
+          cv.width = im.width * sc; cv.height = im.height * sc;
+          cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
+          const d = cv.toDataURL("image/jpeg", 0.78);
+          saveImgDB("nk_cover_perm", d);
+          cBox.style.backgroundImage = `url("${d}")`;
+        };
+        im.src = ev.target.result;
+      };
+      r.readAsDataURL(f);
+    };
+    i.click();
+  };
+  if (aBox) aBox.onclick = () => {
+    const i = document.createElement("input"); i.type = "file"; i.accept = "image/*";
+    i.onchange = e => {
+      const f = e.target.files?.[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        const im = new Image();
+        im.onload = () => {
+          const cv = document.createElement("canvas");
+          const sc = im.width > 400 ? 400 / im.width : 1;
+          cv.width = im.width * sc; cv.height = im.height * sc;
+          cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
+          const d = cv.toDataURL("image/jpeg", 0.8);
+          saveImgDB("nk_ava_perm", d);
+          aBox.style.backgroundImage = `url("${d}")`;
+        };
+        im.src = ev.target.result;
+      };
+      r.readAsDataURL(f);
+    };
+    i.click();
+  };
+
+  // Geometrijska provera dodira na bilo koju stolicu u sobi (radi 100% bez obzira na slojeve)
+  document.addEventListener("click", e => {
+    const lobby = document.getElementById("nkFbLobby");
+    if (lobby && !lobby.classList.contains("hidden")) return;
+    if (e.target.closest("header, #kkBottomDock, #kkFloatingFeed, #kkPlayerPopup, .modal")) return;
+
+    const x = e.clientX, y = e.clientY;
+    document.querySelectorAll("#seatsContainer .seat").forEach(seat => {
+      const rect = seat.getBoundingClientRect();
+      if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+        const cleanName = (seat.textContent || "").replace(/[+👑💎]/g, "").trim();
+        if (!cleanName) return;
+        const pop = document.getElementById("kkPlayerPopup");
+        if (pop) {
+          document.getElementById("kkPpName").textContent = cleanName;
+          const ppAva = document.getElementById("kkPpAva");
+          const img = seat.querySelector("img");
+          if (img && img.src) { ppAva.style.backgroundImage = `url("${img.src}")`; ppAva.textContent = ""; }
+          else { ppAva.style.backgroundImage = ""; ppAva.textContent = "👑"; }
+          pop.classList.add("open");
+        }
+      }
+    });
+  }, true);
 
   })();
 
