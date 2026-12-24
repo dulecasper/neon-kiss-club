@@ -1040,6 +1040,119 @@
     });
   }, 400);
 
+  // === KOMPRESIJA SLIKA U LOBIJU (NIKAD NE NESTAJU) + KLIK NA PROFIL IGRACA ZA STOLOM ===
+  function compressAndSaveImg(file, keyPrefix, targetEl) {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 640;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.width * scale);
+        c.height = Math.round(img.height * scale);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        const smallData = c.toDataURL("image/jpeg", 0.78);
+        const u = (typeof currentUser !== "undefined" && currentUser?.name) || document.getElementById("userName")?.textContent?.trim() || "guest";
+        try {
+          localStorage.setItem(keyPrefix + u, smallData);
+          localStorage.setItem(keyPrefix + "last", smallData);
+        } catch (err) {}
+        if (targetEl) targetEl.style.backgroundImage = `url("${smallData}")`;
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // Preusmeravamo izbor naslovne i profilne slike na kompresovano cuvanje
+  const covEl = document.getElementById("nkFbCover");
+  const avaEl = document.getElementById("nkFbAva");
+  if (covEl) {
+    covEl.onclick = () => {
+      const inp = document.createElement("input");
+      inp.type = "file"; inp.accept = "image/*";
+      inp.onchange = e => { if (e.target.files?.[0]) compressAndSaveImg(e.target.files[0], "nk_fb_cover_", covEl); };
+      inp.click();
+    };
+  }
+  if (avaEl) {
+    avaEl.onclick = () => {
+      const inp = document.createElement("input");
+      inp.type = "file"; inp.accept = "image/*";
+      inp.onchange = e => { if (e.target.files?.[0]) compressAndSaveImg(e.target.files[0], "nk_fb_ava_", avaEl); };
+      inp.click();
+    };
+  }
+
+  // Klik na bilo kog igraca za stolom otvara njegov Kiss Kiss profil prozor
+  const playerCardCss = document.createElement("style");
+  playerCardCss.textContent = `
+    #kkPlayerPopup {
+      position: fixed; inset: 0; z-index: 6000;
+      background: rgba(8, 5, 18, 0.78);
+      display: none; align-items: center; justify-content: center;
+    }
+    #kkPlayerPopup.open { display: flex; }
+    .kk-pp-box {
+      width: 290px; background: linear-gradient(180deg, #241342, #120924);
+      border: 2px solid #f5b942; border-radius: 20px; padding: 18px;
+      text-align: center; color: #fff; box-shadow: 0 12px 35px rgba(0,0,0,0.85);
+    }
+    .kk-pp-ava {
+      width: 84px; height: 84px; margin: 0 auto 10px; border-radius: 18px;
+      border: 2.5px solid #f5b942; background: #1e1035; background-size: cover;
+      background-position: center; display: flex; align-items: center; justify-content: center; font-size: 36px;
+    }
+    .kk-pp-name { font-size: 18px; font-weight: 800; color: #ffd166; margin-bottom: 4px; }
+    .kk-pp-role { font-size: 12px; color: #c4b5fd; margin-bottom: 14px; }
+    .kk-pp-btns { display: flex; flex-direction: column; gap: 8px; }
+    .kk-pp-btn {
+      padding: 10px; border-radius: 12px; border: none; font-size: 13px; font-weight: 700; cursor: pointer; color: #fff;
+    }
+  `;
+  document.head.appendChild(playerCardCss);
+
+  const pPopup = document.createElement("div");
+  pPopup.id = "kkPlayerPopup";
+  pPopup.innerHTML = `
+    <div class="kk-pp-box">
+      <div id="kkPpAva" class="kk-pp-ava">👑</div>
+      <div id="kkPpName" class="kk-pp-name">Igrač</div>
+      <div id="kkPpRole" class="kk-pp-role">Član kluba</div>
+      <div class="kk-pp-btns">
+        <button id="kkPpGift" class="kk-pp-btn" style="background:linear-gradient(90deg,#e11d48,#f59e0b);">🎁 Pošalji poklon</button>
+        <button id="kkPpClose" class="kk-pp-btn" style="background:rgba(255,255,255,0.14);">Zatvori</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(pPopup);
+  document.getElementById("kkPpClose").onclick = () => pPopup.classList.remove("open");
+  document.getElementById("kkPpGift").onclick = () => {
+    pPopup.classList.remove("open");
+    document.getElementById("btnShop")?.click();
+  };
+
+  document.addEventListener("pointerdown", e => {
+    const seat = e.target.closest("#seatsContainer .seat");
+    if (!seat) return;
+    const rawTxt = (seat.textContent || "").replace(/\+/g, "").trim();
+    if (!rawTxt) return; // Prazno mesto (+) ne otvara profil
+    const lines = rawTxt.split("\n").map(s => s.trim()).filter(Boolean);
+    const pName = lines[0] || "Igrač";
+    const pRole = lines[1] || "Igrač za stolom";
+
+    document.getElementById("kkPpName").textContent = pName;
+    document.getElementById("kkPpRole").textContent = pRole;
+    const ppAva = document.getElementById("kkPpAva");
+    const img = seat.querySelector("img");
+    const box = seat.querySelector(".seat-avatar-box, .avatar-box");
+    if (img && img.src) { ppAva.style.backgroundImage = `url("${img.src}")`; ppAva.textContent = ""; }
+    else if (box && box.style.backgroundImage) { ppAva.style.backgroundImage = box.style.backgroundImage; ppAva.textContent = ""; }
+    else { ppAva.style.backgroundImage = ""; ppAva.textContent = seat.querySelector(".seat-avatar-box, .avatar-box")?.textContent?.trim() || "👤"; }
+
+    pPopup.classList.add("open");
+  }, true);
 
   })();
 
