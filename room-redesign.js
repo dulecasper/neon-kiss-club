@@ -1314,6 +1314,84 @@
     const t = e.changedTouches?.[0];
     if (t) handleSeatTouchOrClick(t.clientX, t.clientY);
   }, { passive: true });
+  // === TACNO POVEZIVANJE SA GAME.JS (PROFIL IGRACA + POENI + TRAJNE SLIKE) ===
+  const exactGameFixCss = document.createElement("style");
+  exactGameFixCss.textContent = `
+    #kkPlayerPopup { display: none !important; }
+    #seatsContainer {
+      pointer-events: auto !important;
+      z-index: 40 !important;
+    }
+    #seatsContainer .seat {
+      pointer-events: auto !important;
+      cursor: pointer !important;
+      z-index: 45 !important;
+    }
+    #seatsContainer .seat .avatar-ring {
+      width: 66px !important;
+      height: 66px !important;
+      border-radius: 14px !important;
+      border: 2.5px solid #f5b942 !important;
+      background: rgba(22, 14, 38, 0.82) !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      font-size: 32px !important;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7) !important;
+    }
+    #seatsContainer .seat .seat-name {
+      font-size: 11px !important;
+      font-weight: 800 !important;
+      color: #fff !important;
+      text-shadow: 0 1px 4px #000 !important;
+      margin-top: 2px !important;
+      white-space: nowrap !important;
+    }
+    #seatsContainer .seat .seat-rank {
+      font-size: 9.5px !important;
+      font-weight: 700 !important;
+      color: #fde047 !important;
+      text-shadow: 0 1px 4px #000 !important;
+    }
+  `;
+  document.head.appendChild(exactGameFixCss);
+
+  // Direktno poziva originalnu funkciju openPlayerProfile(p) iz game.js kada dodirnes igraca!
+  document.addEventListener("click", e => {
+    const seat = e.target.closest("#seatsContainer .seat");
+    if (!seat) return;
+    const allSeats = Array.from(document.querySelectorAll("#seatsContainer .seat"));
+    const idx = allSeats.indexOf(seat);
+    if (idx >= 0 && typeof players !== "undefined" && players[idx] && typeof openPlayerProfile === "function") {
+      document.querySelectorAll(".modal, .modal-overlay, [id*='Modal'], [id*='modal']").forEach(m => {
+        m.classList.remove("hidden");
+        m.style.removeProperty("display");
+      });
+      openPlayerProfile(players[idx]);
+    }
+  });
+
+  // Sinhronizuje prave poene (#userPoints iz game.js) i stalno cuva slike u lobiju
+  setInterval(() => {
+    const pts = document.getElementById("userPoints")?.textContent?.trim();
+    if (pts) {
+      const vk = document.getElementById("kkValKisses");
+      const fk = document.getElementById("nkFbHearts");
+      if (vk) vk.textContent = pts;
+      if (fk) fk.textContent = pts;
+    }
+
+    const cov = document.getElementById("nkFbCover");
+    const ava = document.getElementById("nkFbAva");
+    const savedC = localStorage.getItem("nk_cover_perm") || localStorage.getItem("nk_fb_cover_last");
+    const savedA = localStorage.getItem("nk_ava_perm") || localStorage.getItem("nk_fb_ava_last");
+    if (cov && savedC && !cov.style.backgroundImage.includes("data:")) {
+      cov.style.backgroundImage = `url("${savedC}")`;
+    }
+    if (ava && savedA && !ava.style.backgroundImage.includes("data:")) {
+      ava.style.backgroundImage = `url("${savedA}")`;
+    }
+  }, 500);
 
   })();
 
