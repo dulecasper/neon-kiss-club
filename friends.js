@@ -1,88 +1,103 @@
-function sendFriendRequest(targetNick) {
-    const myNick = (typeof currentUser !== 'undefined' && currentUser.nick) ? currentUser.nick : localStorage.getItem("current_nick");
-    if (!myNick) return;
-    const myKey = myNick.toLowerCase();
-    const targetKey = targetNick.toLowerCase();
+function makeSafeFriendKey(name) {
+  return String(name || "").trim().toLowerCase().replace(/[.#$\[\]\/]/g, "_");
+}
 
-    if (myKey === targetKey) {
-        alert("Ne možete poslati zahtev sami sebi!");
-        return;
+async function sendFriendRequest(targetNick) {
+  if (typeof DB_URL === "undefined" || !DB_URL) return;
+  const myNick = (typeof currentUser !== "undefined" && currentUser.name) ? currentUser.name : "";
+  if (!myNick || !targetNick) return;
+
+  const myKey = makeSafeFriendKey(myNick);
+  const targetKey = makeSafeFriendKey(targetNick);
+
+  if (myKey === targetKey) {
+    alert("Ne možete poslati zahtev sami sebi!");
+    return;
+  }
+
+  try {
+    const checkRes = await fetch(`${DB_URL}/users/${myKey}/friends/${targetKey}.json`);
+    const existingFriend = await checkRes.json();
+    if (existingFriend) {
+      alert(`Već ste prijatelji sa ${targetNick}!`);
+      return;
     }
 
-    const db = firebase.database();
-
-    db.ref(`users/${myKey}/friends/${targetKey}`).once("value", (snap) => {
-        if (snap.exists()) {
-            alert(`Već ste prijatelji sa ${targetNick}!`);
-            return;
-        }
-
-        db.ref(`users/${targetKey}/friendRequests/${myKey}`).set({
-            from: myNick,
-            timestamp: Date.now()
-        }).then(() => {
-            sendFriendSystemPvt(myNick, targetNick);
-            alert(`Zahtev za prijateljstvo je poslat igraču ${targetNick}!`);
-        });
+    await fetch(`${DB_URL}/users/${targetKey}/friendRequests/${myKey}.json`, {
+      method: "PUT",
+      body: JSON.stringify({
+        from: myNick,
+        timestamp: Date.now()
+      })
     });
-}
 
-function sendFriendSystemPvt(senderNick, receiverNick) {
-    const db = firebase.database();
-    const chatRoomId = [senderNick.toLowerCase(), receiverNick.toLowerCase()].sort().join("_");
-
-    db.ref(`privateChats/${chatRoomId}/messages`).push({
-        sender: "SISTEM 💌",
-        text: `Igrač ${senderNick} vam je poslao zahtev za prijateljstvo! Pogledajte svoj Lobi da prihvatite ili odbijete.`,
-        timestamp: Date.now(),
-        isSystem: true
-    });
-}
-
-function listenForFriendRequests(myNick) {
-    const container = document.getElementById("lobby-friend-requests");
-    if (!container || !myNick) return;
-
-    const myKey = myNick.toLowerCase();
-    const db = firebase.database();
-
-    db.ref(`users/${myKey}/friendRequests`).on("value", (snapshot) => {
-        container.innerHTML = "";
-        const requests = snapshot.val();
-
-        if (!requests) {
-            container.innerHTML = "<p style='color:#aaa; font-size:13px;'>Nema novih zahteva za prijateljstvo.</p>";
-            return;
-        }
-
-        Object.keys(requests).forEach((senderKey) => {
-            const req = requests[senderKey];
-            const item = document.createElement("div");
-            item.style.cssText = "display:flex; justify-content:space-between; align-items:center; padding:8px; margin-bottom:6px; background:rgba(255,255,255,0.1); border-radius:6px;";
-            item.innerHTML = `
-                <span>💖 <strong>${req.from}</strong> želi prijateljstvo</span>
-                <div>
-                    <button onclick="respondFriendRequest('${myNick}', '${req.from}', true)" style="background:#00e676; border:none; padding:4px 8px; border-radius:4px; cursor:pointer; margin-right:4px;">Prihvati</button>
-                    <button onclick="respondFriendRequest('${myNick}', '${req.from}', false)" style="background:#ff1744; color:#fff; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;">Odbij</button>
-                </div>
-            `;
-            container.appendChild(item);
-        });
-    });
-}
-
-function respondFriendRequest(myNick, senderNick, accept) {
-    const myKey = myNick.toLowerCase();
-    const senderKey = senderNick.toLowerCase();
-    const db = firebase.database();
-
-    db.ref(`users/${myKey}/friendRequests/${senderKey}`).remove();
-
-    if (accept) {
-        const now = Date.now();
-        db.ref(`users/${myKey}/friends/${senderKey}`).set({ nick: senderNick, since: now });
-        db.ref(`users/${senderKey}/friends/${myKey}`).set({ nick: myNick, since: now });
-        alert(`Sada ste prijatelji sa ${senderNick}!`);
+    if (typeof sendFriendSystemPvt === "function") {
+      sendFriendSystemPvt(myNick, targetNick);
     }
+    alert(`Zahtev za prijateljstvo je poslat igraču ${targetNick}!`);
+  } catch (e) {
+    alert("Greška pri slanju zahteva.");
+  }
 }
 
+async function loadFriendRequests() {
+  const container = document.getElementById("lobby-friend-requests");
+  if (!container || typeof DB_URL === "undefined" || !DB_URL) return;
+  const myNick = (typeof currentUser !== "undefined" && currentUser.name) ? currentUser.name : "";
+  if (!myNick) return;
+
+  const myKey = makeSafeFriendKey(myNick);
+
+  try {
+    const res = await fetch(`${DB_URL}/users/${myKey}/friendRequests.json`);
+    const requests = await res.json();
+    container.innerHTML = "";
+
+    if (!requests) {
+      container.innerHTML = "<p style='color:#aaa; font-size:13px;'>Nema novih zahteva za prijateljstvo.</p>";
+      return;
+    }
+
+    Object.keys(requests).forEach((senderKey) => {
+      const req = requests[senderKey];
+      const item = document.createElement("div");
+      item.style.cssText = "display:flex; justify-content:space-between; align-items:center; padding:8px; margin-bottom:6px; background:rgba(255,255,255,0.1); border-radius:6px;";
+      item.innerHTML = `
+        <span>💖 <strong>${req.from}</strong> želi prijateljstvo</span>
+        <div>
+          <button onclick="respondFriendRequest('${req.from}', true)" style="background:#00e676; border:none; padding:4px 8px; border-radius:4px; cursor:pointer; margin-right:4px;">Prihvati</button>
+          <button onclick="respondFriendRequest('${req.from}', false)" style="background:#ff1744; color:#fff; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;">Odbij</button>
+        </div>
+      `;
+      container.appendChild(item);
+    });
+  } catch (e) {}
+}
+
+async function respondFriendRequest(senderNick, accept) {
+  if (typeof DB_URL === "undefined" || !DB_URL) return;
+  const myNick = (typeof currentUser !== "undefined" && currentUser.name) ? currentUser.name : "";
+  if (!myNick) return;
+
+  const myKey = makeSafeFriendKey(myNick);
+  const senderKey = makeSafeFriendKey(senderNick);
+
+  await fetch(`${DB_URL}/users/${myKey}/friendRequests/${senderKey}.json`, { method: "DELETE" });
+
+  if (accept) {
+    const now = Date.now();
+    await fetch(`${DB_URL}/users/${myKey}/friends/${senderKey}.json`, {
+      method: "PUT",
+      body: JSON.stringify({ nick: senderNick, since: now })
+    });
+    await fetch(`${DB_URL}/users/${senderKey}/friends/${myKey}.json`, {
+      method: "PUT",
+      body: JSON.stringify({ nick: myNick, since: now })
+    });
+    alert(`Sada ste prijatelji sa ${senderNick}!`);
+  }
+
+  loadFriendRequests();
+}
+
+setInterval(loadFriendRequests, 5000);
