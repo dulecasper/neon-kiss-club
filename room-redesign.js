@@ -983,6 +983,62 @@
       }
     }
   }, true);
+  // === RESENJE ZA: SLIKE U LOBIJU + SAMO PORUKE IGRACA U CETU + KLIK NA SEDISTE + TITULE ===
+  const fullFixCss = document.createElement("style");
+  fullFixCss.textContent = `
+    /* 1. Veca visina sedista da se lepo vide i ime i dodeljena titula (npr. Mistik) */
+    #seatsContainer .seat {
+      height: 106px !important;
+      overflow: visible !important;
+    }
+    /* 2. Sakriva SVE poruke od "Soba" i "Sistem" - u cetu ostaju samo poruke igraca */
+    .kk-chat-card[data-system="1"] {
+      display: none !important;
+    }
+  `;
+  document.head.appendChild(fullFixCss);
+
+  // 3. Trajno cuvanje i vracanje naslovne i profilne slike u lobiju (nikad se ne gube)
+  function restoreLobbyImages() {
+    const u = (typeof currentUser !== "undefined" && currentUser?.name) || document.getElementById("userName")?.textContent?.trim() || "";
+    const cov = document.getElementById("nkFbCover");
+    const ava = document.getElementById("nkFbAva");
+    if (!cov || !ava) return;
+
+    const cData = (u && localStorage.getItem("nk_fb_cover_" + u)) || localStorage.getItem("nk_fb_cover_last");
+    const aData = (u && localStorage.getItem("nk_fb_ava_" + u)) || localStorage.getItem("nk_fb_ava_last");
+    if (cData && !cov.style.backgroundImage) cov.style.backgroundImage = `url("${cData}")`;
+    if (aData && !ava.style.backgroundImage) ava.style.backgroundImage = `url("${aData}")`;
+  }
+  restoreLobbyImages();
+
+  // Pamti i rezervnu kopiju slike cim je korisnik izabere
+  const origSetItem = localStorage.setItem.bind(localStorage);
+  localStorage.setItem = function (k, v) {
+    origSetItem(k, v);
+    if (k.startsWith("nk_fb_cover_") && k !== "nk_fb_cover_last") origSetItem("nk_fb_cover_last", v);
+    if (k.startsWith("nk_fb_ava_") && k !== "nk_fb_ava_last") origSetItem("nk_fb_ava_last", v);
+  };
+
+  // 4. Klik na bilo koji deo zauzete stolice sigurno otvara profil / opcije tog igraca
+  document.addEventListener("click", e => {
+    const seat = e.target.closest("#seatsContainer .seat");
+    if (seat && e.target !== seat) {
+      if (typeof seat.onclick === "function") seat.onclick(e);
+    }
+  });
+
+  setInterval(() => {
+    restoreLobbyImages();
+
+    // Oznaci i sakrij sve sistemske poruke ("Soba" / "Sistem") u javnom cetu
+    document.querySelectorAll("#kkFloatingFeed .kk-chat-card").forEach(card => {
+      const sender = (card.querySelector(".kk-chat-name")?.textContent || "").trim();
+      if (sender === "Soba" || sender === "Sistem" || sender.startsWith("Soba")) {
+        card.dataset.system = "1";
+      }
+    });
+  }, 400);
 
 
   })();
