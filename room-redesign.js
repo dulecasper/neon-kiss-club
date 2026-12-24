@@ -282,7 +282,7 @@
       }
     };
 
-      };
+      
       document.getElementById("kkDockGrid").onclick = () => {
         document.getElementById("kkGridDrawer")?.classList.toggle("open");
       };
