@@ -732,6 +732,15 @@
 
     if (wasAtBottom) feed.scrollTop = feed.scrollHeight;
   }, 600);
+  // === UKLANJANJE BILO KOJE STRELICE ^ SA DESNE STRANE ===
+  setInterval(() => {
+    document.querySelectorAll("button, div").forEach(el => {
+      const txt = (el.textContent || "").trim();
+      if ((txt === "^" || txt === "▲" || txt === "⌃") && el.offsetWidth > 0 && el.offsetWidth < 60) {
+        el.style.setProperty("display", "none", "important");
+      }
+    });
+  }, 500);
 
 })();
 
