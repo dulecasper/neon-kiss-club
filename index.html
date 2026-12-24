@@ -322,19 +322,21 @@
     </div>
   </div>
 
-  <div id="bossModal" class="modal-overlay">
-    <div class="modal-box wide-modal boss-border">
-      <div class="modal-header">
-        <h2>👑 BOSS Kontrolni Panel (Samo Ti)</h2>
-        <button type="button" class="close-modal" data-close="bossModal">✖</button>
+    <div id="bossModal" class="modal-overlay" style="padding:0 !important;">
+    <div class="modal-box wide-modal boss-border" style="width:100vw !important;max-width:100vw !important;height:100vh !important;max-height:100vh !important;margin:0 !important;border-radius:0 !important;overflow-y:auto !important;box-sizing:border-box !important;padding:16px !important;">
+      <div class="modal-header" style="position:sticky;top:-16px;z-index:20;background:#130b24;padding:12px 16px;margin:-16px -16px 16px -16px;border-bottom:1px solid rgba(255,215,0,0.35);display:flex;justify-content:space-between;align-items:center;">
+        <h2 style="margin:0;">👑 BOSS Kontrolni Panel (Samo Ti)</h2>
+        <button type="button" class="close-modal" data-close="bossModal" style="position:static !important;font-size:22px;padding:6px 14px;cursor:pointer;">✖</button>
       </div>
       <div class="boss-grid">
         <div class="boss-card">
-          <h3>💸 Pošalji Novčiće Članu</h3>
+          <h3>💸 Pošalji / Skini Novčiće Članu</h3>
           <select id="bossTargetCoins"></select>
-          <input type="number" id="bossCoinAmount" placeholder="Unesi iznos (npr. 50000)" min="1" />
-          <button type="button" id="btnBossSendCoins" class="btn-boss full-width">Pošalji Novčiće</button>
+          <input type="number" id="bossCoinAmount" placeholder="Unesi iznos (npr. 50000)" min="1">
+          <button type="button" id="btnBossSendCoins" class="btn-boss full-width">➕ Pošalji Novčiće</button>
+          <button type="button" id="btnBossRemoveCoins" class="full-width" style="margin-top:8px;padding:11px;border:none;border-radius:10px;background:linear-gradient(135deg,#ff3b5c,#b81d38);color:#fff;font-weight:bold;cursor:pointer;">➖ Skini Novčiće</button>
         </div>
+
         <div class="boss-card">
           <h3>🎖️ Dodeli Rang / VIP (1–10) / Moderatora</h3>
           <select id="bossTargetRankUser"></select>
