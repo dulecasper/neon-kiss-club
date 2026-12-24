@@ -506,7 +506,27 @@
         loadSavedPhotos();
       }
     }
-  }, 600);
+  }, 600)
+    // Tajni generator ikonice klikom na logo "Neon Kiss Club" u lobiju
+  document.querySelector(".nk-fb-logo").onclick = () => {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 512;
+    const x = c.getContext("2d");
+    const g = x.createLinearGradient(0, 0, 512, 512);
+    g.addColorStop(0, "#4c1d95"); g.addColorStop(0.5, "#be185d"); g.addColorStop(1, "#1e1b4b");
+    x.fillStyle = g; x.fillRect(0, 0, 512, 512);
+    x.strokeStyle = "#f5b942"; x.lineWidth = 18; x.strokeRect(18, 18, 476, 476);
+    x.textAlign = "center"; x.textBaseline = "middle";
+    x.font = "205px serif"; x.fillText("💋", 256, 210);
+    x.shadowColor = "#ff2d87"; x.shadowBlur = 18;
+    x.fillStyle = "#ffffff"; x.font = "900 46px sans-serif"; x.fillText("NEON KISS", 256, 375);
+    x.fillStyle = "#ffd166"; x.font = "800 30px sans-serif"; x.fillText("CLUB", 256, 425);
+    const box = document.createElement("div");
+    box.style = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;";
+    box.innerHTML = `<img src="${c.toDataURL("image/png")}" style="width:260px;height:260px;border-radius:32px;box-shadow:0 0 25px #ff2d87"><p>Zadrži prst na slici -> Preuzmi sliku</p><button onclick="this.parentElement.remove()" style="padding:8px 18px;border-radius:12px;border:none;font-weight:700;">Zatvori</button>`;
+    document.body.appendChild(box);
+  };
+
 })();
 
 
