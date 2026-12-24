@@ -157,18 +157,104 @@ async function loadFriendRequests() {
               : '<div style="width:52px; height:52px; border-radius:50%; background:#fdf2f8; border:2px solid #ec4899; margin:0 auto 5px; display:flex; align-items:center; justify-content:center; font-size:1.5rem;">' + (photo || "💋") + '</div>') +
             '<div style="font-weight:700; font-size:0.82rem; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + displayName + '</div>';
 
-          card.onclick = function () {
+                    card.onclick = function () {
             const targetObj = Object.assign({ id: fk, name: displayName }, memberData || {});
-            if (typeof openPlayerProfile === "function") {
-              openPlayerProfile(targetObj);
-            }
+            openFriendFbLobby(targetObj);
           };
+
           listBox.appendChild(card);
         }
       }
     }
 
   } catch (e) {}
+}
+async function openFriendFbLobby(friend) {
+  let modal = document.getElementById("friendFbProfileView");
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "friendFbProfileView";
+    modal.style.cssText = "position:fixed; inset:0; z-index:99995; background:#f0f2f5; color:#1c1e21; overflow-y:auto; font-family:sans-serif;";
+    document.body.appendChild(modal);
+  }
+
+  const fk = makeSafeFriendKey(friend.name || friend.id);
+  const myKeys = getMyFriendKeys();
+  let isFriend = myKeys.includes(fk);
+  if (!isFriend) {
+    for (const mk of myKeys) {
+      const fCheck = await fetch(DB_URL + "/members/" + fk + "/friends/" + mk + ".json").then(r => r.json()).catch(() => null);
+      if (fCheck) { isFriend = true; break; }
+    }
+  }
+
+  if (!isFriend) {
+    modal.style.display = "block";
+    modal.innerHTML =
+      '<div style="position:sticky; top:0; z-index:10; background:#fff; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 1px 4px rgba(0,0,0,0.1);">' +
+        '<div style="font-size:18px; font-weight:900; color:#e11d48;">🔒 Zaključan profil</div>' +
+        '<button type="button" id="btnBackLocked" style="background:#e4e6eb; color:#050505; border:none; border-radius:8px; padding:7px 12px; font-weight:bold; cursor:pointer;">⬅ Nazad</button>' +
+      '</div>' +
+      '<div style="max-width:480px; margin:40px auto; background:#fff; padding:24px; border-radius:16px; text-align:center; box-shadow:0 2px 10px rgba(0,0,0,0.08);">' +
+        '<div style="font-size:3rem; margin-bottom:10px;">🔒</div>' +
+        '<div style="font-size:20px; font-weight:800; margin-bottom:6px;">' + (friend.name || fk) + '</div>' +
+        '<p style="color:#65676b; font-size:14px; margin-bottom:18px;">Ovaj lobi mogu da vide samo prijatelji. Pošalji zahtev za prijateljstvo da bi video profil.</p>' +
+        '<button type="button" id="btnReqFromLocked" style="width:100%; background:linear-gradient(90deg, #e11d48, #9333ea); color:#fff; border:none; border-radius:8px; padding:11px; font-weight:bold; font-size:15px; cursor:pointer;">➕ Dodaj prijatelja</button>' +
+      '</div>';
+
+    document.getElementById("btnBackLocked").onclick = function () { modal.style.display = "none"; };
+    document.getElementById("btnReqFromLocked").onclick = function () { sendFriendRequest(friend); };
+    return;
+  }
+
+  const memberData = await fetch(DB_URL + "/members/" + fk + ".json").then(r => r.json()).catch(() => null);
+  const fData = Object.assign({}, friend, memberData || {});
+  const name = fData.name || fk;
+  const photo = fData.photoUrl || fData.photo || fData.avatar || "";
+  const cover = fData.coverUrl || fData.cover || "";
+  const isImg = typeof photo === "string" && (photo.startsWith("http") || photo.startsWith("data:image"));
+
+  const friendsRes = await fetch(DB_URL + "/members/" + fk + "/friends.json").then(r => r.json()).catch(() => null);
+  const friendList = friendsRes ? Object.values(friendsRes) : [];
+
+  modal.style.display = "block";
+  modal.innerHTML =
+    '<div style="position:sticky; top:0; z-index:10; background:#fff; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 1px 4px rgba(0,0,0,0.1);">' +
+      '<div style="font-size:18px; font-weight:900; color:#e11d48;">💋 Profil člana</div>' +
+      '<button type="button" id="btnBackMyLobby" style="background:#e4e6eb; color:#050505; border:none; border-radius:8px; padding:7px 12px; font-weight:bold; cursor:pointer;">⬅ Nazad na moj profil</button>' +
+    '</div>' +
+    '<div style="max-width:680px; width:100%; margin:0 auto 14px; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,0.1);">' +
+      '<div style="height:185px; background:' + (cover ? 'url(' + cover + ') center/cover' : 'linear-gradient(135deg, #4c1d95, #be185d)') + ';"></div>' +
+      '<div style="padding:0 16px 18px; position:relative;">' +
+        '<div style="margin-top:-48px; margin-bottom:8px;">' +
+          (isImg
+            ? '<img src="' + photo + '" style="width:96px; height:96px; border-radius:50%; border:4px solid #fff; object-fit:cover; background:#2e1065;" />'
+            : '<div style="width:96px; height:96px; border-radius:50%; border:4px solid #fff; background:#2e1065; color:#fff; display:flex; align-items:center; justify-content:center; font-size:2.5rem;">' + (photo || "💋") + '</div>') +
+        '</div>' +
+        '<div style="font-size:22px; font-weight:800; margin-bottom:4px;">' + name + '</div>' +
+        '<div style="font-size:13px; color:#65676b; margin-bottom:12px;">⭐ ' + (fData.points || 0) + ' poena • 🎁 ' + (fData.giftsReceived || 0) + ' poklona • 👥 ' + friendList.length + ' prijatelja</div>' +
+        (fData.bio ? '<div style="font-size:14px; color:#1c1e21; margin-bottom:12px; background:#f8fafc; padding:8px 12px; border-radius:8px;">' + fData.bio + '</div>' : '') +
+        '<button type="button" id="btnFriendPvt" style="width:100%; background:linear-gradient(90deg, #e11d48, #9333ea); color:#fff; border:none; border-radius:8px; padding:10px; font-weight:bold; font-size:15px; cursor:pointer;">💬 Pošalji privatnu poruku</button>' +
+        '<div style="margin-top:14px; padding:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px;">' +
+          '<div style="font-weight:800; font-size:0.95rem; margin-bottom:8px; color:#0f172a;">👥 Prijatelji (' + friendList.length + ')</div>' +
+          '<div style="display:flex; flex-wrap:wrap; gap:6px;">' +
+            (friendList.length
+              ? friendList.map(x => '<span style="background:#fff; border:1px solid #cbd5e1; padding:4px 10px; border-radius:999px; font-size:13px; font-weight:600;">💖 ' + (x.nick || x.id) + '</span>').join("")
+              : '<span style="color:#64748b; font-size:13px;">Nema dodatih prijatelja.</span>') +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+
+  document.getElementById("btnBackMyLobby").onclick = function () {
+    modal.style.display = "none";
+  };
+  document.getElementById("btnFriendPvt").onclick = function () {
+    modal.style.display = "none";
+    if (typeof openPrivateChat === "function") {
+      openPrivateChat({ id: fk, name: name });
+    }
+  };
 }
 
 async function respondFriendRequest(senderKey, senderNick, accept) {
