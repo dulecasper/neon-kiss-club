@@ -135,21 +135,39 @@ async function loadFriendRequests() {
       });
     }
 
-    if (listBox) {
+        if (listBox) {
       listBox.innerHTML = "";
       const fKeys = Object.keys(mergedFriends);
       if (!fKeys.length) {
         listBox.innerHTML = '<p style="color:#64748b; font-size:13px; margin:0;">Lista prijatelja je prazna.</p>';
       } else {
-        fKeys.forEach((fk) => {
+        listBox.style.cssText = "display:grid; grid-template-columns:repeat(auto-fill, minmax(95px, 1fr)); gap:8px; margin-top:6px;";
+        for (const fk of fKeys) {
           const f = mergedFriends[fk];
-          const badge = document.createElement("span");
-          badge.style.cssText = "display:inline-block; background:#fdf2f8; border:1px solid #f472b6; color:#be185d; padding:4px 10px; border-radius:999px; font-size:0.85rem; font-weight:700; margin:0 6px 6px 0;";
-          badge.textContent = "💖 " + (f.nick || fk);
-          listBox.appendChild(badge);
-        });
+          const memberData = await fetch(DB_URL + "/members/" + fk + ".json").then(r => r.json()).catch(() => null);
+          const displayName = (memberData && memberData.name) || f.nick || fk;
+          const photo = (memberData && (memberData.photoUrl || memberData.photo || memberData.avatar)) || "";
+          const isImg = typeof photo === "string" && (photo.startsWith("http") || photo.startsWith("data:image"));
+
+          const card = document.createElement("div");
+          card.style.cssText = "background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:8px 6px; text-align:center; cursor:pointer; box-shadow:0 1px 3px rgba(0,0,0,0.06);";
+          card.innerHTML =
+            (isImg
+              ? '<img src="' + photo + '" style="width:52px; height:52px; border-radius:50%; object-fit:cover; border:2px solid #ec4899; margin:0 auto 5px; display:block;" />'
+              : '<div style="width:52px; height:52px; border-radius:50%; background:#fdf2f8; border:2px solid #ec4899; margin:0 auto 5px; display:flex; align-items:center; justify-content:center; font-size:1.5rem;">' + (photo || "💋") + '</div>') +
+            '<div style="font-weight:700; font-size:0.82rem; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + displayName + '</div>';
+
+          card.onclick = function () {
+            const targetObj = Object.assign({ id: fk, name: displayName }, memberData || {});
+            if (typeof openPlayerProfile === "function") {
+              openPlayerProfile(targetObj);
+            }
+          };
+          listBox.appendChild(card);
+        }
       }
     }
+
   } catch (e) {}
 }
 
