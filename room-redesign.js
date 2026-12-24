@@ -429,6 +429,13 @@
           <button id="nkFbLeagueBtn" class="nk-fb-sec-btn" type="button">🏆 Turniri i Liga</button>
         </div>
       </div>
+            <div id="lobby-friends-section" style="margin-top:14px; padding:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; text-align:left; color:#1e293b;">
+        <div style="font-weight:800; font-size:0.95rem; margin-bottom:8px; color:#be185d;">💖 Zahtevi za prijateljstvo</div>
+        <div id="lobby-friend-requests"><p style="color:#64748b; font-size:13px; margin:0;">Nema novih zahteva.</p></div>
+        <div style="font-weight:800; font-size:0.95rem; margin:12px 0 6px; color:#0f172a; border-top:1px solid #e2e8f0; padding-top:10px;">👥 Moji prijatelji</div>
+        <div id="lobby-friends-list"><p style="color:#64748b; font-size:13px; margin:0;">Lista prijatelja je prazna.</p></div>
+      </div>
+
     </div>
   `;
   document.body.appendChild(fbLobby);
