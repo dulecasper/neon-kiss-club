@@ -374,5 +374,104 @@
   else buildUI();
   syncData();
   setInterval(syncData, 600);
+    // === FACEBOOK-STYLE LOBI / PROFIL PRE ULASKA U SOBU ===
+  const fbCss = document.createElement("style");
+  fbCss.textContent = `
+    #nkFbLobby { position: fixed; inset: 0; z-index: 960; background: #f0f2f5; color: #1c1e21; overflow-y: auto; font-family: system-ui, sans-serif; display: flex; flex-direction: column; }
+    body.kk-auth-open #nkFbLobby, #nkFbLobby.hidden { display: none !important; }
+    .nk-fb-nav { position: sticky; top: 0; z-index: 10; background: #fff; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+    .nk-fb-logo { font-size: 19px; font-weight: 900; color: #e11d48; display: flex; align-items: center; gap: 6px; }
+    .nk-fb-card { max-width: 680px; width: 100%; margin: 0 auto 14px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.1); border-radius: 0 0 14px 14px; overflow: hidden; }
+    .nk-fb-cover { position: relative; height: 175px; background: linear-gradient(135deg, #4c1d95, #be185d, #1e1b4b); background-size: cover; background-position: center; cursor: pointer; }
+    .nk-fb-cover-btn { position: absolute; right: 10px; bottom: 10px; background: rgba(255,255,255,0.92); color: #111; border: none; border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .nk-fb-info { padding: 0 16px 16px; position: relative; }
+    .nk-fb-ava-row { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: -42px; }
+    .nk-fb-ava { width: 92px; height: 92px; border-radius: 50%; border: 4px solid #fff; background: #2e1065; background-size: cover; background-position: center; box-shadow: 0 3px 10px rgba(0,0,0,0.2); cursor: pointer; flex-shrink: 0; }
+    .nk-fb-stats { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .nk-fb-pill { display: inline-flex; align-items: center; gap: 6px; background: #f0f2f5; border: 1px solid #dcdfe6; border-radius: 20px; padding: 6px 12px; font-size: 13px; font-weight: 800; color: #1c1e21; }
+    .nk-fb-plus { background: #16a34a; color: #fff; border: none; border-radius: 50%; width: 22px; height: 22px; font-weight: 900; font-size: 15px; cursor: pointer; line-height: 1; }
+    .nk-fb-name { font-size: 21px; font-weight: 800; margin: 8px 0 2px; }
+    .nk-fb-sub { font-size: 12px; color: #65676b; margin-bottom: 14px; }
+    .nk-fb-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .nk-fb-enter { grid-column: 1 / -1; background: linear-gradient(90deg, #e11d48, #9333ea); color: #fff; border: none; border-radius: 10px; padding: 13px; font-size: 15px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 12px rgba(225,29,72,0.35); }
+    .nk-fb-sec-btn { background: #e4e6eb; color: #050505; border: none; border-radius: 10px; padding: 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  `;
+  document.head.appendChild(fbCss);
+
+  const fbLobby = document.createElement("div");
+  fbLobby.id = "nkFbLobby";
+  fbLobby.innerHTML = `
+    <div class="nk-fb-nav">
+      <div class="nk-fb-logo">💋 Neon Kiss Club</div>
+      <button id="nkFbLogout" class="nk-fb-sec-btn" style="padding:6px 12px;">Odjavi se</button>
+    </div>
+    <div class="nk-fb-card">
+      <div id="nkFbCover" class="nk-fb-cover">
+        <button type="button" class="nk-fb-cover-btn">📷 Promeni naslovnu</button>
+      </div>
+      <div class="nk-fb-info">
+        <div class="nk-fb-ava-row">
+          <div id="nkFbAva" class="nk-fb-ava" title="Promeni profilnu"></div>
+          <div class="nk-fb-stats">
+            <div class="nk-fb-pill" title="Vidljivo samo tebi">🪙 <span id="nkFbCoins">0</span> <button id="nkFbShopPlus" class="nk-fb-plus" type="button">+</button></div>
+            <div class="nk-fb-pill">💖 <span id="nkFbHearts">0</span> turnir srca</div>
+          </div>
+        </div>
+        <div id="nkFbUserName" class="nk-fb-name">Igrač</div>
+        <div class="nk-fb-sub">🔒 Novčići su sakriveni od drugih igrača</div>
+        <div class="nk-fb-actions">
+          <button id="nkFbEnterRoom" class="nk-fb-enter" type="button">🍾 Uđi u sobu sa flašom</button>
+          <button id="nkFbProfileBtn" class="nk-fb-sec-btn" type="button">👤 Moj Profil</button>
+          <button id="nkFbLeagueBtn" class="nk-fb-sec-btn" type="button">🏆 Turniri i Liga</button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(fbLobby);
+
+  const uKey = () => (document.getElementById("userName")?.textContent || "guest").trim();
+  const savedCover = localStorage.getItem("nk_fb_cover_" + uKey());
+  const savedAva = localStorage.getItem("nk_fb_ava_" + uKey());
+  if (savedCover) document.getElementById("nkFbCover").style.backgroundImage = `url(${savedCover})`;
+  if (savedAva) document.getElementById("nkFbAva").style.backgroundImage = `url(${savedAva})`;
+
+  function pickImage(storagePrefix, targetId) {
+    const inp = document.createElement("input");
+    inp.type = "file";
+    inp.accept = "image/*";
+    inp.onchange = e => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        localStorage.setItem(storagePrefix + uKey(), ev.target.result);
+        document.getElementById(targetId).style.backgroundImage = `url(${ev.target.result})`;
+      };
+      r.readAsDataURL(f);
+    };
+    inp.click();
+  }
+
+  document.getElementById("nkFbCover").onclick = () => pickImage("nk_fb_cover_", "nkFbCover");
+  document.getElementById("nkFbAva").onclick = () => pickImage("nk_fb_ava_", "nkFbAva");
+  document.getElementById("nkFbShopPlus").onclick = () => document.getElementById("btnShop")?.click();
+  document.getElementById("nkFbProfileBtn").onclick = () => document.getElementById("btnProfile")?.click();
+  document.getElementById("nkFbLeagueBtn").onclick = () => document.querySelector(".league-banner")?.click();
+  document.getElementById("nkFbLogout").onclick = () => document.getElementById("btnLogout")?.click();
+  document.getElementById("nkFbEnterRoom").onclick = () => fbLobby.classList.add("hidden");
+
+  // Dugme ⏻ u sobi vraca nazad u Facebook lobi
+  const pwr = document.getElementById("kkBtnPower");
+  if (pwr) pwr.onclick = () => fbLobby.classList.remove("hidden");
+
+  setInterval(() => {
+    const c = document.getElementById("userCoins")?.textContent.trim();
+    const k = document.getElementById("userKisses")?.textContent.trim();
+    const u = document.getElementById("userName")?.textContent.trim();
+    if (c) document.getElementById("nkFbCoins").textContent = c;
+    if (k) document.getElementById("nkFbHearts").textContent = k;
+    if (u) document.getElementById("nkFbUserName").textContent = u;
+  }, 700);
+
 })();
 
