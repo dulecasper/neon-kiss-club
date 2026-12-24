@@ -6,21 +6,27 @@
     return Number(currentUser.rankId || 1) >= 9;
   }
 
-  function injectRoomBgButton() {
+    function injectRoomBgButton() {
     if (!canChangeRoomBg()) return;
     if (document.getElementById("btnRoomBgVip")) return;
 
-    const controls = document.querySelector(".top-controls");
-    if (!controls) return;
+    const arena = document.querySelector(".table-arena");
+    if (!arena) return;
+
+    if (getComputedStyle(arena).position === "static") {
+      arena.style.position = "relative";
+    }
 
     const btn = document.createElement("button");
     btn.type = "button";
     btn.id = "btnRoomBgVip";
     btn.className = "btn-neon-pink";
     btn.textContent = "🖼️ Pozadina";
+    btn.style.cssText = "position:absolute; top:38px; right:10px; z-index:40; padding:5px 10px; font-size:0.78rem; border-radius:10px;";
     btn.onclick = openRoomBgModal;
-    controls.appendChild(btn);
+    arena.appendChild(btn);
   }
+
 
   function openRoomBgModal() {
     let modal = document.getElementById("roomBgModal");
