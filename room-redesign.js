@@ -947,6 +947,42 @@
       }
     }
   }, true);
+  // === KONACNA POPRAVKA: OTVARANJE PROZORA NEOGRAICENO PUTA + KLIK NA AVATAR IGRACA ===
+  const fixInteractionCss = document.createElement("style");
+  fixInteractionCss.textContent = `
+    #seatsContainer .seat,
+    #seatsContainer .seat * {
+      pointer-events: auto !important;
+      cursor: pointer !important;
+    }
+    #kkFloatingFeed {
+      pointer-events: none !important;
+    }
+    #kkFloatingFeed .kk-chat-card {
+      pointer-events: auto !important;
+    }
+  `;
+  document.head.appendChild(fixInteractionCss);
+
+  // Uklanja zaglavljenu klasu .hidden sa svih modala pre otvaranja i pri zatvaranju
+  document.addEventListener("click", e => {
+    const opener = e.target.closest("#kkPillCoins, #kkPillHearts, #kkPillResults, #kkPillVip, #kkBtnEvents, #kkBtnAlbum, #kkDockGift, #nkFbShopPlus, #nkFbShopBtn, #nkFbLeagueBtn, #kkGridDrawer button");
+    if (opener) {
+      document.querySelectorAll(".modal, .modal-overlay, [id*='Modal'], [id*='modal']").forEach(m => {
+        m.classList.remove("hidden");
+        m.style.removeProperty("display");
+      });
+    }
+
+    // Ako se klikne X na modalu, skidamo .active / .open / .show umesto dodavanja .hidden
+    if (e.target.closest(".close-modal, .modal-close, [id*='close'], [id*='Close']")) {
+      const mod = e.target.closest(".modal, .modal-overlay, [id*='Modal'], [id*='modal']");
+      if (mod) {
+        mod.classList.remove("active", "open", "show");
+        mod.style.removeProperty("display");
+      }
+    }
+  }, true);
 
 
   })();
