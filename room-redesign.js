@@ -315,10 +315,29 @@
     }
   }
 
-  function syncData() {
-    const authModal = document.getElementById("authModal");
-    const isAuthOpen = authModal && authModal.style.display !== "none" && !authModal.classList.contains("hidden");
+    function syncData() {
+    // Provera bilo kog otvorenog prozora za prijavu (po ID-ju ili tekstu na ekranu)
+    const loginEl = document.querySelector("#loginModal, #authModal, #authOverlay, .auth-modal, .login-modal");
+    const isAuthOpen = loginEl
+      ? (window.getComputedStyle(loginEl).display !== "none" && !loginEl.classList.contains("hidden"))
+      : document.body.innerText.includes("Prijavi se ili napravi nalog");
+
     document.body.classList.toggle("kk-auth-open", Boolean(isAuthOpen));
+
+    // Tacan raspored 3 - 2 - 2 - 3 po indeksu stolice (bez treperenja)
+    const gridPos = [
+      ["22%", "12%"], ["50%", "12%"], ["78%", "12%"],
+      ["13%", "38%"],                 ["87%", "38%"],
+      ["13%", "64%"],                 ["87%", "64%"],
+      ["22%", "90%"], ["50%", "90%"], ["78%", "90%"]
+    ];
+    document.querySelectorAll("#seatsContainer .seat").forEach((s, idx) => {
+      if (gridPos[idx] && s.dataset.kkPos !== "1") {
+        s.style.setProperty("left", gridPos[idx][0], "important");
+        s.style.setProperty("top", gridPos[idx][1], "important");
+        s.dataset.kkPos = "1";
+      }
+    });
 
     const c = document.getElementById("userCoins");
     const k = document.getElementById("userKisses");
@@ -353,5 +372,7 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", buildUI);
   else buildUI();
+  syncData();
   setInterval(syncData, 600);
 })();
+
