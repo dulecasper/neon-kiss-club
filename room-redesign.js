@@ -600,6 +600,61 @@
   }
   upgradeBottleDesign();
   setInterval(upgradeBottleDesign, 1000);
+  // === POBOLJSANI CET SA PROFILNIM SLIKAMA I VIP KRUNOM ===
+  const chatUpgradeCss = document.createElement("style");
+  chatUpgradeCss.textContent = `
+    .kk-chat-ava {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      background-size: cover !important;
+      background-position: center !important;
+      font-size: 15px !important;
+      overflow: hidden !important;
+    }
+    .kk-vip-crown { margin-left: 4px !important; font-size: 11px !important; }
+  `;
+  document.head.appendChild(chatUpgradeCss);
+
+  setInterval(() => {
+    const feed = document.getElementById("kkFloatingFeed");
+    if (!feed) return;
+    feed.querySelectorAll(".kk-chat-card").forEach(card => {
+      const nameEl = card.querySelector(".kk-chat-name");
+      const avaEl = card.querySelector(".kk-chat-ava");
+      if (!nameEl || !avaEl || avaEl.dataset.done === "1") return;
+      avaEl.dataset.done = "1";
+
+      const senderName = nameEl.textContent.trim();
+      if (senderName === "Soba" || senderName === "Sistem") {
+        avaEl.textContent = "💋";
+        return;
+      }
+
+      if (!nameEl.querySelector(".kk-vip-crown")) {
+        nameEl.insertAdjacentHTML("beforeend", '<span class="kk-vip-crown">👑</span>');
+      }
+
+      let foundBg = "";
+      document.querySelectorAll("#seatsContainer .seat").forEach(seat => {
+        if ((seat.textContent || "").includes(senderName)) {
+          const img = seat.querySelector("img");
+          const box = seat.querySelector(".seat-avatar-box, .avatar-box");
+          if (img && img.src) foundBg = `url("${img.src}")`;
+          else if (box && box.style.backgroundImage) foundBg = box.style.backgroundImage;
+        }
+      });
+      if (!foundBg) {
+        const saved = localStorage.getItem("nk_fb_ava_" + senderName);
+        if (saved) foundBg = `url("${saved}")`;
+      }
+      if (foundBg) {
+        avaEl.style.backgroundImage = foundBg;
+      } else {
+        avaEl.textContent = "👑";
+      }
+    });
+  }, 500);
 
 })();
 
