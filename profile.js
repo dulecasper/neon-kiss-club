@@ -416,7 +416,7 @@ openPlayerProfile = async function(p) {
     friendBtn.textContent = "➕ Dodaj prijatelja";
     friendBtn.onclick = function() {
       if (typeof sendFriendRequest === "function") {
-        sendFriendRequest(target.name);
+        sendFriendRequest(target)
       }
     };
     actions.appendChild(friendBtn);
