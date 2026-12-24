@@ -374,11 +374,17 @@
   else buildUI();
   syncData();
   setInterval(syncData, 600);
-    // === FACEBOOK-STYLE LOBI / PROFIL PRE ULASKA U SOBU ===
+      // === FACEBOOK-STYLE LOBI / PROFIL PRE ULASKA U SOBU ===
   const fbCss = document.createElement("style");
   fbCss.textContent = `
     #nkFbLobby { position: fixed; inset: 0; z-index: 960; background: #f0f2f5; color: #1c1e21; overflow-y: auto; font-family: system-ui, sans-serif; display: flex; flex-direction: column; }
     body.kk-auth-open #nkFbLobby, #nkFbLobby.hidden { display: none !important; }
+    /* Svi modali (Prodavnica, Profil, Liga, Potvrde) moraju biti IZNAD lobija! */
+    .modal, .modal-overlay, [id*="Modal"], [id*="modal"] { z-index: 5000 !important; }
+    /* Sakrij Muziku u sobi dok smo u lobiju */
+    #nkFbLobby:not(.hidden) ~ #roomMusicBtn,
+    #nkFbLobby:not(.hidden) ~ [id*="music"],
+    #nkFbLobby:not(.hidden) ~ [class*="music"] { display: none !important; }
     .nk-fb-nav { position: sticky; top: 0; z-index: 10; background: #fff; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
     .nk-fb-logo { font-size: 19px; font-weight: 900; color: #e11d48; display: flex; align-items: center; gap: 6px; }
     .nk-fb-card { max-width: 680px; width: 100%; margin: 0 auto 14px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.1); border-radius: 0 0 14px 14px; overflow: hidden; }
@@ -429,13 +435,21 @@
   `;
   document.body.appendChild(fbLobby);
 
-  const uKey = () => (document.getElementById("userName")?.textContent || "guest").trim();
-  const savedCover = localStorage.getItem("nk_fb_cover_" + uKey());
-  const savedAva = localStorage.getItem("nk_fb_ava_" + uKey());
-  if (savedCover) document.getElementById("nkFbCover").style.backgroundImage = `url(${savedCover})`;
-  if (savedAva) document.getElementById("nkFbAva").style.backgroundImage = `url(${savedAva})`;
+  const getUName = () => {
+    if (typeof currentUser !== "undefined" && currentUser && currentUser.name) return currentUser.name;
+    return (document.getElementById("userName")?.textContent || "guest").trim();
+  };
 
-  function pickImage(storagePrefix, targetId) {
+  function loadSavedPhotos() {
+    const key = getUName();
+    const sc = localStorage.getItem("nk_fb_cover_" + key);
+    const sa = localStorage.getItem("nk_fb_ava_" + key);
+    if (sc) document.getElementById("nkFbCover").style.backgroundImage = `url(${sc})`;
+    if (sa) document.getElementById("nkFbAva").style.backgroundImage = `url(${sa})`;
+  }
+  loadSavedPhotos();
+
+  function pickImage(prefix, targetId) {
     const inp = document.createElement("input");
     inp.type = "file";
     inp.accept = "image/*";
@@ -444,7 +458,7 @@
       if (!f) return;
       const r = new FileReader();
       r.onload = ev => {
-        localStorage.setItem(storagePrefix + uKey(), ev.target.result);
+        localStorage.setItem(prefix + getUName(), ev.target.result);
         document.getElementById(targetId).style.backgroundImage = `url(${ev.target.result})`;
       };
       r.readAsDataURL(f);
@@ -454,24 +468,49 @@
 
   document.getElementById("nkFbCover").onclick = () => pickImage("nk_fb_cover_", "nkFbCover");
   document.getElementById("nkFbAva").onclick = () => pickImage("nk_fb_ava_", "nkFbAva");
-  document.getElementById("nkFbShopPlus").onclick = () => document.getElementById("btnShop")?.click();
-  document.getElementById("nkFbProfileBtn").onclick = () => document.getElementById("btnProfile")?.click();
-  document.getElementById("nkFbLeagueBtn").onclick = () => document.querySelector(".league-banner")?.click();
+  document.getElementById("nkFbShopPlus").onclick = e => {
+    e.stopPropagation();
+    const m = document.getElementById("shopModal");
+    if (m) m.style.display = "flex";
+    document.getElementById("btnShop")?.click();
+  };
+  document.getElementById("nkFbProfileBtn").onclick = () => {
+    const m = document.getElementById("profileModal");
+    if (m) m.style.display = "flex";
+    document.getElementById("btnProfile")?.click();
+  };
+  document.getElementById("nkFbLeagueBtn").onclick = () => {
+    const m = document.getElementById("leagueModal");
+    if (m) m.style.display = "flex";
+    document.querySelector(".league-banner")?.click();
+  };
   document.getElementById("nkFbLogout").onclick = () => document.getElementById("btnLogout")?.click();
   document.getElementById("nkFbEnterRoom").onclick = () => fbLobby.classList.add("hidden");
 
-  // Dugme ⏻ u sobi vraca nazad u Facebook lobi
-  const pwr = document.getElementById("kkBtnPower");
-  if (pwr) pwr.onclick = () => fbLobby.classList.remove("hidden");
+  // Uvek hvata klik na dugme ⏻ u sobi i vraca nazad u Facebook lobi/profil!
+  document.addEventListener("click", e => {
+    if (e.target.closest("#kkBtnPower")) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      fbLobby.classList.remove("hidden");
+    }
+  }, true);
 
   setInterval(() => {
     const c = document.getElementById("userCoins")?.textContent.trim();
     const k = document.getElementById("userKisses")?.textContent.trim();
-    const u = document.getElementById("userName")?.textContent.trim();
+    const u = getUName();
     if (c) document.getElementById("nkFbCoins").textContent = c;
     if (k) document.getElementById("nkFbHearts").textContent = k;
-    if (u) document.getElementById("nkFbUserName").textContent = u;
-  }, 700);
+    if (u && u !== "guest") {
+      document.getElementById("nkFbUserName").textContent = u;
+      if (!fbLobby.dataset.photosLoaded) {
+        fbLobby.dataset.photosLoaded = "1";
+        loadSavedPhotos();
+      }
+    }
+  }, 600);
+})();
 
 })();
 
