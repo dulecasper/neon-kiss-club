@@ -858,6 +858,68 @@
       } catch (e) {}
     }, 30000);
   })();
+    // === SIMETRICNO USKLADJENI SVI GORNJI DUGMICI ===
+  const uniformTopHudCss = document.createElement("style");
+  uniformTopHudCss.textContent = `
+    header.top-bar {
+      padding: 6px 8px 8px !important;
+      gap: 6px !important;
+    }
+    /* Red 1: 4 potpuno jednake pilule po sirini i visini */
+    .kk-top-row1 {
+      display: grid !important;
+      grid-template-columns: repeat(4, 1fr) !important;
+      gap: 6px !important;
+      width: 100% !important;
+    }
+    #kkPillCoins,
+    #kkPillHearts,
+    #kkPillResults,
+    #kkPillVip {
+      width: 100% !important;
+      min-width: 0 !important;
+      max-width: none !important;
+      height: 36px !important;
+      padding: 3px 8px !important;
+      border-radius: 18px !important;
+      box-sizing: border-box !important;
+    }
+    /* Red 2: uskladjena visina 34px i popunjena sredina bez rupe */
+    .kk-top-row2 {
+      display: flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+      width: 100% !important;
+    }
+    .kk-events-btn {
+      flex: 0 0 auto !important;
+      height: 34px !important;
+      padding: 0 12px !important;
+      border-radius: 17px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    .kk-album-bar {
+      flex: 1 1 auto !important;
+      max-width: none !important;
+      margin-right: 0 !important;
+      height: 34px !important;
+      padding: 0 12px !important;
+      border-radius: 17px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+    }
+    #kkBtnPower {
+      flex: 0 0 34px !important;
+      width: 34px !important;
+      height: 34px !important;
+      border-radius: 50% !important;
+    }
+  `;
+  document.head.appendChild(uniformTopHudCss);
+
   })();
 
 
