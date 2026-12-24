@@ -1392,6 +1392,29 @@
       ava.style.backgroundImage = `url("${savedA}")`;
     }
   }, 500);
+  // === TRENUTNO OTVARANJE PROFILA NA DODIR (0ms) + RADI NEOGRAICENO PUTA ===
+  let lastSeatTap = 0;
+  document.addEventListener("pointerup", e => {
+    const seat = e.target.closest("#seatsContainer .seat");
+    if (!seat) return;
+    const now = Date.now();
+    if (now - lastSeatTap < 350) return; // Sprecava dupli okidac (pointerup + click)
+    lastSeatTap = now;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    const allSeats = Array.from(document.querySelectorAll("#seatsContainer .seat"));
+    const idx = allSeats.indexOf(seat);
+    if (idx >= 0 && typeof players !== "undefined" && players[idx] && typeof openPlayerProfile === "function") {
+      // Ocisti sve modale pre otvaranja da bi se svaki put sigurno otvorio
+      document.querySelectorAll(".modal, .modal-overlay, [id*='Modal'], [id*='modal']").forEach(m => {
+        m.classList.remove("hidden");
+        m.style.removeProperty("display");
+      });
+      openPlayerProfile(players[idx]);
+    }
+  }, true);
 
   })();
 
