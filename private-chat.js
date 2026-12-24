@@ -14,19 +14,43 @@
     b.style.display = total > 0 ? "block" : "none";
   }
 
-  function addEnvelope() {
-    const bar = document.querySelector(".top-controls");
-    if (!bar || document.getElementById("btnEnv")) return;
+    function addEnvelope() {
+    const chatInput = document.getElementById("chatInput") || document.querySelector("input[placeholder*='Poruka']");
+    const targetParent = chatInput ? chatInput.parentElement : document.body;
+    if (!targetParent || document.getElementById("btnEnv")) return;
+
+    // Sakrij stari oblacic ako ga je room-redesign nacrtao
+    targetParent.querySelectorAll("button").forEach(b => {
+      if (b.id !== "btnSend" && b.id !== "btnEmoji" && !b.classList.contains("emoji-btn") && b.querySelector("#envBadge, .msg-badge")) {
+        b.style.display = "none";
+      }
+    });
+
     const btn = document.createElement("button");
     btn.type = "button";
     btn.id = "btnEnv";
-    btn.style.cssText = "position:relative;background:rgba(255,255,255,0.1);border:1px solid #00f0ff;color:#fff;padding:6px 11px;border-radius:10px;font-size:1.1rem;cursor:pointer;";
-        btn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span id="envBadge" style="display:none;position:absolute;top:-6px;right:-6px;background:#ff1744;color:#fff;font-size:10px;font-weight:bold;padding:2px 5px;border-radius:50%;">0</span>';
+    btn.title = "Privatne poruke (PVT)";
+    btn.style.cssText = "position:relative;width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#240b4c,#581c87);border:1.5px solid #ff2a85;box-shadow:0 0 10px rgba(255,42,133,0.6);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 36px;margin-left:4px;";
+    btn.innerHTML = `
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f9a8d4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="4" width="20" height="16" rx="3"></rect>
+        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+      </svg>
+      <span id="envBadge" style="display:none;position:absolute;top:-4px;right:-4px;background:#ff1744;color:#fff;font-size:10px;font-weight:bold;min-width:16px;height:16px;line-height:16px;text-align:center;border-radius:999px;padding:0 4px;box-shadow:0 0 6px #ff1744;">0</span>
+    `;
+    btn.onclick = () => {
+      if (typeof window.openMessengerPage === "function") window.openMessengerPage(null);
+    };
 
-
-    btn.onclick = () => window.openMessengerPage(null);
-    bar.insertBefore(btn, bar.firstChild);
+    const lastBtn = targetParent.lastElementChild;
+    if (lastBtn) {
+      targetParent.insertBefore(btn, lastBtn);
+    } else {
+      targetParent.appendChild(btn);
+    }
+    updateBadge();
   }
+
 
   function buildModal() {
     if (document.getElementById("msgModal")) return;
