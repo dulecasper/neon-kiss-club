@@ -2241,7 +2241,7 @@ setInterval(() => {
         .catch(() => {});
     }
   }, 1000);
-
+})();
 
 
 
@@ -5072,8 +5072,8 @@ setInterval(syncActiveSeatPlayers, 1000);
   }
 
         setInterval(tickKissKiss, 750);
-})()
 })();
+
 
 
 
