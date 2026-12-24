@@ -484,7 +484,8 @@
     }
   }, true);
 
-      // Potpuno sakriva dugme i traku "Muzika u sobi"
+      setInterval(() => {
+
     document.querySelectorAll("button, div, span, a").forEach(el => {
       if ((el.textContent || "").includes("Muzika u sobi") && el.offsetHeight > 0 && el.offsetHeight < 80) {
         const target = el.closest("button") || el;
