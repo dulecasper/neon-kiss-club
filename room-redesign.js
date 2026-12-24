@@ -655,6 +655,83 @@
       }
     });
   }, 500);
+  // === SAKRIVANJE STAROG PROZORA ZA JAVNI/PRIVATNI CET ===
+  const hideOldChatCss = document.createElement("style");
+  hideOldChatCss.textContent = `
+    aside.chat-panel, #privateChatView, #publicChatView {
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+    #kkFloatingFeed.expanded {
+      max-height: 62vh !important;
+      overflow-y: auto !important;
+      pointer-events: auto !important;
+      background: rgba(14, 9, 28, 0.94) !important;
+      border: 1.5px solid #f5b942 !important;
+      border-radius: 16px !important;
+      padding: 8px !important;
+    }
+  `;
+  document.head.appendChild(hideOldChatCss);
+
+  // Strelica ^ sada siri direktno nas novi plutajuci cet
+  const arrowBtn = document.getElementById("kkExpandArrow");
+  if (arrowBtn) {
+    arrowBtn.onclick = () => {
+      const feed = document.getElementById("kkFloatingFeed");
+      if (feed) {
+        feed.classList.toggle("expanded");
+        arrowBtn.textContent = feed.classList.contains("expanded") ? "v" : "^";
+      }
+    };
+  }
+  // === LISTANJE STARIJIH PORUKA PRSTOM UNUTAR STATICNOG CETA ===
+  const scrollChatCss = document.createElement("style");
+  scrollChatCss.textContent = `
+    #kkFloatingFeed {
+      height: 132px !important;
+      max-height: 132px !important;
+      overflow-y: auto !important;
+      pointer-events: auto !important;
+      -webkit-overflow-scrolling: touch !important;
+      scrollbar-width: none !important;
+    }
+    #kkFloatingFeed::-webkit-scrollbar {
+      display: none !important;
+    }
+  `;
+  document.head.appendChild(scrollChatCss);
+
+  setInterval(() => {
+    const feed = document.getElementById("kkFloatingFeed");
+    const pub = document.getElementById("publicMessages");
+    if (!feed || !pub) return;
+
+    const allMsgs = Array.from(pub.children).slice(-40);
+    const sig = allMsgs.map(m => m.textContent).join("|");
+    if (feed.dataset.scrollSig === sig) return;
+    feed.dataset.scrollSig = sig;
+
+    const wasAtBottom = (feed.scrollHeight - feed.scrollTop - feed.clientHeight) < 40;
+    feed.innerHTML = "";
+    const now = new Date();
+    const timeStr = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+
+    allMsgs.forEach(m => {
+      const raw = m.textContent.trim();
+      if (!raw) return;
+      const idx = raw.indexOf(":");
+      const sender = idx > 0 ? raw.slice(0, idx).trim() : "Soba";
+      const text = idx > 0 ? raw.slice(idx + 1).trim() : raw;
+      const card = document.createElement("div");
+      card.className = "kk-chat-card";
+      card.innerHTML = `<div class="kk-chat-ava"></div><div class="kk-chat-body"><div class="kk-chat-header"><div><span class="kk-chat-name">${sender}</span><span class="kk-chat-lvl">6 niv.</span></div><span class="kk-chat-time">${timeStr}</span></div><div class="kk-chat-text">${text}</div></div>`;
+      feed.appendChild(card);
+    });
+
+    if (wasAtBottom) feed.scrollTop = feed.scrollHeight;
+  }, 600);
 
 })();
 
