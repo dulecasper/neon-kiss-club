@@ -875,8 +875,32 @@ window.addEventListener("beforeunload", () => {
   }
 });
 
-// === LIVE BOSS PANEL (ISPRAVLJENO SLANJE PARICA UŽIVO) ===
+// === LIVE BOSS PANEL (SAMO PRAVI BOSS MOŽE DA ŠALJE PARICE) ===
+(function lockSendCoinsToBossOnly() {
+  const checkBoss = () => {
+    const isBoss = typeof currentUser !== "undefined" && currentUser && (
+      Number(currentUser.rankId) === 16 ||
+      currentUser.isBoss === true ||
+      String(currentUser.name || "").trim().toUpperCase() === "BOSS"
+    );
+    const btn = document.getElementById("btnBossSendCoins");
+    const card = btn ? btn.closest(".boss-card") : null;
+    if (card) card.style.display = isBoss ? "" : "none";
+  };
+  setInterval(checkBoss, 1500);
+})();
+
 document.getElementById("btnBossSendCoins").onclick = async () => {
+  const isBoss = typeof currentUser !== "undefined" && currentUser && (
+    Number(currentUser.rankId) === 16 ||
+    currentUser.isBoss === true ||
+    String(currentUser.name || "").trim().toUpperCase() === "BOSS"
+  );
+  if (!isBoss) {
+    alert("Samo BOSS može da šalje novčiće!");
+    return;
+  }
+
   const targetId = document.getElementById("bossTargetCoins").value;
   const amount = Number(document.getElementById("bossCoinAmount").value);
   const target = players.find(p => p.id === targetId);
