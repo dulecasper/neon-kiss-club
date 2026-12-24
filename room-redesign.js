@@ -919,40 +919,35 @@
     }
   `;
   document.head.appendChild(uniformTopHudCss);
-  // === POPRAVKA PONOVNOG OTVARANJA SVIH PROZORA (PRODAVNICA, RAMOVI, LIGA, PROFIL) ===
-  function openModalClean(modalId, triggerId) {
-    const mod = document.getElementById(modalId);
-    if (mod) {
-      mod.classList.remove("hidden");
-      mod.style.setProperty("display", "flex", "important");
-      mod.style.setProperty("visibility", "visible", "important");
+  // === VRACAMO SKRACENI BANER ALBUM + POPRAVLJAMO PONOVNO OTVARANJE PROZORA ===
+  const fixBannerAndModalsCss = document.createElement("style");
+  fixBannerAndModalsCss.textContent = `
+    .kk-album-bar {
+      flex: 0 1 190px !important;
+      max-width: 190px !important;
+      margin-right: auto !important;
     }
-    if (triggerId) {
-      const btn = document.getElementById(triggerId) || document.querySelector(triggerId);
-      if (btn) btn.click();
-    }
-  }
+  `;
+  document.head.appendChild(fixBannerAndModalsCss);
 
-  // Povezujemo sve gornje i donje dugmice da uvek sigurno otvaraju svoj prozor
-  const bindClean = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
-  bindClean("kkPillCoins",   () => openModalClean("shopModal", "btnShop"));
-  bindClean("kkPillHearts",  () => openModalClean("profileModal", "btnProfile"));
-  bindClean("kkPillResults", () => openModalClean("leagueModal", ".league-banner"));
-  bindClean("kkPillVip",     () => openModalClean("framesModal", "btnFrames"));
-  bindClean("kkBtnEvents",   () => openModalClean("leagueModal", ".league-banner"));
-  bindClean("kkBtnAlbum",    () => openModalClean("framesModal", "btnFrames"));
-  bindClean("kkDockGift",    () => openModalClean("shopModal", "btnShop"));
-
-  // Uredno zatvaranje bilo kog modala na X bez blokiranja sledeceg otvaranja
+  // Ciscenje inline display stila sa svih modala pre svakog klika da bi ih originalni kod normalno otvarao
   document.addEventListener("click", e => {
+    const trigger = e.target.closest("#kkPillCoins, #kkPillHearts, #kkPillResults, #kkPillVip, #kkBtnEvents, #kkBtnAlbum, #kkDockGift, #nkFbShopPlus, #nkFbShopBtn, #nkFbLeagueBtn");
+    if (trigger) {
+      document.querySelectorAll(".modal, .modal-overlay, [id*='Modal'], [id*='modal']").forEach(m => {
+        m.style.removeProperty("display");
+        m.style.removeProperty("visibility");
+      });
+    }
     if (e.target.closest(".close-modal, .modal-close, [id*='close'], [id*='Close']")) {
       const mod = e.target.closest(".modal, .modal-overlay, [id*='Modal'], [id*='modal']");
       if (mod) {
+        mod.style.removeProperty("display");
         mod.classList.add("hidden");
-        mod.style.setProperty("display", "none", "important");
       }
     }
   }, true);
+
 
   })();
 
