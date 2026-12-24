@@ -430,7 +430,10 @@ openPlayerProfile = async function(p) {
     actions.appendChild(giftFromProfBtn);
   }
 
-  document.getElementById("profileModal").classList.add("active");
+  const pm = document.getElementById("profileModal");
+pm.style.display = "flex";
+pm.classList.add("active");
+
 };
 // === 4. OBAVEŠTENJE UŽIVO KADA NEKO OTVORI TVOJ PROFIL (VIP 8+) ===
 (function startLiveProfileViewWatcher() {
