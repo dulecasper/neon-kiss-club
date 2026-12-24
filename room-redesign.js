@@ -1356,20 +1356,7 @@
   `;
   document.head.appendChild(exactGameFixCss);
 
-  // Direktno poziva originalnu funkciju openPlayerProfile(p) iz game.js kada dodirnes igraca!
-  document.addEventListener("click", e => {
-    const seat = e.target.closest("#seatsContainer .seat");
-    if (!seat) return;
-    const allSeats = Array.from(document.querySelectorAll("#seatsContainer .seat"));
-    const idx = allSeats.indexOf(seat);
-    if (idx >= 0 && typeof players !== "undefined" && players[idx] && typeof openPlayerProfile === "function") {
-      document.querySelectorAll(".modal, .modal-overlay, [id*='Modal'], [id*='modal']").forEach(m => {
-        m.classList.remove("hidden");
-        m.style.removeProperty("display");
-      });
-      openPlayerProfile(players[idx]);
-    }
-  });
+  
 
   // Sinhronizuje prave poene (#userPoints iz game.js) i stalno cuva slike u lobiju
   setInterval(() => {
@@ -1407,12 +1394,14 @@
     const allSeats = Array.from(document.querySelectorAll("#seatsContainer .seat"));
     const idx = allSeats.indexOf(seat);
     if (idx >= 0 && typeof players !== "undefined" && players[idx] && typeof openPlayerProfile === "function") {
-      // Ocisti sve modale pre otvaranja da bi se svaki put sigurno otvorio
-      document.querySelectorAll(".modal, .modal-overlay, [id*='Modal'], [id*='modal']").forEach(m => {
-        m.classList.remove("hidden");
-        m.style.removeProperty("display");
-      });
+            // Ocisti i otvori iskljucivo profileModal
+      const pm = document.getElementById("profileModal");
+      if (pm) {
+        pm.classList.remove("hidden");
+        pm.style.display = "flex";
+      }
       openPlayerProfile(players[idx]);
+
     }
   }, true);
 
