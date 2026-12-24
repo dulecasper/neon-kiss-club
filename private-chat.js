@@ -15,22 +15,15 @@
   }
 
     function addEnvelope() {
-    const chatInput = document.getElementById("chatInput") || document.querySelector("input[placeholder*='Poruka']");
-    const targetParent = chatInput ? chatInput.parentElement : document.body;
-    if (!targetParent || document.getElementById("btnEnv")) return;
-
-    // Sakrij stari oblacic ako ga je room-redesign nacrtao
-    targetParent.querySelectorAll("button").forEach(b => {
-      if (b.id !== "btnSend" && b.id !== "btnEmoji" && !b.classList.contains("emoji-btn") && b.querySelector("#envBadge, .msg-badge")) {
-        b.style.display = "none";
-      }
-    });
+    const chatInput = document.getElementById("chatInput") || document.querySelector(".chat-input-bar input, #chatForm input");
+    if (!chatInput || !chatInput.parentElement || document.getElementById("btnEnv")) return;
+    const targetParent = chatInput.parentElement;
 
     const btn = document.createElement("button");
     btn.type = "button";
     btn.id = "btnEnv";
     btn.title = "Privatne poruke (PVT)";
-    btn.style.cssText = "position:relative;width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#240b4c,#581c87);border:1.5px solid #ff2a85;box-shadow:0 0 10px rgba(255,42,133,0.6);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 36px;margin-left:4px;";
+    btn.style.cssText = "position:relative;width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#240b4c,#581c87);border:1.5px solid #ff2a85;box-shadow:0 0 10px rgba(255,42,133,0.6);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 36px;margin-left:4px;z-index:50;";
     btn.innerHTML = `
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f9a8d4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <rect x="2" y="4" width="20" height="16" rx="3"></rect>
@@ -38,18 +31,15 @@
       </svg>
       <span id="envBadge" style="display:none;position:absolute;top:-4px;right:-4px;background:#ff1744;color:#fff;font-size:10px;font-weight:bold;min-width:16px;height:16px;line-height:16px;text-align:center;border-radius:999px;padding:0 4px;box-shadow:0 0 6px #ff1744;">0</span>
     `;
-    btn.onclick = () => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
       if (typeof window.openMessengerPage === "function") window.openMessengerPage(null);
     };
 
-    const lastBtn = targetParent.lastElementChild;
-    if (lastBtn) {
-      targetParent.insertBefore(btn, lastBtn);
-    } else {
-      targetParent.appendChild(btn);
-    }
+    targetParent.appendChild(btn);
     updateBadge();
   }
+
 
 
   function buildModal() {
