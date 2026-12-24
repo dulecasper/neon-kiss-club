@@ -4558,7 +4558,7 @@ setInterval(syncActiveSeatPlayers, 1000);
   ].join("\n");
   document.head.appendChild(css);
 })();
-})();
+
 // === PRIVREMENI TEST: UKLJUČI 2 POSTOJEĆA BOTA IZ INITIAL_BOTS KAD SI SAM U SOBI ===
 (function enableInitialBotsForTest() {
   setInterval(() => {
@@ -4790,7 +4790,7 @@ setInterval(syncActiveSeatPlayers, 1000);
     const box = ensureKissKissUI();
 
     
-     box = ensureKissKissUI();
+     
 
     const oldBar = document.getElementById("actionBar");
     if (oldBar) oldBar.classList.add("hidden");
@@ -5072,7 +5072,7 @@ setInterval(syncActiveSeatPlayers, 1000);
   }
 
         setInterval(tickKissKiss, 750);
-)();
+})()
 
 
 
