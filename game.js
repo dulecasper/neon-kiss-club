@@ -904,7 +904,8 @@ document.getElementById("btnBossSendCoins").onclick = async () => {
   const targetId = document.getElementById("bossTargetCoins").value;
   const amount = Number(document.getElementById("bossCoinAmount").value);
   const target = players.find(p => p.id === targetId);
-  if (!target || amount <=== 0) {
+  if (!target || amount === 0) {
+
     alert("Izaberi igrača i upiši iznos!");
     return;
   }
