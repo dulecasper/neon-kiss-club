@@ -834,8 +834,32 @@
       });
     }
   }, 400);
+  // === SPRECAVANJE GASENJA I IZBACIVANJA POSLE 15 MIN NEAKTIVNOSTI ===
+  (function keepGameAlive() {
+    // 1. Drzi ekran budnim na telefonu/tabletu dok je igra otvorena
+    async function requestWake() {
+      try {
+        if ("wakeLock" in navigator && document.visibilityState === "visible") {
+          await navigator.wakeLock.request("screen");
+        }
+      } catch (e) {}
+    }
+    requestWake();
+    document.addEventListener("visibilitychange", requestWake);
 
-})();
+    // 2. Svakih 30 sekundi simulira tihu aktivnost i osvezava prisustvo u bazi
+    setInterval(() => {
+      try {
+        window.dispatchEvent(new Event("mousemove"));
+        document.dispatchEvent(new Event("touchstart"));
+        if (typeof lastActivityTime !== "undefined") window.lastActivityTime = Date.now();
+        if (typeof updatePresence === "function") updatePresence();
+        if (typeof sendHeartbeat === "function") sendHeartbeat();
+      } catch (e) {}
+    }, 30000);
+  })();
+
+
 
 
 
