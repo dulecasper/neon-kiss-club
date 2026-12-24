@@ -1259,6 +1259,61 @@
       }
     });
   }, true);
+  // === DODIR NA IGRACA (TOUCH + CLICK) I VIDLJIVI TAJMERI NA TELEFONU ===
+  const mobileFixCss = document.createElement("style");
+  mobileFixCss.textContent = `
+    @media (max-width: 600px) {
+      #kkPillHearts, #kkPillVip, #kkPillResults {
+        padding: 2px 4px !important;
+        line-height: 1.05 !important;
+      }
+      #kkPillHearts span:first-child,
+      #kkPillVip span:first-child {
+        font-size: 10px !important;
+      }
+      .kk-sub-timer, .kk-red-badge {
+        display: block !important;
+        font-size: 8.5px !important;
+        line-height: 1.05 !important;
+        padding: 1px 4px !important;
+        margin-top: 1px !important;
+      }
+    }
+  `;
+  document.head.appendChild(mobileFixCss);
+
+  function handleSeatTouchOrClick(clientX, clientY) {
+    const lobby = document.getElementById("nkFbLobby");
+    if (lobby && !lobby.classList.contains("hidden")) return;
+    const pop = document.getElementById("kkPlayerPopup");
+    if (!pop || pop.classList.contains("open")) return;
+
+    document.querySelectorAll("#seatsContainer .seat").forEach(seat => {
+      const rect = seat.getBoundingClientRect();
+      if (clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom) {
+        const raw = (seat.innerText || seat.textContent || "").replace(/[+👑💎]/g, "").trim();
+        if (!raw) return;
+        const lines = raw.split("\n").map(s => s.trim()).filter(Boolean);
+        document.getElementById("kkPpName").textContent = lines[0] || "Igrač";
+        document.getElementById("kkPpRole").textContent = lines[1] || "Član kluba";
+
+        const ppAva = document.getElementById("kkPpAva");
+        const img = seat.querySelector("img");
+        const box = seat.querySelector(".seat-avatar-box, .avatar-box");
+        if (img && img.src) { ppAva.style.backgroundImage = `url("${img.src}")`; ppAva.textContent = ""; }
+        else if (box && box.style.backgroundImage) { ppAva.style.backgroundImage = box.style.backgroundImage; ppAva.textContent = ""; }
+        else { ppAva.style.backgroundImage = ""; ppAva.textContent = box?.innerText?.trim() || "👑"; }
+
+        pop.classList.add("open");
+      }
+    });
+  }
+
+  document.addEventListener("touchend", e => {
+    if (e.target.closest("header, #kkBottomDock, #kkFloatingFeed, #kkPlayerPopup, .modal")) return;
+    const t = e.changedTouches?.[0];
+    if (t) handleSeatTouchOrClick(t.clientX, t.clientY);
+  }, { passive: true });
 
   })();
 
