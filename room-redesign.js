@@ -250,7 +250,8 @@
           <button id="kkEmojiToggle" type="button" title="Pošalji">😊</button>
         </div>
         <button id="kkDockGift" class="kk-dock-icon" type="button" title="Pokloni">🎁</button>
-        <button id="kkDockChat" class="kk-dock-icon" type="button" title="Privatne poruke">💬<span class="kk-unread-dot">1</span></button>
+              <button id="kkDockChat" class="kk-dock-icon" type="button" title="Privatne poruke">✉️<span id="kkUnreadDot" class="kk-unread-dot" style="display:none;"></span></button>
+
         <button id="kkDockGrid" class="kk-dock-icon" type="button" title="Više opcija">⊞</button>
       `;
       document.body.appendChild(dock);
@@ -275,9 +276,12 @@
       document.getElementById("kkDockGift").onclick = () => {
         (document.getElementById("btnOpenGiftMenu") || document.getElementById("btnShop"))?.click();
       };
-      document.getElementById("kkDockChat").onclick = () => {
-        document.querySelector("aside.chat-panel")?.classList.toggle("kk-open");
-        document.getElementById("tabPrivate")?.click();
+          document.getElementById("kkDockChat").onclick = () => {
+      if (typeof window.openMessengerPage === "function") {
+        window.openMessengerPage(null);
+      }
+    };
+
       };
       document.getElementById("kkDockGrid").onclick = () => {
         document.getElementById("kkGridDrawer")?.classList.toggle("open");
