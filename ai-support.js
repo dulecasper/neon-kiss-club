@@ -2,14 +2,15 @@
   const DB_BASE = typeof DB_URL !== "undefined" ? DB_URL : "https://firebasedatabase.app";
 
   const KNOWLEDGE = [
-    {
+        {
       keys: ["flas", "igra", "kako se igra", "pravil", "poljub", "vrti"],
-      answer: "🍾 **Igra sa flašom:** Kada dođe tvoj red, klikni na flašu u sredini stola da je zavrtiš. Kada se zaustavi na nekom igraču, biraš akciju (poljubac, piće, izazov). Što više igraš, brže skupljaš srca i nivoe!"
+      answer: "🍾 **Igra sa flašom:** Flaša u sredini stola se vrti potpuno automatski kada su za stolom bar dva igrača. Kada se zaustavi na nekom, pojavljuju se opcije za poljubac, piće ili poklon!"
     },
     {
       keys: ["novcic", "paric", "pare", "kako da zarad", "coins", "rulet", "vock"],
-      answer: "🪙 **Novčići i igre:** Novčiće dobijaš aktivnošću za stolom, dnevnim ulaskom, pobedama u mini-igrama (Voćkice / Rulet) i turnirima. Novčiće trošiš u Prodavnici za poklone, pića i specijalne ramove!"
+      answer: "🪙 **Novčići i igre:** Novčiće osvajaš u mini-igrama (**Voćkice / Rulet**) u donjem meniju, dnevnim nagradama ili ih možeš dobiti direktno od BOSS-a. Novčiće trošiš u Prodavnici za poklone, pića i ramove!"
     },
+
     {
       keys: ["vip", "rang", "titul", "nivo", "moderator", "boss"],
       answer: "👑 **VIP Rangovi i Titule:** VIP statusi (VIP 1–10) donose ekskluzivne svetleće ramove, posebne bedževe u četu i uvid u to ko ti gleda profil. Za aktivaciju VIP paketa kontaktiraj direktno BOSS-a!"
