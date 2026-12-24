@@ -307,4 +307,9 @@
   } else {
     initMembersPage();
   }
+    const existingBtn = document.getElementById("btnMembers");
+  if (existingBtn) {
+    existingBtn.onclick = openMembersModal;
+  }
+
 })();
