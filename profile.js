@@ -430,9 +430,16 @@ openPlayerProfile = async function(p) {
     actions.appendChild(giftFromProfBtn);
   }
 
-  const pm = document.getElementById("profileModal");
-pm.style.display = "flex";
-pm.classList.add("active");
+    const pm = document.getElementById("profileModal");
+  if (pm) {
+    pm.classList.remove("hidden");
+    pm.style.setProperty("display", "flex", "important");
+    pm.style.setProperty("opacity", "1", "important");
+    pm.style.setProperty("visibility", "visible", "important");
+    pm.style.setProperty("pointer-events", "auto", "important");
+    pm.style.setProperty("z-index", "999999", "important");
+  }
+
 
 };
 // === 4. OBAVEŠTENJE UŽIVO KADA NEKO OTVORI TVOJ PROFIL (VIP 8+) ===
