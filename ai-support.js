@@ -2,7 +2,7 @@
   const DB_BASE = typeof DB_URL !== "undefined" ? DB_URL : "https://firebasedatabase.app";
 
   const KNOWLEDGE = [
-        {
+    {
       keys: ["flas", "igra", "kako se igra", "pravil", "poljub", "vrti"],
       answer: "🍾 **Igra sa flašom:** Flaša u sredini stola se vrti potpuno automatski kada su za stolom bar dva igrača. Kada se zaustavi na nekom, pojavljuju se opcije za poljubac, piće ili poklon!"
     },
@@ -10,7 +10,6 @@
       keys: ["novcic", "paric", "pare", "kako da zarad", "coins", "rulet", "vock"],
       answer: "🪙 **Novčići i igre:** Novčiće osvajaš u mini-igrama (**Voćkice / Rulet**) u donjem meniju, dnevnim nagradama ili ih možeš dobiti direktno od BOSS-a. Novčiće trošiš u Prodavnici za poklone, pića i ramove!"
     },
-
     {
       keys: ["vip", "rang", "titul", "nivo", "moderator", "boss"],
       answer: "👑 **VIP Rangovi i Titule:** VIP statusi (VIP 1–10) donose ekskluzivne svetleće ramove, posebne bedževe u četu i uvid u to ko ti gleda profil. Za aktivaciju VIP paketa kontaktiraj direktno BOSS-a!"
@@ -21,11 +20,11 @@
     },
     {
       keys: ["privat", "poruk", "pvt", "inbox", "cet", "chat"],
-      answer: "💬 **Privatne poruke:** Klikni na profil bilo kog igrača za stolom ili u listi Članovi i izaberi opciju za privatnu poruku. Svi tvoji razgovori su u oblačiću dole desno."
+      answer: "💬 **Privatne poruke:** Klikni na kovertu dole pored četa ili na profil bilo kog igrača da započneš privatni razgovor."
     },
     {
       keys: ["ban", "prijav", "problem", "bag", "gresk", "uvred", "spam"],
-      answer: "🛡️ **Prijava problema:** Ako te neko vređa, spamuje ili si primetio grešku na sajtu, napiši mi detalje ovde i klikni na dugme **'📩 Prosledi poruku BOSS-u'** ispod — poruka stiže direktno vlasniku kluba!"
+      answer: "🛡️ **Prijava problema:** Ako te neko vređa, spamuje ili si primetio grešku na sajtu, klikni na **'📩 Piši BOSS-u'** ispod — poruka stiže direktno vlasniku kluba!"
     }
   ];
 
@@ -36,21 +35,21 @@
         return item.answer;
       }
     }
-    return "🤖 Nisam 100% siguran za to pitanje, ali mogu odmah da prosledim tvoju poruku **BOSS-u**! Klikni na dugme ispod ili izaberi neku od tema.";
+    return "🤖 Nisam 100% siguran za to pitanje, ali mogu odmah da prosledim tvoju poruku **BOSS-u**! Klikni na dugme **📩 Piši BOSS-u** ispod.";
   }
 
-  function createSupportModal() {
-    if (document.getElementById("aiSupportModal")) return;
+  function createSupportBox() {
+    if (document.getElementById("neonAiBotBox")) return;
 
-    const modal = document.createElement("div");
-    modal.id = "aiSupportModal";
-    modal.style.cssText = "display:none;position:fixed;inset:0;z-index:999999;background:rgba(8,4,18,0.92);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:12px;box-sizing:border-box;";
+    const box = document.createElement("div");
+    box.id = "neonAiBotBox";
+    box.style.cssText = "display:none;position:fixed;inset:0;z-index:999999;background:rgba(8,4,18,0.92);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:12px;box-sizing:border-box;";
 
-    modal.innerHTML = `
+    box.innerHTML = `
       <div style="width:100%;max-width:440px;height:82vh;max-height:620px;background:#140c26;border:2px solid #ff2a85;border-radius:18px;box-shadow:0 0 30px rgba(255,42,133,0.4);display:flex;flex-direction:column;overflow:hidden;font-family:sans-serif;color:#fff;">
         <div style="padding:14px 16px;background:linear-gradient(135deg,#241142,#3b1347);border-bottom:1px solid rgba(255,42,133,0.4);display:flex;justify-content:space-between;align-items:center;">
           <div style="display:flex;align-items:center;gap:10px;">
-            <span style="font-size:24px;">🤖</span>
+            <img src="ai-icon.png" style="width:32px;height:32px;border-radius:50%;border:1.5px solid #ff2a85;object-fit:cover;">
             <div>
               <div style="font-weight:bold;font-size:15px;color:#fff;">Neon AI Podrška</div>
               <div style="font-size:11px;color:#4ade80;">● Online • 24/7 Asistent Kluba</div>
@@ -79,7 +78,7 @@
       </div>
     `;
 
-    document.body.appendChild(modal);
+    document.body.appendChild(box);
 
     const msgBox = document.getElementById("aiChatMessages");
     const input = document.getElementById("aiSupportInput");
@@ -104,8 +103,9 @@
       }, 350);
     }
 
-    document.getElementById("closeAiSupport").onclick = () => {
-      modal.style.display = "none";
+    document.getElementById("closeAiSupport").onclick = (e) => {
+      e.stopPropagation();
+      box.style.display = "none";
     };
 
     document.getElementById("aiSupportSend").onclick = () => handleSend();
@@ -113,7 +113,7 @@
       if (e.key === "Enter") handleSend();
     });
 
-    modal.querySelectorAll(".ai-quick-btn").forEach(btn => {
+    box.querySelectorAll(".ai-quick-btn").forEach(btn => {
       btn.onclick = () => handleSend(btn.getAttribute("data-q"));
     });
 
@@ -140,15 +140,14 @@
   }
 
   window.openAiSupport = function () {
-    createSupportModal();
-    const modal = document.getElementById("aiSupportModal");
-    if (modal) modal.style.display = "flex";
+    createSupportBox();
+    const box = document.getElementById("neonAiBotBox");
+    if (box) box.style.display = "flex";
   };
 
   document.addEventListener("DOMContentLoaded", () => {
-    createSupportModal();
+    createSupportBox();
     const btn = document.getElementById("btnAiSupport");
     if (btn) btn.onclick = window.openAiSupport;
   });
 })();
-
