@@ -295,6 +295,8 @@
       ].forEach(item => {
         const orig = document.getElementById(item.id);
         if (!orig) return;
+                if (item.id === "btnBossPanel" && orig.classList.contains("hidden")) return;
+
         const b = document.createElement("button");
         b.type = "button";
         b.className = "kk-drawer-btn";
