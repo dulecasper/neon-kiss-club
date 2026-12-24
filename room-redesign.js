@@ -921,16 +921,51 @@
     }
   `;
   document.head.appendChild(uniformTopHudCss);
-  // === VRACAMO SKRACENI BANER ALBUM + POPRAVLJAMO PONOVNO OTVARANJE PROZORA ===
-  const fixBannerAndModalsCss = document.createElement("style");
-  fixBannerAndModalsCss.textContent = `
-    .kk-album-bar {
-      flex: 0 1 190px !important;
-      max-width: 190px !important;
-      margin-right: auto !important;
+  // === SKRACENI BANER ALBUM + IKONA AI PODRSKE PORED NJEGA ===
+const fixBannerAndModalsCss = document.createElement("style");
+fixBannerAndModalsCss.textContent = `
+  .kk-album-bar {
+    flex: 0 1 142px !important;
+    max-width: 142px !important;
+    padding: 5px 8px !important;
+    font-size: 11px !important;
+    margin-right: 6px !important;
+  }
+  .kk-album-bar .kk-album-timer {
+    padding: 1px 5px !important;
+    font-size: 10px !important;
+  }
+  #kkTopAiSupportBtn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1.5px solid #ff2a85;
+    box-shadow: 0 0 10px rgba(255, 42, 133, 0.7);
+    background: #140c26 url('ai-icon.png') center/cover no-repeat;
+    cursor: pointer;
+    flex: 0 0 34px;
+    margin-right: auto;
+  }
+`;
+document.head.appendChild(fixBannerAndModalsCss);
+
+(function attachTopAiIcon() {
+  const tryInsert = () => {
+    const albumBar = document.getElementById("kkBtnAlbum") || document.querySelector(".kk-album-bar");
+    if (albumBar && !document.getElementById("kkTopAiSupportBtn")) {
+      const aiBtn = document.createElement("button");
+      aiBtn.type = "button";
+      aiBtn.id = "kkTopAiSupportBtn";
+      aiBtn.title = "Neon AI Podrška";
+      aiBtn.onclick = () => {
+        if (typeof window.openAiSupport === "function") window.openAiSupport();
+      };
+      albumBar.insertAdjacentElement("afterend", aiBtn);
     }
-  `;
-  document.head.appendChild(fixBannerAndModalsCss);
+  };
+  setInterval(tryInsert, 1000);
+})();
+
 
   // Ciscenje inline display stila sa svih modala pre svakog klika da bi ih originalni kod normalno otvarao
   document.addEventListener("click", e => {
