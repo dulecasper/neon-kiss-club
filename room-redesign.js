@@ -741,6 +741,47 @@
       }
     });
   }, 500);
+  // === SKRACENI BANER ALBUM + BELA STRELICA ULEVO ZA POVRATAK U LOBI ===
+  const hudFixRow2Css = document.createElement("style");
+  hudFixRow2Css.textContent = `
+    .kk-top-row2 {
+      justify-content: space-between !important;
+      gap: 8px !important;
+    }
+    .kk-album-bar {
+      flex: 0 1 190px !important;
+      max-width: 190px !important;
+      margin-right: auto !important;
+      height: 32px !important;
+      background: linear-gradient(90deg, #431887, #7e22ce, #db2777) !important;
+      border: 1px solid rgba(255, 255, 255, 0.3) !important;
+      border-radius: 16px !important;
+      padding: 4px 10px !important;
+      box-shadow: 0 3px 10px rgba(126, 34, 206, 0.5) !important;
+    }
+    #kkBtnPower {
+      width: 34px !important;
+      height: 34px !important;
+      border-radius: 50% !important;
+      background: rgba(28, 16, 48, 0.94) !important;
+      border: 1.5px solid rgba(255, 255, 255, 0.35) !important;
+      color: #ffffff !important;
+      font-size: 19px !important;
+      font-weight: 900 !important;
+      line-height: 1 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.6) !important;
+    }
+  `;
+  document.head.appendChild(hudFixRow2Css);
+
+  const backLobbyBtn = document.getElementById("kkBtnPower");
+  if (backLobbyBtn) {
+    backLobbyBtn.textContent = "←";
+    backLobbyBtn.title = "Povratak u lobi";
+  }
 
 })();
 
