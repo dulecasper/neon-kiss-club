@@ -5073,6 +5073,8 @@ setInterval(syncActiveSeatPlayers, 1000);
 
         setInterval(tickKissKiss, 750);
 })();
+})()
+
 
 
 
