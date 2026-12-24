@@ -484,13 +484,14 @@
     }
   }, true);
 
-  setInterval(() => {
-    document.querySelectorAll("button, div").forEach(el => {
-      if (el.children.length === 0 && /Muzika u sobi/i.test(el.textContent || "")) {
-        const box = el.closest("button") || el;
-        box.style.setProperty("display", "none", "important");
+      // Potpuno sakriva dugme i traku "Muzika u sobi"
+    document.querySelectorAll("button, div, span, a").forEach(el => {
+      if ((el.textContent || "").includes("Muzika u sobi") && el.offsetHeight > 0 && el.offsetHeight < 80) {
+        const target = el.closest("button") || el;
+        target.style.setProperty("display", "none", "important");
       }
     });
+
 
     const c = document.getElementById("userCoins")?.textContent.trim();
     const k = document.getElementById("userKisses")?.textContent.trim();
