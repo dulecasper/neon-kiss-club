@@ -2,38 +2,40 @@ function makeSafeFriendKey(name) {
   return String(name || "").trim().toLowerCase().replace(/[.#$\[\]\/]/g, "_");
 }
 
-async function sendFriendRequest(targetNick) {
-  if (typeof DB_URL === "undefined" || !DB_URL) return;
-  const myNick = (typeof currentUser !== "undefined" && currentUser.name) ? currentUser.name : "";
-  if (!myNick || !targetNick) return;
+async function sendFriendRequest(target) {
+  if (typeof DB_URL === "undefined" || !DB_URL || typeof myDbKey === "undefined" || !myDbKey) return;
+  const targetNick = typeof target === "string" ? target : (target?.name || "");
+  const targetId = (typeof target === "object" && target?.id && target.id !== "me") ? target.id : makeSafeFriendKey(targetNick);
 
-  const myKey = makeSafeFriendKey(myNick);
-  const targetKey = makeSafeFriendKey(targetNick);
-
-  if (myKey === targetKey) {
+  if (!targetNick || targetId === myDbKey) {
     alert("Ne možete poslati zahtev sami sebi!");
     return;
   }
 
   try {
-    const checkRes = await fetch(`${DB_URL}/users/${myKey}/friends/${targetKey}.json`);
-    const existingFriend = await checkRes.json();
-    if (existingFriend) {
+    const checkRes = await fetch(`${DB_URL}/users/${myDbKey}/friends/${targetId}.json`);
+    if (await checkRes.json()) {
       alert(`Već ste prijatelji sa ${targetNick}!`);
       return;
     }
 
-    await fetch(`${DB_URL}/users/${targetKey}/friendRequests/${myKey}.json`, {
+    const now = Date.now();
+    await fetch(`${DB_URL}/users/${targetId}/friendRequests/${myDbKey}.json`, {
       method: "PUT",
-      body: JSON.stringify({
-        from: myNick,
-        timestamp: Date.now()
-      })
+      body: JSON.stringify({ fromId: myDbKey, from: currentUser.name, timestamp: now })
     });
 
-    if (typeof sendFriendSystemPvt === "function") {
-      sendFriendSystemPvt(myNick, targetNick);
-    }
+    const txt = `💌 Poslao sam ti zahtev za prijateljstvo! Pogledaj svoj Lobi (Profil) da prihvatiš.`;
+    const tKey = [String(myDbKey), String(targetId)].sort().join("__");
+    await fetch(`${DB_URL}/messenger/${tKey}.json`, {
+      method: "POST",
+      body: JSON.stringify({ fromId: myDbKey, fromName: currentUser.name, text: txt, time: now })
+    });
+    await fetch(`${DB_URL}/messenger_inbox/${targetId}/${myDbKey}.json`, {
+      method: "PUT",
+      body: JSON.stringify({ fromId: myDbKey, fromName: currentUser.name, lastText: txt, time: now })
+    });
+
     alert(`Zahtev za prijateljstvo je poslat igraču ${targetNick}!`);
   } catch (e) {
     alert("Greška pri slanju zahteva.");
@@ -42,14 +44,10 @@ async function sendFriendRequest(targetNick) {
 
 async function loadFriendRequests() {
   const container = document.getElementById("lobby-friend-requests");
-  if (!container || typeof DB_URL === "undefined" || !DB_URL) return;
-  const myNick = (typeof currentUser !== "undefined" && currentUser.name) ? currentUser.name : "";
-  if (!myNick) return;
-
-  const myKey = makeSafeFriendKey(myNick);
+  if (!container || typeof DB_URL === "undefined" || !DB_URL || typeof myDbKey === "undefined" || !myDbKey) return;
 
   try {
-    const res = await fetch(`${DB_URL}/users/${myKey}/friendRequests.json`);
+    const res = await fetch(`${DB_URL}/users/${myDbKey}/friendRequests.json`);
     const requests = await res.json();
     container.innerHTML = "";
 
@@ -58,15 +56,15 @@ async function loadFriendRequests() {
       return;
     }
 
-    Object.keys(requests).forEach((senderKey) => {
-      const req = requests[senderKey];
+    Object.keys(requests).forEach((senderId) => {
+      const req = requests[senderId];
       const item = document.createElement("div");
       item.style.cssText = "display:flex; justify-content:space-between; align-items:center; padding:8px; margin-bottom:6px; background:rgba(255,255,255,0.1); border-radius:6px;";
       item.innerHTML = `
         <span>💖 <strong>${req.from}</strong> želi prijateljstvo</span>
         <div>
-          <button onclick="respondFriendRequest('${req.from}', true)" style="background:#00e676; border:none; padding:4px 8px; border-radius:4px; cursor:pointer; margin-right:4px;">Prihvati</button>
-          <button onclick="respondFriendRequest('${req.from}', false)" style="background:#ff1744; color:#fff; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;">Odbij</button>
+          <button onclick="respondFriendRequest('${senderId}', '${req.from}', true)" style="background:#00e676; border:none; padding:4px 8px; border-radius:4px; cursor:pointer; margin-right:4px;">Prihvati</button>
+          <button onclick="respondFriendRequest('${senderId}', '${req.from}', false)" style="background:#ff1744; color:#fff; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;">Odbij</button>
         </div>
       `;
       container.appendChild(item);
@@ -74,25 +72,20 @@ async function loadFriendRequests() {
   } catch (e) {}
 }
 
-async function respondFriendRequest(senderNick, accept) {
-  if (typeof DB_URL === "undefined" || !DB_URL) return;
-  const myNick = (typeof currentUser !== "undefined" && currentUser.name) ? currentUser.name : "";
-  if (!myNick) return;
+async function respondFriendRequest(senderId, senderNick, accept) {
+  if (typeof DB_URL === "undefined" || !DB_URL || typeof myDbKey === "undefined" || !myDbKey) return;
 
-  const myKey = makeSafeFriendKey(myNick);
-  const senderKey = makeSafeFriendKey(senderNick);
-
-  await fetch(`${DB_URL}/users/${myKey}/friendRequests/${senderKey}.json`, { method: "DELETE" });
+  await fetch(`${DB_URL}/users/${myDbKey}/friendRequests/${senderId}.json`, { method: "DELETE" });
 
   if (accept) {
     const now = Date.now();
-    await fetch(`${DB_URL}/users/${myKey}/friends/${senderKey}.json`, {
+    await fetch(`${DB_URL}/users/${myDbKey}/friends/${senderId}.json`, {
       method: "PUT",
-      body: JSON.stringify({ nick: senderNick, since: now })
+      body: JSON.stringify({ id: senderId, nick: senderNick, since: now })
     });
-    await fetch(`${DB_URL}/users/${senderKey}/friends/${myKey}.json`, {
+    await fetch(`${DB_URL}/users/${senderId}/friends/${myDbKey}.json`, {
       method: "PUT",
-      body: JSON.stringify({ nick: myNick, since: now })
+      body: JSON.stringify({ id: myDbKey, nick: currentUser.name, since: now })
     });
     alert(`Sada ste prijatelji sa ${senderNick}!`);
   }
