@@ -170,7 +170,8 @@
       if (!note || !note.trim()) return;
       const now = Date.now();
       const fullText = "[AI PODRŠKA] " + note.trim();
-            const targets = ["BOSS", "boss"];
+                  const targets = ["boss"];
+
       try {
         for (const bossId of targets) {
           const tKey = [String(senderKey), bossId].sort().join("__");
