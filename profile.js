@@ -236,6 +236,8 @@ openPlayerProfile = async function(p) {
     if (!file) return;
 
     const saveFinalImage = async (finalDataUrl) => {
+      try { localStorage.setItem("nkc_my_saved_photo", finalDataUrl); } catch (e) {}
+
       currentUser.photoUrl = finalDataUrl;
       if (currentUser.storageKey) {
         try {
