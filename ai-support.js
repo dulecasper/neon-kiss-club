@@ -174,8 +174,8 @@
         const chatId = "boss_" + sender.toLowerCase().replace(/[^a-z0-9_]/g, "");
         await fetch(DB_BASE + "/messenger/" + chatId + ".json", {
           method: "POST",
-          body: JSON.stringify({
-            from: sender,
+          
+    
           body: JSON.stringify({
             from: sender,
             to: "BOSS",
