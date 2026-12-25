@@ -613,7 +613,7 @@
   }
   upgradeBottleDesign();
   setInterval(upgradeBottleDesign, 1000);
-  // === NOVI IDENTICAN KISS KISS CET SA ZLATNIM OKVIROM I EMOTIKONIMA ===
+  // === NOVI IDENTICAN KISS KISS CET SA ZLATNIM OKVIROM, PRAVIM NIVOOM I EMOTIKONIMA ===
 const kissKissChatCss = document.createElement("style");
 kissKissChatCss.textContent = `
   aside.chat-panel, #privateChatView, #publicChatView {
@@ -646,7 +646,6 @@ kissKissChatCss.textContent = `
     z-index: 9999 !important;
   }
 
-  /* Red poruke: Avatar levo + Zlatno uokvirena kartica desno */
   .kk-chat-card {
     display: flex !important;
     align-items: flex-start !important;
@@ -657,7 +656,6 @@ kissKissChatCss.textContent = `
     box-shadow: none !important;
   }
 
-  /* Kvadratni avatar sa zlatnim okvirom */
   .kk-chat-ava {
     width: 42px !important;
     height: 42px !important;
@@ -671,12 +669,11 @@ kissKissChatCss.textContent = `
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-    font-size: 18px !important;
+    font-size: 22px !important;
     margin-top: 2px !important;
     overflow: hidden !important;
   }
 
-  /* Glavna tamna kartica sa tankim zlatnim okvirom */
   .kk-chat-body {
     flex: 1 !important;
     position: relative !important;
@@ -699,7 +696,6 @@ kissKissChatCss.textContent = `
     pointer-events: none !important;
   }
 
-  /* 1. Red: Ime igrača */
   .kk-chat-name {
     font-size: 13px !important;
     font-weight: 700 !important;
@@ -710,7 +706,6 @@ kissKissChatCss.textContent = `
     gap: 4px !important;
   }
 
-  /* 2. Red: Pilule za nivo i rang */
   .kk-badges-row {
     display: flex !important;
     align-items: center !important;
@@ -743,7 +738,6 @@ kissKissChatCss.textContent = `
     border-radius: 9px !important;
   }
 
-  /* 3. Red: Tekst poruke i vreme u uglu */
   .kk-msg-footer {
     display: flex !important;
     align-items: flex-end !important;
@@ -765,57 +759,90 @@ kissKissChatCss.textContent = `
     margin-left: auto !important;
   }
 
-  /* Iskačući meni za emotikone */
+  /* Veliki meni za emotikone */
   #kkEmojiPicker {
     display: none;
     position: fixed;
-    bottom: 62px;
+    bottom: 64px;
     left: 12px;
     right: 12px;
-    max-width: 380px;
+    max-width: 400px;
     margin: 0 auto;
-    background: rgba(22, 13, 28, 0.96);
-    backdrop-filter: blur(10px);
+    background: rgba(22, 13, 28, 0.97);
+    backdrop-filter: blur(12px);
     border: 1.5px solid #f5b942;
     border-radius: 14px;
     padding: 10px;
     grid-template-columns: repeat(7, 1fr);
     gap: 6px;
-    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.8);
-    z-index: 99999;
+    box-shadow: 0 -6px 25px rgba(0, 0, 0, 0.85);
+    z-index: 999999;
   }
   #kkEmojiPicker.active { display: grid !important; }
   .kk-emoji-btn {
-    font-size: 21px;
+    font-size: 22px;
     text-align: center;
     cursor: pointer;
-    padding: 4px;
+    padding: 5px 2px;
     border-radius: 8px;
     user-select: none;
+    transition: transform 0.12s;
   }
-  .kk-emoji-btn:active { transform: scale(1.25); }
+  .kk-emoji-btn:hover, .kk-emoji-btn:active {
+    background: rgba(255, 255, 255, 0.15);
+    transform: scale(1.25);
+  }
 `;
 document.head.appendChild(kissKissChatCss);
 
-// Funkcija koja pronalazi sliku igrača sa stola ili iz baze
-function getPlayerAvatarBg(senderName) {
+// Pronalazi avatar (sliku ili ikonu) i pravi nivo igrača direktno sa stola ili iz baze
+function getPlayerChatProfile(senderName) {
   let foundBg = "";
-  document.querySelectorAll("#seatsContainer .seat").forEach(seat => {
+  let foundEmoji = "";
+  let foundLvl = "";
+
+  // 1. Traži igrača na stolu
+  document.querySelectorAll("#seatsContainer .seat, .seat").forEach(seat => {
     if ((seat.textContent || "").includes(senderName)) {
       const img = seat.querySelector("img");
-      const box = seat.querySelector(".seat-avatar-box, .avatar-box");
-      if (img && img.src) foundBg = `url("${img.src}")`;
-      else if (box && box.style.backgroundImage) foundBg = box.style.backgroundImage;
+      if (img && img.src) {
+        foundBg = `url("${img.src}")`;
+      } else {
+        // Ako nema sliku nego div sa backgroundImage ili krunu/emodži
+        seat.querySelectorAll("div, span").forEach(el => {
+          if (el.style && el.style.backgroundImage && el.style.backgroundImage !== "none") {
+            foundBg = el.style.backgroundImage;
+          }
+          const t = (el.textContent || "").trim();
+          if (!foundEmoji && t.length <= 3 && /[\u{1F300}-\u{1FAFF}👑💎🔥😈]/u.test(t)) {
+            foundEmoji = t;
+          }
+          // Čita nivo ako piše pored imena ili na sedištu (npr. "6 niv." ili "Lvl 6")
+          const lvlMatch = t.match(/(\d+)\s*(niv|lvl)/i);
+          if (lvlMatch) foundLvl = lvlMatch[1];
+        });
+      }
     }
   });
+
+  // 2. Provera u localStorage ako igrač nije trenutno za stolom
   if (!foundBg) {
     const saved = localStorage.getItem("nk_fb_ava_" + senderName);
     if (saved) foundBg = `url("${saved}")`;
   }
-  return foundBg;
+  if (!foundLvl) {
+    const savedLvl = localStorage.getItem("nk_lvl_" + senderName) || localStorage.getItem("playerLevel");
+    if (savedLvl) foundLvl = savedLvl;
+  }
+
+  return {
+    bg: foundBg,
+    icon: foundEmoji || "👑",
+    level: foundLvl || "1"
+  };
 }
 
-// Osvežavanje poruka iz Firebase #publicMessages u novi Kiss Kiss dizajn
+// Osvežavanje poruka iz Firebase #publicMessages
 setInterval(() => {
   const feed = document.getElementById("kkFloatingFeed");
   const pub = document.getElementById("publicMessages");
@@ -844,18 +871,18 @@ setInterval(() => {
     const card = document.createElement("div");
     card.className = "kk-chat-card";
 
-    const avaBg = isSystem ? "" : getPlayerAvatarBg(sender);
-    const avaStyle = avaBg ? `style='background-image: ${avaBg};'` : "";
-    const avaIcon = isSystem ? "💋" : (avaBg ? "" : "👑");
+    const prof = isSystem ? { bg: "", icon: "💋", level: "" } : getPlayerChatProfile(sender);
+    const avaStyle = prof.bg ? `style='background-image: ${prof.bg};'` : "";
+    const avaContent = prof.bg ? "" : prof.icon;
 
     card.innerHTML = `
-      <div class="kk-chat-ava" ${avaStyle}>${avaIcon}</div>
+      <div class="kk-chat-ava" ${avaStyle}>${avaContent}</div>
       <div class="kk-chat-body">
         ${!isSystem ? '<span class="kk-corner-ornament">⚜️</span>' : ''}
         <div class="kk-chat-name">${sender}</div>
         ${!isSystem ? `
           <div class="kk-badges-row">
-            <span class="kk-badge-lvl">👑 6 niv.</span>
+            <span class="kk-badge-lvl">👑 ${prof.level} niv.</span>
             <span class="kk-badge-rank">🛡️ 1</span>
             <span>💎</span>
           </div>
@@ -872,11 +899,18 @@ setInterval(() => {
   if (wasAtBottom) feed.scrollTop = feed.scrollHeight;
 }, 500);
 
-// === EMOTIKONI MENI NA KLIK IKONICE PORED POLJA ZA KUCANJE ===
+// === PRESRETANJE KLIKA NA ŽUTI SMAJLI 😊 I OTVARANJE VELIKOG MENIJA ===
 (function initEmojiPicker() {
   if (document.getElementById("kkEmojiPicker")) return;
 
-  const emojis = ["💋","❤️","😍","😘","🔥","😈","👑","😂","😎","🥰","🥂","🌹","💎","🎉","🙈","😉","🥺","💔","✨","👏","🥳"];
+  const emojis = [
+    "💋","❤️","😍","😘","🔥","😈","👑",
+    "😂","😎","🥰","🥂","🌹","💎","🎉",
+    "🙈","😉","🥺","💔","✨","👏","🥳",
+    "😜","🤩","🤗","😇","🤤","💯","💐",
+    "🍾","🍫","🎶","💃","🕺","👀","⚡"
+  ];
+
   const picker = document.createElement("div");
   picker.id = "kkEmojiPicker";
 
@@ -896,17 +930,25 @@ setInterval(() => {
   });
   document.body.appendChild(picker);
 
-  // Povezivanje klikom na bilo koje dugme za smajli/stiker pored inputa
+  // Hvata klik na dugme sa žutim smajlijem 😊 pre stare funkcije (capture: true)
   document.addEventListener("click", (e) => {
-    const isTrigger = e.target.closest(".kk-sticker-icon, #emojiBtn, [data-emoji]");
-    if (isTrigger) {
-      e.stopPropagation();
+    const btn = e.target.closest("button, div, span");
+    const txt = btn ? (btn.textContent || "").trim() : "";
+    if (btn && !picker.contains(btn) && (txt === "😊" || txt === "😀" || txt === "🙂" || btn.classList.contains("kk-sticker-icon"))) {
+      e.preventDefault();
+      e.stopImmediatePropagation(); // Sprečava stari kod da sam ubaci jednog smajlija
       picker.classList.toggle("active");
-    } else if (!picker.contains(e.target)) {
+      return;
+    }
+
+    if (!picker.contains(e.target)) {
       picker.classList.remove("active");
     }
-  });
+  }, true);
 })();
+
+
+        
 
     
   // === UKLANJANJE BILO KOJE STRELICE ^ SA DESNE STRANE ===
