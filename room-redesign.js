@@ -496,7 +496,8 @@
   document.getElementById("nkFbLogout").onclick = () => document.getElementById("btnLogout")?.click();
   document.getElementById("nkFbEnterRoom").onclick = () => fbLobby.classList.add("hidden");
   // === GALERIJA SLIKA I GIF-OVA POVEZANA SA FIREBASE BAZOM ===
-  const FB_DB = "https://firebasedatabase.app";
+  const FB_DB = (typeof DB_URL !== "undefined" && DB_URL) ? DB_URL : "https://firebasedatabase.app";
+
 
   async function renderFbGallery() {
     const grid = document.getElementById("nkFbGalleryGrid");
