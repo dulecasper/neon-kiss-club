@@ -170,10 +170,7 @@
       if (!note || !note.trim()) return;
       const now = Date.now();
       const fullText = "[AI PODRŠKA] " + note.trim();
-      const tKey = [String(senderKey), "boss"].sort().join("__");
-
-      try {
-              const targets = ["BOSS", "boss"];
+            const targets = ["BOSS", "boss"];
       try {
         for (const bossId of targets) {
           const tKey = [String(senderKey), bossId].sort().join("__");
@@ -190,5 +187,18 @@
       } catch (err) {
         addMsg("⚠️ Došlo je do greške pri slanju. Pokušaj ponovo za trenutak.", false, false);
       }
+    };
+  }
 
+  window.openAiSupport = function () {
+    createSupportBox();
+    const box = document.getElementById("neonAiBotBox");
+    if (box) box.style.display = "flex";
+  };
+
+  document.addEventListener("DOMContentLoaded", function () {
+    createSupportBox();
+    const btn = document.getElementById("btnAiSupport");
+    if (btn) btn.onclick = window.openAiSupport;
+  });
 })();
