@@ -169,7 +169,17 @@ renderTableSeats = function() {
         slot.appendChild(img);
       } else {
         const em = document.createElement("div");
-        
+      if (p.photoUrl && (p.photoUrl.startsWith("http") || p.photoUrl.startsWith("data:"))) {
+  const img = document.createElement("img");
+  img.src = p.photoUrl;
+  img.style.cssText = "width:100%;height:100%;object-fit:cover;border-radius:12px;";
+  slot.appendChild(img);
+} else {
+  em.className = "kiss-slot-emoji";
+  em.textContent = p.rankId === 16 ? "👑" : (p.avatar || (p.gender === "F" ? "💃" : "🕺"));
+  slot.appendChild(em);
+}
+  
       }
 
       const tag = document.createElement("div");
