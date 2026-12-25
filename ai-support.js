@@ -203,6 +203,7 @@
         addMsg("⚠️ Došlo je do greške pri slanju. Pokušaj ponovo za trenutak.", false, false);
       }
     };
+  }
 
 
 
