@@ -959,23 +959,27 @@ setInterval(() => {
 })();
 // === AUTOMATSKA ZAMENA KRUNE SA TVOJOM SLIKOM ILI GIF-OM ===
 setInterval(() => {
-  if (typeof currentUser === "undefined" || !currentUser) return;
-
-  let myPic = currentUser.photoUrl || "";
-  if (!myPic && currentUser.storageKey) {
-    myPic = localStorage.getItem("nkc_custom_pic_" + currentUser.storageKey) || "";
-  }
+  const myPic = localStorage.getItem("nkc_my_saved_photo") ||
+                (typeof currentUser !== "undefined" && currentUser ? currentUser.photoUrl : "");
   if (!myPic) return;
 
-  // 1. Pronadji sediste gde pise tvoje ime (BOSS) i gde se nalazi kruna 👑
-  document.querySelectorAll("div").forEach(el => {
+  const myName = (typeof currentUser !== "undefined" && currentUser && currentUser.name) ? currentUser.name : "BOSS";
+
+  // 1. Zameni krunu 👑 na tvom mestu za stolom pravom slikom/GIF-om
+  document.querySelectorAll("div, span").forEach(el => {
     if (el.children.length === 0 && el.textContent.trim() === "👑") {
-      const seatContainer = el.closest("[id*='seat'], [class*='seat'], [class*='slot']") || el.parentElement.parentElement;
-      if (seatContainer && (seatContainer.textContent || "").includes(currentUser.name)) {
-        const box = el.parentElement;
-        if (box && !box.querySelector("img.nkc-live-ava")) {
-          box.innerHTML = `<img class="nkc-live-ava" src="${myPic}" style="width:100%; height:100%; object-fit:cover; border-radius:10px; display:block;">`;
+      // Proveri da li je to kruna na tvom sedistu (gde pise BOSS)
+      let parent = el.parentElement;
+      for (let i = 0; i < 4; i++) {
+        if (!parent) break;
+        if ((parent.textContent || "").includes(myName) && !parent.classList.contains("kk-chat-card")) {
+          const box = el.parentElement;
+          if (box && !box.querySelector("img.nkc-live-ava")) {
+            box.innerHTML = `<img class="nkc-live-ava" src="${myPic}" style="width:100%; height:100%; object-fit:cover; border-radius:10px; display:block;">`;
+          }
+          break;
         }
+        parent = parent.parentElement;
       }
     }
   });
@@ -984,7 +988,7 @@ setInterval(() => {
   document.querySelectorAll(".kk-chat-card").forEach(card => {
     const nameEl = card.querySelector(".kk-chat-name");
     const avaEl = card.querySelector(".kk-chat-ava");
-    if (nameEl && avaEl && nameEl.textContent.trim() === currentUser.name) {
+    if (nameEl && avaEl && nameEl.textContent.trim() === myName) {
       if (avaEl.dataset.appliedSrc !== myPic) {
         avaEl.dataset.appliedSrc = myPic;
         avaEl.textContent = "";
@@ -992,7 +996,8 @@ setInterval(() => {
       }
     }
   });
-}, 600);
+}, 500);
+
 
 
 
