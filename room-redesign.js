@@ -1884,6 +1884,142 @@ document.head.appendChild(fixBannerAndModalsCss);
 
   })();
 
+// === NOVI ZLATNO UOKVIRENI PROZOR ZA POKLONE ===
+(function initCustomGiftModal() {
+  const style = document.createElement("style");
+  style.textContent = `
+    #giftTray, .gift-tray { display: none !important; visibility: hidden !important; pointer-events: none !important; }
+    #kkGiftModal {
+      display: none; position: fixed; bottom: 64px; left: 12px; right: 12px;
+      max-width: 420px; margin: 0 auto; background: rgba(22, 13, 28, 0.97);
+      backdrop-filter: blur(12px); border: 1.5px solid #f5b942; border-radius: 16px;
+      padding: 12px; box-shadow: 0 -6px 25px rgba(0, 0, 0, 0.85); z-index: 999999; color: #fff;
+    }
+    #kkGiftModal.active { display: block !important; }
+    .kk-gift-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid rgba(235, 178, 92, 0.25); }
+    .kk-gift-title { font-weight: 800; font-size: 13px; color: #f5c16c; }
+    .kk-gift-target-sel { background: #241530; color: #fff; border: 1px solid #f5b942; border-radius: 8px; padding: 4px 8px; font-size: 12px; font-weight: 700; outline: none; }
+    .kk-gift-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-height: 240px; overflow-y: auto; }
+    .kk-gift-item { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(235, 178, 92, 0.3); border-radius: 12px; padding: 8px 4px; text-align: center; cursor: pointer; user-select: none; }
+    .kk-gift-item:active { transform: scale(1.06); background: rgba(245, 185, 66, 0.22); }
+    .kk-gift-icon { font-size: 24px; display: block; margin-bottom: 3px; }
+    .kk-gift-name { font-size: 11px; font-weight: 700; color: #f1f5f9; display: block; }
+    .kk-gift-cost { font-size: 10px; font-weight: 800; color: #ffd700; display: block; margin-top: 2px; }
+  `;
+  document.head.appendChild(style);
+
+  // Lista poklona (po 20 novcica, 0 liga poena - ovde kasnije dodajes svoje ekskluzivne!)
+  const luxuryGifts = [
+    { id: "g1", name: "Poljubac", icon: "💋", cost: 20, leaguePts: 0 },
+    { id: "g2", name: "Šampanjac", icon: "🍾", cost: 20, leaguePts: 0 },
+    { id: "g3", name: "Dijamant", icon: "💎", cost: 20, leaguePts: 0 },
+    { id: "g4", name: "VIP Kruna", icon: "👑", cost: 20, leaguePts: 0 },
+    { id: "g5", name: "Auto", icon: "🏎️", cost: 20, leaguePts: 0 },
+    { id: "g6", name: "Jahta", icon: "🛥️", cost: 20, leaguePts: 0 },
+    { id: "g7", name: "Avion", icon: "🛩️", cost: 20, leaguePts: 0 },
+    { id: "g8", name: "Vatromet", icon: "🎆", cost: 20, leaguePts: 0 }
+  ];
+
+  const modal = document.createElement("div");
+  modal.id = "kkGiftModal";
+  modal.innerHTML = `
+    <div class="kk-gift-header">
+      <span class="kk-gift-title">🎁 Pošalji poklon igraču:</span>
+      <select id="kkGiftTargetSelect" class="kk-gift-target-sel"></select>
+    </div>
+    <div class="kk-gift-grid" id="kkGiftGrid"></div>
+  `;
+  document.body.appendChild(modal);
+
+  const grid = document.getElementById("kkGiftGrid");
+  luxuryGifts.forEach(g => {
+    const card = document.createElement("div");
+    card.className = "kk-gift-item";
+    card.innerHTML = `<span class="kk-gift-icon">${g.icon}</span><span class="kk-gift-name">${g.name}</span><span class="kk-gift-cost">🪙 ${g.cost}</span>`;
+    card.onclick = (e) => {
+      e.stopPropagation();
+      const sel = document.getElementById("kkGiftTargetSelect");
+      const targetId = sel ? sel.value : "";
+
+      if (typeof players !== "undefined" && Array.isArray(players)) {
+        const found = players.find(p => p && (p.id === targetId || p.name === targetId));
+        if (found) {
+          window.selectedTargetPlayer = found;
+          if (typeof selectedTargetPlayer !== "undefined") selectedTargetPlayer = found;
+        }
+      }
+
+      if (!window.selectedTargetPlayer && (typeof selectedTargetPlayer === "undefined" || !selectedTargetPlayer)) {
+        alert("Izaberi igrača kome šalješ poklon!");
+        return;
+      }
+
+      if (typeof currentUser !== "undefined" && currentUser && currentUser.coins !== Infinity) {
+        if ((Number(currentUser.coins) || 0) < g.cost) {
+          alert(`Nemate dovoljno novčića! Potrebno je ${g.cost} 🪙.`);
+          modal.classList.remove("active");
+          const shopBtn = document.getElementById("btnShop");
+          if (shopBtn) shopBtn.click();
+          return;
+        }
+      }
+
+      if (typeof sendGift === "function") {
+        sendGift(g);
+        modal.classList.remove("active");
+      }
+    };
+    grid.appendChild(card);
+  });
+
+  function updateGiftTargets() {
+    const sel = document.getElementById("kkGiftTargetSelect");
+    if (!sel) return;
+    const prev = sel.value;
+    sel.innerHTML = "";
+
+    if (typeof players !== "undefined" && Array.isArray(players)) {
+      players.forEach(p => {
+        if (!p || p.id === "me" || (typeof currentUser !== "undefined" && currentUser && p.name === currentUser.name)) return;
+        const opt = document.createElement("option");
+        opt.value = p.id || p.name;
+        opt.textContent = p.name;
+        sel.appendChild(opt);
+      });
+    }
+    if (sel.options.length === 0) {
+      const opt = document.createElement("option");
+      opt.value = "";
+      opt.textContent = "Nema drugih igrača";
+      sel.appendChild(opt);
+    } else if (prev) {
+      sel.value = prev;
+    }
+  }
+
+  document.addEventListener("pointerdown", (e) => {
+    if (modal.contains(e.target)) return;
+    const btn = e.target.closest("button, div, span");
+    const txt = btn ? (btn.textContent || "").trim() : "";
+    const isGiftBtn = btn && (
+      btn.id === "kkDockGift" ||
+      btn.id === "btnOpenGiftMenu" ||
+      (btn.children.length === 0 && txt === "🎁") ||
+      txt.includes("Pošalji poklon")
+    );
+
+    if (isGiftBtn) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const emojiPicker = document.getElementById("kkEmojiPicker");
+      if (emojiPicker) emojiPicker.classList.remove("active");
+      updateGiftTargets();
+      modal.classList.toggle("active");
+      return;
+    }
+    modal.classList.remove("active");
+  }, true);
+})();
 
 
 
