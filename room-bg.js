@@ -135,25 +135,31 @@
     }
   }
 
-  function applyRoomBg(bgValue) {
+    function applyRoomBg(bgValue) {
     if (bgValue === currentAppliedBg) return;
     currentAppliedBg = bgValue;
 
-    const arena = document.querySelector(".table-arena");
-    if (!arena) return;
+    let styleTag = document.getElementById("vipCustomRoomBgStyle");
+    if (!styleTag) {
+      styleTag = document.createElement("style");
+      styleTag.id = "vipCustomRoomBgStyle";
+      document.head.appendChild(styleTag);
+    }
 
     if (!bgValue) {
-      arena.style.backgroundImage = "";
-      arena.style.backgroundSize = "";
-      arena.style.backgroundPosition = "";
+      styleTag.textContent = "";
       return;
     }
 
-    arena.style.backgroundImage = 'linear-gradient(rgba(10, 5, 24, 0.45), rgba(10, 5, 24, 0.55)), url("' + bgValue + '")';
-    arena.style.backgroundSize = "cover";
-    arena.style.backgroundPosition = "center";
-    arena.style.backgroundRepeat = "no-repeat";
+    styleTag.textContent =
+      '.table-arena, .club-layout {' +
+        'background-image: linear-gradient(rgba(10, 5, 24, 0.35), rgba(10, 5, 24, 0.45)), url("' + bgValue + '") !important;' +
+        'background-size: cover !important;' +
+        'background-position: center !important;' +
+        'background-repeat: no-repeat !important;' +
+      '}';
   }
+
 
   async function pollRoomBg() {
     injectRoomBgButton();
