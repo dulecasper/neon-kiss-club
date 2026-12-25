@@ -959,46 +959,44 @@ setInterval(() => {
     picker.classList.remove("active");
   }, true);
 })();
-// === PRIKAZ SLIKA SA PROFILA (nk_fb_ava_) U SOBI ZA STOLOM I U CETU ===
+// === AUTOMATSKO KOPIRANJE SLIKA SVIH IGRACA SA STOLA U CET ===
 setInterval(() => {
-  const uName = (typeof getUName === "function") ? getUName() :
-                ((typeof currentUser !== "undefined" && currentUser) ? currentUser.name : "BOSS");
-
-  // Uzmi sliku tacno odatle gde je Facebook lobi cuva!
-  const myFbPic = localStorage.getItem("nk_fb_ava_" + uName) ||
-                  localStorage.getItem("nk_fb_ava_BOSS") ||
-                  localStorage.getItem("nkc_my_saved_photo") || "";
-
-  if (!myFbPic) return;
-
-  // 1. Zameni krunu 👑 na tvom sedistu za stolom (#seatsContainer .seat)
-  document.querySelectorAll("#seatsContainer .seat").forEach(seat => {
-    const txt = seat.textContent || "";
-    if (txt.includes(uName) || txt.includes("BOSS")) {
-      // Pronadji okvir avatara unutar sedista
-      const avaBox = seat.querySelector(".seat-avatar-box, .avatar-box, .seat-avatar, div[style*='border']");
-      if (avaBox && avaBox.dataset.fbPicApplied !== "1") {
-        avaBox.dataset.fbPicApplied = "1";
-        avaBox.innerHTML = `<img src="${myFbPic}" style="width:100%; height:100%; object-fit:cover; border-radius:10px; display:block;">`;
-      }
-    }
-  });
-
-  // 2. Zameni krunu u cetu istom tom slikom
   document.querySelectorAll(".kk-chat-card").forEach(card => {
     const nameEl = card.querySelector(".kk-chat-name");
     const avaEl = card.querySelector(".kk-chat-ava");
-    if (nameEl && avaEl) {
-      const sender = nameEl.textContent.trim();
-      const senderPic = localStorage.getItem("nk_fb_ava_" + sender) || (sender === uName ? myFbPic : "");
-      if (senderPic && avaEl.dataset.fbPicApplied !== "1") {
-        avaEl.dataset.fbPicApplied = "1";
-        avaEl.textContent = "";
-        avaEl.style.backgroundImage = `url("${senderPic}")`;
-      }
+    if (!nameEl || !avaEl) return;
+
+    const sender = nameEl.textContent.trim();
+    if (!sender || sender === "Soba" || sender === "Sistem") return;
+
+    // 1. Proveri sacuvanu sliku u telefonu
+    let foundPic = localStorage.getItem("nk_fb_ava_" + sender) || "";
+    if (!foundPic && sender === "BOSS") {
+      foundPic = localStorage.getItem("nk_fb_ava_BOSS") || localStorage.getItem("nkc_my_saved_photo") || "";
+    }
+
+    // 2. Ako nema u memoriji telefona, nadji sliku tog igraca direktno na stolu!
+    if (!foundPic) {
+      document.querySelectorAll("div").forEach(box => {
+        if (foundPic) return;
+        if (box.closest(".kk-chat-card, #kkFloatingFeed")) return;
+        // Trazi malu kutiju (sediste) koja sadrzi ime igraca i sliku <img>
+        if (box.offsetWidth > 40 && box.offsetWidth < 180 && (box.textContent || "").includes(sender)) {
+          const img = box.querySelector("img");
+          if (img && img.src && !img.src.includes("bottle") && !img.src.includes("flasa")) {
+            foundPic = img.src;
+          }
+        }
+      });
+    }
+
+    if (foundPic && avaEl.dataset.appliedSrc !== foundPic) {
+      avaEl.dataset.appliedSrc = foundPic;
+      avaEl.textContent = "";
+      avaEl.style.backgroundImage = `url("${foundPic}")`;
     }
   });
-}, 500);
+}, 600);
 
 
 
