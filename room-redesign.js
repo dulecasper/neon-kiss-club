@@ -884,10 +884,10 @@ setInterval(() => {
 
   if (wasAtBottom) feed.scrollTop = feed.scrollHeight;
 }, 500);
-
 // === PRESRETANJE KLIKA NA ŽUTI SMAJLI 😊 I OTVARANJE VELIKOG MENIJA ===
 (function initEmojiPicker() {
-  if (document.getElementById("kkEmojiPicker")) return;
+  const old = document.getElementById("kkEmojiPicker");
+  if (old) old.remove();
 
   const emojis = [
     "💋","❤️","😍","😘","🔥","😈","👑",
@@ -899,39 +899,57 @@ setInterval(() => {
 
   const picker = document.createElement("div");
   picker.id = "kkEmojiPicker";
+  picker.style.pointerEvents = "auto";
 
   emojis.forEach(em => {
     const span = document.createElement("span");
     span.className = "kk-emoji-btn";
     span.textContent = em;
-    span.onclick = (e) => {
+    span.style.pointerEvents = "auto";
+    
+    // Reaguje i na dodir prstom (touchstart) i na klik mišem
+    const insertEmoji = (e) => {
+      e.preventDefault();
       e.stopPropagation();
-      const input = document.querySelector("input[placeholder*='Poruk'], input[placeholder*='poruk'], #publicInput, #chatInput");
-      if (input) {
-        input.value += em;
-        input.focus();
+      e.stopImmediatePropagation();
+      const inputs = document.querySelectorAll("input[type='text']");
+      let targetInput = null;
+      inputs.forEach(inp => {
+        if (inp.offsetParent !== null || (inp.placeholder && inp.placeholder.toLowerCase().includes("poruk"))) {
+          targetInput = inp;
+        }
+      });
+      if (!targetInput) targetInput = document.querySelector("#publicInput, #chatInput, input");
+      if (targetInput) {
+        targetInput.value = (targetInput.value || "") + em;
+        targetInput.dispatchEvent(new Event("input", { bubbles: true }));
+        targetInput.focus();
       }
     };
+
+    span.addEventListener("pointerdown", insertEmoji, true);
     picker.appendChild(span);
   });
   document.body.appendChild(picker);
 
-  // Hvata klik na dugme sa žutim smajlijem 😊 pre stare funkcije (capture: true)
-  document.addEventListener("click", (e) => {
+  document.addEventListener("pointerdown", (e) => {
+    if (picker.contains(e.target)) return; // Ne zatvaraj ako je kliknut emotikon
+
     const btn = e.target.closest("button, div, span");
     const txt = btn ? (btn.textContent || "").trim() : "";
-    if (btn && !picker.contains(btn) && (txt === "😊" || txt === "😀" || txt === "🙂" || btn.classList.contains("kk-sticker-icon"))) {
+
+    if (btn && (txt === "😊" || txt === "😀" || txt === "🙂" || btn.classList.contains("kk-sticker-icon"))) {
       e.preventDefault();
-      e.stopImmediatePropagation(); // Sprečava stari kod da sam ubaci jednog smajlija
+      e.stopImmediatePropagation();
       picker.classList.toggle("active");
       return;
     }
 
-    if (!picker.contains(e.target)) {
-      picker.classList.remove("active");
-    }
+    picker.classList.remove("active");
   }, true);
 })();
+
+
 
 
         
