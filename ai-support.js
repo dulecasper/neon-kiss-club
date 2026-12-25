@@ -174,35 +174,35 @@
       if (!note || !note.trim()) return;
       const now = Date.now();
       const fullText = "[AI PODRŠKA] " + note.trim();
-            const bossKeys = ["duki", "boss"];
-
+                  const tKey = [String(senderKey), "boss"].sort().join("__");
       try {
-        for (const bk of bossKeys) {
-          const tKey = [String(senderKey), bk].sort().join("__");
-          await fetch(DB_BASE + "/messenger/" + tKey + ".json", {
-            method: "POST",
-            body: JSON.stringify({
-              fromId: senderKey,
-              fromName: sender,
-              text: fullText,
-              time: now
-            })
-          });
-          await fetch(DB_BASE + "/messenger_inbox/" + bk + "/" + senderKey + ".json", {
-            method: "PUT",
-            body: JSON.stringify({
-              fromId: senderKey,
-              fromName: sender,
-              lastText: fullText,
-              time: now
-            })
-          });
+        const res1 = await fetch(DB_BASE + "/messenger/" + tKey + ".json", {
+          method: "POST",
+          body: JSON.stringify({
+            fromId: senderKey,
+            fromName: sender,
+            text: fullText,
+            time: now
+          })
+        });
+        const res2 = await fetch(DB_BASE + "/messenger_inbox/boss/" + senderKey + ".json", {
+          method: "PUT",
+          body: JSON.stringify({
+            fromId: senderKey,
+            fromName: sender,
+            lastText: fullText,
+            time: now
+          })
+        });
+        if (!res1.ok || !res2.ok) {
+          addMsg("⚠️ Greška baze (" + res1.status + " / " + res2.status + ") na putanji: " + DB_BASE, false, false);
+          return;
         }
-
-        addMsg("✅ Tvoja poruka je uspešno poslata direktno **BOSS-u**! Odgovoriće ti čim bude online.", false, false);
+        addMsg("✅ Poruka poslata! (tKey: " + tKey + ")", false, false);
       } catch (err) {
-        addMsg("⚠️ Došlo je do greške pri slanju. Pokušaj ponovo za trenutak.", false, false);
+        addMsg("⚠️ Greška mreže: " + err.message, false, false);
       }
+
     };
   }
 
