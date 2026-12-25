@@ -957,42 +957,43 @@ setInterval(() => {
     picker.classList.remove("active");
   }, true);
 })();
-// === AUTOMATSKA ZAMENA KRUNE SA TVOJOM SLIKOM NA STOLU I U CETU ===
+// === AUTOMATSKA ZAMENA KRUNE SA TVOJOM SLIKOM ILI GIF-OM ===
 setInterval(() => {
   if (typeof currentUser === "undefined" || !currentUser) return;
 
-  // 1. Uzmi tvoju sliku sa profila (iz currentUser ili localStorage)
-  let myPic = currentUser.photoUrl || currentUser.photo || "";
+  let myPic = currentUser.photoUrl || "";
   if (!myPic && currentUser.storageKey) {
     myPic = localStorage.getItem("nkc_custom_pic_" + currentUser.storageKey) || "";
   }
-  if (!myPic) return; // Ako jos nisi ubacio sliku na profilu, ostaje kruna
+  if (!myPic) return;
 
-  // 2. Zameni krunu na tvom mestu za stolom pravom slikom
-  document.querySelectorAll("#seatsContainer .seat, .seat, .kiss-slot").forEach(seat => {
-    if ((seat.textContent || "").includes(currentUser.name)) {
-      // Pronadji kutiju gde stoji kruna 👑
-      const box = seat.querySelector(".seat-avatar-box, .avatar-box, .kiss-slot-inner") || seat.firstElementChild;
-      if (box && !box.dataset.picApplied) {
-        box.dataset.picApplied = "1";
-        box.innerHTML = `<img src="${myPic}" style="width:100%; height:100%; object-fit:cover; border-radius:10px; display:block;">`;
+  // 1. Pronadji sediste gde pise tvoje ime (BOSS) i gde se nalazi kruna 👑
+  document.querySelectorAll("div").forEach(el => {
+    if (el.children.length === 0 && el.textContent.trim() === "👑") {
+      const seatContainer = el.closest("[id*='seat'], [class*='seat'], [class*='slot']") || el.parentElement.parentElement;
+      if (seatContainer && (seatContainer.textContent || "").includes(currentUser.name)) {
+        const box = el.parentElement;
+        if (box && !box.querySelector("img.nkc-live-ava")) {
+          box.innerHTML = `<img class="nkc-live-ava" src="${myPic}" style="width:100%; height:100%; object-fit:cover; border-radius:10px; display:block;">`;
+        }
       }
     }
   });
 
-  // 3. Zameni prazan kvadrat u tvom cetu istom tom slikom
+  // 2. Zameni krunu u cetu istom slikom/GIF-om
   document.querySelectorAll(".kk-chat-card").forEach(card => {
     const nameEl = card.querySelector(".kk-chat-name");
     const avaEl = card.querySelector(".kk-chat-ava");
     if (nameEl && avaEl && nameEl.textContent.trim() === currentUser.name) {
-      if (!avaEl.dataset.picApplied) {
-        avaEl.dataset.picApplied = "1";
+      if (avaEl.dataset.appliedSrc !== myPic) {
+        avaEl.dataset.appliedSrc = myPic;
         avaEl.textContent = "";
         avaEl.style.backgroundImage = `url("${myPic}")`;
       }
     }
   });
-}, 800);
+}, 600);
+
 
 
 
