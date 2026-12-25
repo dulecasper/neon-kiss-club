@@ -169,9 +169,7 @@ renderTableSeats = function() {
         slot.appendChild(img);
       } else {
         const em = document.createElement("div");
-        em.className = "kiss-slot-emoji";
-        em.textContent = p.rankId === 16 ? "👑" : (p.avatar || (p.gender === "F" ? "💃" : "🕺"));
-        slot.appendChild(em);
+        
       }
 
       const tag = document.createElement("div");
