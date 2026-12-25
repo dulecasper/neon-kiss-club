@@ -173,34 +173,22 @@
       const tKey = [String(senderKey), "boss"].sort().join("__");
 
       try {
-        const res1 = await fetch(DB_BASE + "/messenger/" + tKey + ".json", {
-          method: "POST",
-          body: JSON.stringify({ fromId: senderKey, fromName: sender, text: fullText, time: now })
-        });
-        const res2 = await fetch(DB_BASE + "/messenger_inbox/boss/" + senderKey + ".json", {
-          method: "PUT",
-          body: JSON.stringify({ fromId: senderKey, fromName: sender, lastText: fullText, time: now })
-        });
-        if (!res1.ok || !res2.ok) {
-          addMsg("⚠️ Greška baze (" + res1.status + " / " + res2.status + ") na putanji: " + DB_BASE, false, false);
-          return;
+              const targets = ["BOSS", "boss"];
+      try {
+        for (const bossId of targets) {
+          const tKey = [String(senderKey), bossId].sort().join("__");
+          await fetch(DB_BASE + "/messenger/" + tKey + ".json", {
+            method: "POST",
+            body: JSON.stringify({ fromId: senderKey, fromName: sender, text: fullText, time: now })
+          });
+          await fetch(DB_BASE + "/messenger_inbox/" + bossId + "/" + senderKey + ".json", {
+            method: "PUT",
+            body: JSON.stringify({ fromId: senderKey, fromName: sender, lastText: fullText, time: now })
+          });
         }
-        addMsg("✅ Poruka poslata! (tKey: " + tKey + ")", false, false);
+        addMsg("✅ Tvoja poruka je uspešno poslata direktno **BOSS-u**! Odgovoriće ti čim bude online.", false, false);
       } catch (err) {
-        addMsg("⚠️ Greška mreže: " + err.message, false, false);
+        addMsg("⚠️ Došlo je do greške pri slanju. Pokušaj ponovo za trenutak.", false, false);
       }
-    };
-  }
 
-  window.openAiSupport = function () {
-    createSupportBox();
-    const box = document.getElementById("neonAiBotBox");
-    if (box) box.style.display = "flex";
-  };
-
-  document.addEventListener("DOMContentLoaded", function () {
-    createSupportBox();
-    const btn = document.getElementById("btnAiSupport");
-    if (btn) btn.onclick = window.openAiSupport;
-  });
 })();
