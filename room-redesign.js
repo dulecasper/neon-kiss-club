@@ -800,24 +800,25 @@ function getPlayerChatProfile(senderName) {
   let foundBg = "";
   let foundLvl = "";
 
-  if (typeof currentUser !== "undefined" && currentUser && currentUser.name === senderName) {
-    let myPic = currentUser.photoUrl || "";
-    if (!myPic && currentUser.storageKey) {
-      myPic = localStorage.getItem("nkc_custom_pic_" + currentUser.storageKey) || "";
+  // 1. Uzmi sliku direktno sa sedista tog igraca za stolom (tamo gde se vec vidi!)
+  document.querySelectorAll("#seatsContainer .seat").forEach(seat => {
+    if ((seat.textContent || "").includes(senderName)) {
+      const img = seat.querySelector("img");
+      if (img && img.src) {
+        foundBg = `url("${img.src}")`;
+      }
+      const lvlMatch = (seat.textContent || "").match(/(\d+)\s*(niv|lvl)/i);
+      if (lvlMatch) foundLvl = lvlMatch[1];
     }
-    if (myPic) foundBg = `url("${myPic}")`;
-    if (currentUser.level) foundLvl = String(currentUser.level);
-    else if (currentUser.rankId) foundLvl = String(currentUser.rankId);
-  }
+  });
 
-  if (!foundBg && typeof tablePlayers !== "undefined" && Array.isArray(tablePlayers)) {
-    const pObj = tablePlayers.find(p => p && p.name === senderName);
-    if (pObj) {
-      const pic = pObj.photoUrl || pObj.photo || "";
-      if (pic) foundBg = `url("${pic}")`;
-      if (pObj.level) foundLvl = String(pObj.level);
-      else if (pObj.rankId) foundLvl = String(pObj.rankId);
-    }
+  // 2. Ako nije nadjeno na stolu, proveri sacuvanu Facebook sliku ili profilnu sliku
+  if (!foundBg) {
+    const pic = localStorage.getItem("nk_fb_ava_" + senderName) ||
+                localStorage.getItem("nk_fb_ava_BOSS") ||
+                localStorage.getItem("nkc_my_saved_photo") ||
+                (typeof currentUser !== "undefined" && currentUser ? currentUser.photoUrl : "");
+    if (pic) foundBg = `url("${pic}")`;
   }
 
   return {
@@ -826,6 +827,7 @@ function getPlayerChatProfile(senderName) {
     level: foundLvl || "1"
   };
 }
+
 
 
 // Osvežavanje poruka iz Firebase #publicMessages
