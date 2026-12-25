@@ -45,10 +45,7 @@ setInterval(() => {
   const min = Math.floor(remainingSec / 60);
   const sec = remainingSec % 60;
   if (afkEl) afkEl.textContent = "AFK: " + min + ":" + (sec < 10 ? "0" : "") + sec;
-  if (idleMs >= 15 * 60 * 1000) {
-    alert("Izbačeni ste sa stola zbog 15 minuta neaktivnosti.");
-    location.reload();
-  }
+  
 }, 1000);
 
 
