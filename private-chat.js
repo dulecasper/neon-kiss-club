@@ -31,10 +31,17 @@
       </svg>
       <span id="envBadge" style="display:none;position:absolute;top:-4px;right:-4px;background:#ff1744;color:#fff;font-size:10px;font-weight:bold;min-width:16px;height:16px;line-height:16px;text-align:center;border-radius:999px;padding:0 4px;box-shadow:0 0 6px #ff1744;">0</span>
     `;
-    btn.onclick = (e) => {
+        btn.onclick = (e) => {
+      e.preventDefault();
       e.stopPropagation();
-      if (typeof window.openMessengerPage === "function") window.openMessengerPage(null);
+      buildModal();
+      const ov = document.getElementById("msgModal");
+      if (ov) {
+        ov.style.display = "flex";
+        renderContacts();
+      }
     };
+
 
     targetParent.appendChild(btn);
     updateBadge();
