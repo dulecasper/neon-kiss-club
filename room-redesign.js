@@ -884,7 +884,7 @@ setInterval(() => {
 
   if (wasAtBottom) feed.scrollTop = feed.scrollHeight;
 }, 500);
-// === PRESRETANJE KLIKA NA ŽUTI SMAJLI 😊 I OTVARANJE VELIKOG MENIJA ===
+// === PRESRETANJE KLIKA ISKLJUCIVO NA IKONICU SMAJLIJA 😊 ===
 (function initEmojiPicker() {
   const old = document.getElementById("kkEmojiPicker");
   if (old) old.remove();
@@ -907,7 +907,6 @@ setInterval(() => {
     span.textContent = em;
     span.style.pointerEvents = "auto";
     
-    // Reaguje i na dodir prstom (touchstart) i na klik mišem
     const insertEmoji = (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -923,7 +922,6 @@ setInterval(() => {
       if (targetInput) {
         targetInput.value = (targetInput.value || "") + em;
         targetInput.dispatchEvent(new Event("input", { bubbles: true }));
-        targetInput.focus();
       }
     };
 
@@ -933,21 +931,69 @@ setInterval(() => {
   document.body.appendChild(picker);
 
   document.addEventListener("pointerdown", (e) => {
-    if (picker.contains(e.target)) return; // Ne zatvaraj ako je kliknut emotikon
+    // 1. Ako je kliknuto unutar prozora sa emotikonima, ne radi nista
+    if (picker.contains(e.target)) return;
 
-    const btn = e.target.closest("button, div, span");
-    const txt = btn ? (btn.textContent || "").trim() : "";
+    // 2. Ako je kliknuto direktno na polje za kucanje teksta, zatvori emotikone i pusti tastaturu
+    if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") {
+      picker.classList.remove("active");
+      return;
+    }
 
-    if (btn && (txt === "😊" || txt === "😀" || txt === "🙂" || btn.classList.contains("kk-sticker-icon"))) {
+    // 3. Proveri da li je kliknuto bas na malu ikonicu smajlija (ne na ceo omotac)
+    const el = e.target;
+    const txt = (el.textContent || "").trim();
+    const isExactEmojiBtn = (el.children.length === 0 && (txt === "😊" || txt === "😀" || txt === "🙂")) ||
+                            el.classList.contains("kk-sticker-icon");
+
+    if (isExactEmojiBtn) {
       e.preventDefault();
       e.stopImmediatePropagation();
       picker.classList.toggle("active");
       return;
     }
 
+    // 4. Klik bilo gde drugde zatvara meni
     picker.classList.remove("active");
   }, true);
 })();
+// === AUTOMATSKA ZAMENA KRUNE SA TVOJOM SLIKOM NA STOLU I U CETU ===
+setInterval(() => {
+  if (typeof currentUser === "undefined" || !currentUser) return;
+
+  // 1. Uzmi tvoju sliku sa profila (iz currentUser ili localStorage)
+  let myPic = currentUser.photoUrl || currentUser.photo || "";
+  if (!myPic && currentUser.storageKey) {
+    myPic = localStorage.getItem("nkc_custom_pic_" + currentUser.storageKey) || "";
+  }
+  if (!myPic) return; // Ako jos nisi ubacio sliku na profilu, ostaje kruna
+
+  // 2. Zameni krunu na tvom mestu za stolom pravom slikom
+  document.querySelectorAll("#seatsContainer .seat, .seat, .kiss-slot").forEach(seat => {
+    if ((seat.textContent || "").includes(currentUser.name)) {
+      // Pronadji kutiju gde stoji kruna 👑
+      const box = seat.querySelector(".seat-avatar-box, .avatar-box, .kiss-slot-inner") || seat.firstElementChild;
+      if (box && !box.dataset.picApplied) {
+        box.dataset.picApplied = "1";
+        box.innerHTML = `<img src="${myPic}" style="width:100%; height:100%; object-fit:cover; border-radius:10px; display:block;">`;
+      }
+    }
+  });
+
+  // 3. Zameni prazan kvadrat u tvom cetu istom tom slikom
+  document.querySelectorAll(".kk-chat-card").forEach(card => {
+    const nameEl = card.querySelector(".kk-chat-name");
+    const avaEl = card.querySelector(".kk-chat-ava");
+    if (nameEl && avaEl && nameEl.textContent.trim() === currentUser.name) {
+      if (!avaEl.dataset.picApplied) {
+        avaEl.dataset.picApplied = "1";
+        avaEl.textContent = "";
+        avaEl.style.backgroundImage = `url("${myPic}")`;
+      }
+    }
+  });
+}, 800);
+
 
 
 
