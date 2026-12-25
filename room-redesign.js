@@ -2171,6 +2171,129 @@ document.head.appendChild(fixBannerAndModalsCss);
     } catch (e) {}
   }, 1200);
 })();
+// === POPRAVKA 1, 2 I 3: LET POKLONA DO SEDISTA, ZATVARANJE PROFILA I STALNE SLIKE ZA STOLOM ===
+(function fixSeatsGiftsAndAvatars() {
+  const DB = (typeof DB_URL !== "undefined" && DB_URL) ? DB_URL : "https://firebasedatabase.app";
+
+  // 1. Pronadji tacnu poziciju sedista bilo kog igraca za stolom (da poklon leti pravo na njega!)
+  window.findRealSeatElement = function(playerName) {
+    if (!playerName) return null;
+    const cleanName = playerName.trim();
+    let bestEl = null;
+
+    document.querySelectorAll("div").forEach(el => {
+      if (bestEl) return;
+      // Preskoci cet, modal prozore i velike kontejnere
+      if (el.closest("#kkFloatingFeed, #kkGiftModal, #profileModal, #kkFbLobby, .kk-chat-card")) return;
+      if (el.offsetWidth >= 45 && el.offsetWidth <= 170 && el.offsetHeight >= 45 && el.offsetHeight <= 190) {
+        if ((el.textContent || "").includes(cleanName)) {
+          bestEl = el;
+        }
+      }
+    });
+    return bestEl;
+  };
+
+  // Nadjacaj funkciju za poziciju letenja poklona da koristi pravu poziciju sedista
+  const origFly = window.flyGiftBurst;
+  window.flyGiftBurst = function(fromName, toName, iconHtml, qty) {
+    const startEl = window.findRealSeatElement(fromName);
+    const endEl = window.findRealSeatElement(toName);
+
+    const startRect = startEl ? startEl.getBoundingClientRect() : null;
+    const endRect = endEl ? endEl.getBoundingClientRect() : null;
+
+    const start = (startRect && startRect.width > 0)
+      ? { x: startRect.left + startRect.width / 2, y: startRect.top + startRect.height / 2 }
+      : { x: window.innerWidth / 2, y: window.innerHeight - 120 };
+
+    const end = (endRect && endRect.width > 0)
+      ? { x: endRect.left + endRect.width / 2, y: endRect.top + endRect.height / 2 }
+      : { x: window.innerWidth / 2, y: 180 };
+
+    const count = Math.min(25, Math.max(1, Number(qty) || 1));
+    for (let i = 0; i < count; i++) {
+      setTimeout(() => {
+        const flyer = document.createElement("div");
+        flyer.innerHTML = iconHtml;
+        const spreadX = (Math.random() - 0.5) * 30;
+        const spreadY = (Math.random() - 0.5) * 30;
+
+        flyer.style.cssText = `
+          position: fixed; left: ${start.x}px; top: ${start.y}px;
+          transform: translate(-50%, -50%) scale(0.75); font-size: 44px;
+          z-index: 9999999; pointer-events: none;
+          filter: drop-shadow(0 0 18px rgba(255, 215, 0, 0.95));
+          transition: left 1.1s cubic-bezier(0.22, 1, 0.36, 1), top 1.1s cubic-bezier(0.22, 1, 0.36, 1), transform 1.1s ease-out, opacity 0.45s ease-in;
+        `;
+        document.body.appendChild(flyer);
+
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            flyer.style.left = `${end.x + spreadX}px`;
+            flyer.style.top = `${end.y + spreadY}px`;
+            flyer.style.transform = "translate(-50%, -50%) scale(1.45)";
+          });
+        });
+
+        setTimeout(() => { flyer.style.transform = "translate(-50%, -50%) scale(1.75)"; flyer.style.opacity = "0"; }, 1150);
+        setTimeout(() => flyer.remove(), 1650);
+      }, i * 80);
+    }
+  };
+
+  // 2. Automatski zatvori stari prozor profila (#profileModal) kada je otvoren nas prozor za poklone (#kkGiftModal)
+  setInterval(() => {
+    const giftModal = document.getElementById("kkGiftModal");
+    const profModal = document.getElementById("profileModal");
+    if (giftModal && giftModal.classList.contains("active") && profModal) {
+      profModal.classList.add("hidden");
+      profModal.style.display = "none";
+    }
+  }, 100);
+
+  // 3. Stalan cuvar slika za stolom: sprecava da live-sync obrise slike tebi i drugim igracima
+  let cachedAvatars = {};
+  async function syncAllAvatarsFromDb() {
+    try {
+      const res = await fetch(`${DB}/activeAvatars.json`);
+      const data = await res.json();
+      if (data) cachedAvatars = data;
+    } catch (e) {}
+  }
+  syncAllAvatarsFromDb();
+  setInterval(syncAllAvatarsFromDb, 4000);
+
+  setInterval(() => {
+    const myName = (typeof currentUser !== "undefined" && currentUser) ? currentUser.name : "BOSS";
+    const myLocalPic = localStorage.getItem("nk_fb_ava_" + myName) ||
+                       localStorage.getItem("nk_fb_ava_BOSS") ||
+                       localStorage.getItem("nkc_my_saved_photo") || "";
+
+    if (myLocalPic && !cachedAvatars[myName]) {
+      cachedAvatars[myName] = myLocalPic;
+    }
+
+    Object.keys(cachedAvatars).forEach(playerName => {
+      const picUrl = cachedAvatars[playerName];
+      if (!picUrl) return;
+
+      const seatEl = window.findRealSeatElement(playerName);
+      if (seatEl) {
+        // Pronadji unutrasnju kutiju gde stoji kruna ili stari avatar
+        const innerBox = seatEl.querySelector(".seat-avatar-box, .avatar-box, .seat-avatar") ||
+                         Array.from(seatEl.querySelectorAll("div")).find(d => d.offsetWidth >= 36 && d.offsetWidth <= 95 && d.offsetHeight >= 36 && d.offsetHeight <= 95);
+
+        if (innerBox) {
+          const existingImg = innerBox.querySelector("img.kk-persistent-ava");
+          if (!existingImg || existingImg.src !== picUrl) {
+            innerBox.innerHTML = `<img class="kk-persistent-ava" src="${picUrl}" style="width:100%; height:100%; object-fit:cover; border-radius:10px; display:block;">`;
+          }
+        }
+      }
+    });
+  }, 450);
+})();
 
 
 
