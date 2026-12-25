@@ -613,138 +613,302 @@
   }
   upgradeBottleDesign();
   setInterval(upgradeBottleDesign, 1000);
-  // === POBOLJSANI CET SA PROFILNIM SLIKAMA I VIP KRUNOM ===
-  const chatUpgradeCss = document.createElement("style");
-  chatUpgradeCss.textContent = `
-    .kk-chat-ava {
-      display: flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-      background-size: cover !important;
-      background-position: center !important;
-      font-size: 15px !important;
-      overflow: hidden !important;
+  // === NOVI IDENTICAN KISS KISS CET SA ZLATNIM OKVIROM I EMOTIKONIMA ===
+const kissKissChatCss = document.createElement("style");
+kissKissChatCss.textContent = `
+  aside.chat-panel, #privateChatView, #publicChatView {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  #kkFloatingFeed {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 7px !important;
+    height: 155px !important;
+    max-height: 155px !important;
+    overflow-y: auto !important;
+    pointer-events: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+    padding: 4px 6px !important;
+  }
+  #kkFloatingFeed::-webkit-scrollbar { display: none !important; }
+
+  #kkFloatingFeed.expanded {
+    height: 60vh !important;
+    max-height: 60vh !important;
+    background: rgba(14, 9, 28, 0.94) !important;
+    border: 1.5px solid #f5b942 !important;
+    border-radius: 16px !important;
+    padding: 10px !important;
+    z-index: 9999 !important;
+  }
+
+  /* Red poruke: Avatar levo + Zlatno uokvirena kartica desno */
+  .kk-chat-card {
+    display: flex !important;
+    align-items: flex-start !important;
+    gap: 8px !important;
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+  }
+
+  /* Kvadratni avatar sa zlatnim okvirom */
+  .kk-chat-ava {
+    width: 42px !important;
+    height: 42px !important;
+    min-width: 42px !important;
+    border-radius: 8px !important;
+    border: 1.5px solid #f6d365 !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6) !important;
+    background-color: #221133 !important;
+    background-size: cover !important;
+    background-position: center !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 18px !important;
+    margin-top: 2px !important;
+    overflow: hidden !important;
+  }
+
+  /* Glavna tamna kartica sa tankim zlatnim okvirom */
+  .kk-chat-body {
+    flex: 1 !important;
+    position: relative !important;
+    background: rgba(22, 13, 28, 0.82) !important;
+    backdrop-filter: blur(6px) !important;
+    border: 1px solid rgba(235, 178, 92, 0.55) !important;
+    border-radius: 10px !important;
+    padding: 5px 10px !important;
+    box-shadow: inset 0 0 10px rgba(235, 178, 92, 0.08) !important;
+    min-width: 0 !important;
+  }
+
+  .kk-corner-ornament {
+    position: absolute !important;
+    top: 2px !important;
+    right: 6px !important;
+    font-size: 12px !important;
+    color: #f6d365 !important;
+    opacity: 0.85 !important;
+    pointer-events: none !important;
+  }
+
+  /* 1. Red: Ime igrača */
+  .kk-chat-name {
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    color: #f5c16c !important;
+    margin-bottom: 3px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+  }
+
+  /* 2. Red: Pilule za nivo i rang */
+  .kk-badges-row {
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 4px !important;
+    margin-bottom: 4px !important;
+  }
+
+  .kk-badge-lvl {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 2px !important;
+    background: linear-gradient(180deg, #b8f2ff 0%, #7cd4eb 100%) !important;
+    color: #0e2a38 !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    padding: 1px 6px !important;
+    border-radius: 9px !important;
+  }
+
+  .kk-badge-rank {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 2px !important;
+    background: linear-gradient(180deg, #ffe8b3 0%, #e6c27a 100%) !important;
+    color: #3d2808 !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    padding: 1px 6px !important;
+    border-radius: 9px !important;
+  }
+
+  /* 3. Red: Tekst poruke i vreme u uglu */
+  .kk-msg-footer {
+    display: flex !important;
+    align-items: flex-end !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+  }
+
+  .kk-chat-text {
+    font-size: 13px !important;
+    line-height: 1.35 !important;
+    color: #ffffff !important;
+    word-break: break-word !important;
+  }
+
+  .kk-chat-time {
+    font-size: 10px !important;
+    color: rgba(255, 255, 255, 0.5) !important;
+    flex-shrink: 0 !important;
+    margin-left: auto !important;
+  }
+
+  /* Iskačući meni za emotikone */
+  #kkEmojiPicker {
+    display: none;
+    position: fixed;
+    bottom: 62px;
+    left: 12px;
+    right: 12px;
+    max-width: 380px;
+    margin: 0 auto;
+    background: rgba(22, 13, 28, 0.96);
+    backdrop-filter: blur(10px);
+    border: 1.5px solid #f5b942;
+    border-radius: 14px;
+    padding: 10px;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.8);
+    z-index: 99999;
+  }
+  #kkEmojiPicker.active { display: grid !important; }
+  .kk-emoji-btn {
+    font-size: 21px;
+    text-align: center;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 8px;
+    user-select: none;
+  }
+  .kk-emoji-btn:active { transform: scale(1.25); }
+`;
+document.head.appendChild(kissKissChatCss);
+
+// Funkcija koja pronalazi sliku igrača sa stola ili iz baze
+function getPlayerAvatarBg(senderName) {
+  let foundBg = "";
+  document.querySelectorAll("#seatsContainer .seat").forEach(seat => {
+    if ((seat.textContent || "").includes(senderName)) {
+      const img = seat.querySelector("img");
+      const box = seat.querySelector(".seat-avatar-box, .avatar-box");
+      if (img && img.src) foundBg = `url("${img.src}")`;
+      else if (box && box.style.backgroundImage) foundBg = box.style.backgroundImage;
     }
-    .kk-vip-crown { margin-left: 4px !important; font-size: 11px !important; }
-  `;
-  document.head.appendChild(chatUpgradeCss);
+  });
+  if (!foundBg) {
+    const saved = localStorage.getItem("nk_fb_ava_" + senderName);
+    if (saved) foundBg = `url("${saved}")`;
+  }
+  return foundBg;
+}
 
-  setInterval(() => {
-    const feed = document.getElementById("kkFloatingFeed");
-    if (!feed) return;
-    feed.querySelectorAll(".kk-chat-card").forEach(card => {
-      const nameEl = card.querySelector(".kk-chat-name");
-      const avaEl = card.querySelector(".kk-chat-ava");
-      if (!nameEl || !avaEl || avaEl.dataset.done === "1") return;
-      avaEl.dataset.done = "1";
+// Osvežavanje poruka iz Firebase #publicMessages u novi Kiss Kiss dizajn
+setInterval(() => {
+  const feed = document.getElementById("kkFloatingFeed");
+  const pub = document.getElementById("publicMessages");
+  if (!feed || !pub) return;
 
-      const senderName = nameEl.textContent.trim();
-      if (senderName === "Soba" || senderName === "Sistem") {
-        avaEl.textContent = "💋";
-        return;
-      }
+  const allMsgs = Array.from(pub.children).slice(-40);
+  const sig = allMsgs.map(m => m.textContent).join("|");
+  if (feed.dataset.scrollSig === sig) return;
+  feed.dataset.scrollSig = sig;
 
-      if (!nameEl.querySelector(".kk-vip-crown")) {
-        nameEl.insertAdjacentHTML("beforeend", '<span class="kk-vip-crown">👑</span>');
-      }
+  const wasAtBottom = (feed.scrollHeight - feed.scrollTop - feed.clientHeight) < 50;
+  feed.innerHTML = "";
 
-      let foundBg = "";
-      document.querySelectorAll("#seatsContainer .seat").forEach(seat => {
-        if ((seat.textContent || "").includes(senderName)) {
-          const img = seat.querySelector("img");
-          const box = seat.querySelector(".seat-avatar-box, .avatar-box");
-          if (img && img.src) foundBg = `url("${img.src}")`;
-          else if (box && box.style.backgroundImage) foundBg = box.style.backgroundImage;
-        }
-      });
-      if (!foundBg) {
-        const saved = localStorage.getItem("nk_fb_ava_" + senderName);
-        if (saved) foundBg = `url("${saved}")`;
-      }
-      if (foundBg) {
-        avaEl.style.backgroundImage = foundBg;
-      } else {
-        avaEl.textContent = "👑";
-      }
-    });
-  }, 500);
-  // === SAKRIVANJE STAROG PROZORA ZA JAVNI/PRIVATNI CET ===
-  const hideOldChatCss = document.createElement("style");
-  hideOldChatCss.textContent = `
-    aside.chat-panel, #privateChatView, #publicChatView {
-      display: none !important;
-      visibility: hidden !important;
-      pointer-events: none !important;
-    }
-    #kkFloatingFeed.expanded {
-      max-height: 62vh !important;
-      overflow-y: auto !important;
-      pointer-events: auto !important;
-      background: rgba(14, 9, 28, 0.94) !important;
-      border: 1.5px solid #f5b942 !important;
-      border-radius: 16px !important;
-      padding: 8px !important;
-    }
-  `;
-  document.head.appendChild(hideOldChatCss);
+  const now = new Date();
+  const timeStr = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
 
-  // Strelica ^ sada siri direktno nas novi plutajuci cet
-  const arrowBtn = document.getElementById("kkExpandArrow");
-  if (arrowBtn) {
-    arrowBtn.onclick = () => {
-      const feed = document.getElementById("kkFloatingFeed");
-      if (feed) {
-        feed.classList.toggle("expanded");
-        arrowBtn.textContent = feed.classList.contains("expanded") ? "v" : "^";
+  allMsgs.forEach(m => {
+    const raw = m.textContent.trim();
+    if (!raw) return;
+
+    const idx = raw.indexOf(":");
+    const sender = idx > 0 ? raw.slice(0, idx).trim() : "Soba";
+    const text = idx > 0 ? raw.slice(idx + 1).trim() : raw;
+    const isSystem = (sender === "Soba" || sender === "Sistem");
+
+    const card = document.createElement("div");
+    card.className = "kk-chat-card";
+
+    const avaBg = isSystem ? "" : getPlayerAvatarBg(sender);
+    const avaStyle = avaBg ? `style='background-image: ${avaBg};'` : "";
+    const avaIcon = isSystem ? "💋" : (avaBg ? "" : "👑");
+
+    card.innerHTML = `
+      <div class="kk-chat-ava" ${avaStyle}>${avaIcon}</div>
+      <div class="kk-chat-body">
+        ${!isSystem ? '<span class="kk-corner-ornament">⚜️</span>' : ''}
+        <div class="kk-chat-name">${sender}</div>
+        ${!isSystem ? `
+          <div class="kk-badges-row">
+            <span class="kk-badge-lvl">👑 6 niv.</span>
+            <span class="kk-badge-rank">🛡️ 1</span>
+            <span>💎</span>
+          </div>
+        ` : ''}
+        <div class="kk-msg-footer">
+          <div class="kk-chat-text">${text}</div>
+          <span class="kk-chat-time">${timeStr}</span>
+        </div>
+      </div>
+    `;
+    feed.appendChild(card);
+  });
+
+  if (wasAtBottom) feed.scrollTop = feed.scrollHeight;
+}, 500);
+
+// === EMOTIKONI MENI NA KLIK IKONICE PORED POLJA ZA KUCANJE ===
+(function initEmojiPicker() {
+  if (document.getElementById("kkEmojiPicker")) return;
+
+  const emojis = ["💋","❤️","😍","😘","🔥","😈","👑","😂","😎","🥰","🥂","🌹","💎","🎉","🙈","😉","🥺","💔","✨","👏","🥳"];
+  const picker = document.createElement("div");
+  picker.id = "kkEmojiPicker";
+
+  emojis.forEach(em => {
+    const span = document.createElement("span");
+    span.className = "kk-emoji-btn";
+    span.textContent = em;
+    span.onclick = (e) => {
+      e.stopPropagation();
+      const input = document.querySelector("input[placeholder*='Poruk'], input[placeholder*='poruk'], #publicInput, #chatInput");
+      if (input) {
+        input.value += em;
+        input.focus();
       }
     };
-  }
-  // === LISTANJE STARIJIH PORUKA PRSTOM UNUTAR STATICNOG CETA ===
-  const scrollChatCss = document.createElement("style");
-  scrollChatCss.textContent = `
-    #kkFloatingFeed {
-      height: 132px !important;
-      max-height: 132px !important;
-      overflow-y: auto !important;
-      pointer-events: auto !important;
-      -webkit-overflow-scrolling: touch !important;
-      scrollbar-width: none !important;
+    picker.appendChild(span);
+  });
+  document.body.appendChild(picker);
+
+  // Povezivanje klikom na bilo koje dugme za smajli/stiker pored inputa
+  document.addEventListener("click", (e) => {
+    const isTrigger = e.target.closest(".kk-sticker-icon, #emojiBtn, [data-emoji]");
+    if (isTrigger) {
+      e.stopPropagation();
+      picker.classList.toggle("active");
+    } else if (!picker.contains(e.target)) {
+      picker.classList.remove("active");
     }
-    #kkFloatingFeed::-webkit-scrollbar {
-      display: none !important;
-    }
-  `;
-  document.head.appendChild(scrollChatCss);
+  });
+})();
 
-  setInterval(() => {
-    const feed = document.getElementById("kkFloatingFeed");
-    const pub = document.getElementById("publicMessages");
-    if (!feed || !pub) return;
-
-    const allMsgs = Array.from(pub.children).slice(-40);
-    const sig = allMsgs.map(m => m.textContent).join("|");
-    if (feed.dataset.scrollSig === sig) return;
-    feed.dataset.scrollSig = sig;
-
-    const wasAtBottom = (feed.scrollHeight - feed.scrollTop - feed.clientHeight) < 40;
-    feed.innerHTML = "";
-    const now = new Date();
-    const timeStr = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
-
-    allMsgs.forEach(m => {
-      const raw = m.textContent.trim();
-      if (!raw) return;
-      const idx = raw.indexOf(":");
-      const sender = idx > 0 ? raw.slice(0, idx).trim() : "Soba";
-      const text = idx > 0 ? raw.slice(idx + 1).trim() : raw;
-      const card = document.createElement("div");
-      card.className = "kk-chat-card";
-      card.innerHTML = `<div class="kk-chat-ava"></div><div class="kk-chat-body"><div class="kk-chat-header"><div><span class="kk-chat-name">${sender}</span><span class="kk-chat-lvl">6 niv.</span></div><span class="kk-chat-time">${timeStr}</span></div><div class="kk-chat-text">${text}</div></div>`;
-      feed.appendChild(card);
-    });
-
-    if (wasAtBottom) feed.scrollTop = feed.scrollHeight;
-  }, 600);
+    
   // === UKLANJANJE BILO KOJE STRELICE ^ SA DESNE STRANE ===
   setInterval(() => {
     document.querySelectorAll("button, div").forEach(el => {
