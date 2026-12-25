@@ -798,49 +798,35 @@ document.head.appendChild(kissKissChatCss);
 // Pronalazi avatar (sliku ili ikonu) i pravi nivo igrača direktno sa stola ili iz baze
 function getPlayerChatProfile(senderName) {
   let foundBg = "";
-  let foundEmoji = "";
   let foundLvl = "";
 
-  // 1. Traži igrača na stolu
-  document.querySelectorAll("#seatsContainer .seat, .seat").forEach(seat => {
-    if ((seat.textContent || "").includes(senderName)) {
-      const img = seat.querySelector("img");
-      if (img && img.src) {
-        foundBg = `url("${img.src}")`;
-      } else {
-        // Ako nema sliku nego div sa backgroundImage ili krunu/emodži
-        seat.querySelectorAll("div, span").forEach(el => {
-          if (el.style && el.style.backgroundImage && el.style.backgroundImage !== "none") {
-            foundBg = el.style.backgroundImage;
-          }
-          const t = (el.textContent || "").trim();
-          if (!foundEmoji && t.length <= 3 && /[\u{1F300}-\u{1FAFF}👑💎🔥😈]/u.test(t)) {
-            foundEmoji = t;
-          }
-          // Čita nivo ako piše pored imena ili na sedištu (npr. "6 niv." ili "Lvl 6")
-          const lvlMatch = t.match(/(\d+)\s*(niv|lvl)/i);
-          if (lvlMatch) foundLvl = lvlMatch[1];
-        });
-      }
+  if (typeof currentUser !== "undefined" && currentUser && currentUser.name === senderName) {
+    let myPic = currentUser.photoUrl || "";
+    if (!myPic && currentUser.storageKey) {
+      myPic = localStorage.getItem("nkc_custom_pic_" + currentUser.storageKey) || "";
     }
-  });
-
-  // 2. Provera u localStorage ako igrač nije trenutno za stolom
-  if (!foundBg) {
-    const saved = localStorage.getItem("nk_fb_ava_" + senderName);
-    if (saved) foundBg = `url("${saved}")`;
+    if (myPic) foundBg = `url("${myPic}")`;
+    if (currentUser.level) foundLvl = String(currentUser.level);
+    else if (currentUser.rankId) foundLvl = String(currentUser.rankId);
   }
-  if (!foundLvl) {
-    const savedLvl = localStorage.getItem("nk_lvl_" + senderName) || localStorage.getItem("playerLevel");
-    if (savedLvl) foundLvl = savedLvl;
+
+  if (!foundBg && typeof tablePlayers !== "undefined" && Array.isArray(tablePlayers)) {
+    const pObj = tablePlayers.find(p => p && p.name === senderName);
+    if (pObj) {
+      const pic = pObj.photoUrl || pObj.photo || "";
+      if (pic) foundBg = `url("${pic}")`;
+      if (pObj.level) foundLvl = String(pObj.level);
+      else if (pObj.rankId) foundLvl = String(pObj.rankId);
+    }
   }
 
   return {
     bg: foundBg,
-    icon: foundEmoji || "👑",
+    icon: "👑",
     level: foundLvl || "1"
   };
 }
+
 
 // Osvežavanje poruka iz Firebase #publicMessages
 setInterval(() => {
