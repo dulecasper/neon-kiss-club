@@ -1886,7 +1886,7 @@ document.head.appendChild(fixBannerAndModalsCss);
 
 // === PAMETNI PROZOR ZA POKLONE (1x DO 100x) I LETENJE ===
 (function initSmartGiftModal() {
-  const GIFT_DB = (typeof DB_URL !== "undefined" && DB_URL) ? DB_URL : "TVOJ_FIREBASE_LINK";
+  const GIFT_DB = (typeof DB_URL !== "undefined" && DB_URL) ? DB_URL : "https://neon-kiss-club-default-rtdb.europe-west1.firebasedatabase.app";
 
   const style = document.createElement("style");
   style.textContent = `
