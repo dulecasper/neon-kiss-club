@@ -429,6 +429,20 @@
           <button id="nkFbLeagueBtn" class="nk-fb-sec-btn" type="button">🏆 Turniri i Liga</button>
         </div>
       </div>
+                <div style="margin-top:8px;">
+            <button id="nkFbGalleryBtn" style="width:100%; padding:10px; border-radius:10px; border:1px solid #e2e8f0; background:#f1f5f9; color:#0f172a; font-weight:800; font-size:0.9rem; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
+              🖼️ Galerija slika i GIF-ova
+            </button>
+          </div>
+
+          <div id="nkFbGalleryBox" style="display:none; margin-top:10px; padding:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <span style="font-weight:800; font-size:0.9rem; color:#0f172a;">Moja galerija (klikni za profilnu)</span>
+              <button id="nkFbAddPhotoBtn" style="background:linear-gradient(90deg,#ff007f,#7928ca); color:#fff; border:none; padding:6px 12px; border-radius:8px; font-weight:700; font-size:0.8rem; cursor:pointer;">+ Dodaj sliku / GIF</button>
+            </div>
+            <div id="nkFbGalleryGrid" style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px;"></div>
+          </div>
+
             <div id="lobby-friends-section" style="margin-top:14px; padding:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; text-align:left; color:#1e293b;">
         <div style="font-weight:800; font-size:0.95rem; margin-bottom:8px; color:#be185d;">💖 Zahtevi za prijateljstvo</div>
         <div id="lobby-friend-requests"><p style="color:#64748b; font-size:13px; margin:0;">Nema novih zahteva.</p></div>
@@ -481,6 +495,136 @@
   document.getElementById("nkFbLeagueBtn").onclick = () => document.querySelector(".league-banner")?.click();
   document.getElementById("nkFbLogout").onclick = () => document.getElementById("btnLogout")?.click();
   document.getElementById("nkFbEnterRoom").onclick = () => fbLobby.classList.add("hidden");
+  // === GALERIJA SLIKA I GIF-OVA POVEZANA SA FIREBASE BAZOM ===
+  const FB_DB = "https://firebasedatabase.app";
+
+  async function renderFbGallery() {
+    const grid = document.getElementById("nkFbGalleryGrid");
+    if (!grid) return;
+    const u = getUName();
+    if (!u || u === "guest") return;
+
+    grid.innerHTML = "<div style='grid-column:1/-1; font-size:12px; color:#64748b;'>Učitavanje galerije...</div>";
+
+    try {
+      const res = await fetch(`${FB_DB}/galleries/${encodeURIComponent(u)}.json`);
+      const data = await res.json();
+      grid.innerHTML = "";
+
+      if (!data) {
+        grid.innerHTML = "<div style='grid-column:1/-1; font-size:12px; color:#64748b;'>Nemaš još slika. Klikni + Dodaj sliku / GIF!</div>";
+        return;
+      }
+
+      Object.keys(data).reverse().forEach(key => {
+        const picUrl = data[key];
+        const item = document.createElement("div");
+        item.style.cssText = "position:relative; aspect-ratio:1/1; border-radius:10px; overflow:hidden; border:2px solid #cbd5e1; cursor:pointer; background:#0f172a;";
+        item.innerHTML = `
+          <img src="${picUrl}" style="width:100%; height:100%; object-fit:cover; display:block;">
+          <span class="del-pic" style="position:absolute; top:2px; right:2px; background:rgba(0,0,0,0.7); color:#fff; font-size:11px; padding:1px 5px; border-radius:6px;">✕</span>
+        `;
+
+        // Klik na sliku je postavlja kao glavnu svuda (Lobi + Sto + Cet + Baza)
+        item.onclick = async (e) => {
+          if (e.target.classList.contains("del-pic")) {
+            e.stopPropagation();
+            await fetch(`${FB_DB}/galleries/${encodeURIComponent(u)}/${key}.json`, { method: "DELETE" });
+            renderFbGallery();
+            return;
+          }
+          localStorage.setItem("nk_fb_ava_" + u, picUrl);
+          localStorage.setItem("nkc_my_saved_photo", picUrl);
+          if (document.getElementById("nkFbAva")) {
+            document.getElementById("nkFbAva").style.backgroundImage = `url("${picUrl}")`;
+          }
+          await fetch(`${FB_DB}/activeAvatars/${encodeURIComponent(u)}.json`, {
+            method: "PUT",
+            body: JSON.stringify(picUrl)
+          });
+          alert("✅ Slika je postavljena kao glavna!");
+        };
+
+        grid.appendChild(item);
+      });
+    } catch (err) {
+      grid.innerHTML = "<div style='grid-column:1/-1; font-size:12px; color:#ef4444;'>Greška pri učitavanju galerije.</div>";
+    }
+  }
+
+  document.getElementById("nkFbGalleryBtn").onclick = () => {
+    const box = document.getElementById("nkFbGalleryBox");
+    const isHidden = box.style.display === "none";
+    box.style.display = isHidden ? "block" : "none";
+    if (isHidden) renderFbGallery();
+  };
+
+  document.getElementById("nkFbAddPhotoBtn").onclick = () => {
+    const inp = document.createElement("input");
+    inp.type = "file";
+    inp.accept = "image/*";
+    inp.onchange = (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const u = getUName();
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        let finalUrl = ev.target.result;
+
+        const uploadToFirebase = async (urlToSave) => {
+          await fetch(`${FB_DB}/galleries/${encodeURIComponent(u)}.json`, {
+            method: "POST",
+            body: JSON.stringify(urlToSave)
+          });
+          localStorage.setItem("nk_fb_ava_" + u, urlToSave);
+          localStorage.setItem("nkc_my_saved_photo", urlToSave);
+          if (document.getElementById("nkFbAva")) {
+            document.getElementById("nkFbAva").style.backgroundImage = `url("${urlToSave}")`;
+          }
+          await fetch(`${FB_DB}/activeAvatars/${encodeURIComponent(u)}.json`, {
+            method: "PUT",
+            body: JSON.stringify(urlToSave)
+          });
+          renderFbGallery();
+        };
+
+        if (f.type === "image/gif") {
+          uploadToFirebase(finalUrl);
+        } else {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement("canvas");
+            c.width = 220; c.height = 220;
+            const ctx = c.getContext("2d");
+            const min = Math.min(img.width, img.height);
+            ctx.drawImage(img, (img.width - min)/2, (img.height - min)/2, min, min, 0, 0, 220, 220);
+            uploadToFirebase(c.toDataURL("image/jpeg", 0.85));
+          };
+          img.src = finalUrl;
+        }
+      };
+      reader.readAsDataURL(f);
+    };
+    inp.click();
+  };
+
+  // Automatski povuci aktivne slike iz Firebase-a za tebe i sve igrace
+  setInterval(async () => {
+    try {
+      const res = await fetch(`${FB_DB}/activeAvatars.json`);
+      const allAvas = await res.json();
+      if (!allAvas) return;
+      const u = getUName();
+      Object.keys(allAvas).forEach(player => {
+        if (allAvas[player]) {
+          localStorage.setItem("nk_fb_ava_" + player, allAvas[player]);
+          if (player === u && document.getElementById("nkFbAva")) {
+            document.getElementById("nkFbAva").style.backgroundImage = `url("${allAvas[player]}")`;
+          }
+        }
+      });
+    } catch (e) {}
+  }, 4000);
 
   document.addEventListener("click", e => {
     if (e.target.closest(".close-modal, .modal-close, [id*='close'], [id*='Close']")) {
