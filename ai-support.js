@@ -173,56 +173,38 @@
       if (!note || !note.trim()) return;
       const now = Date.now();
       const fullText = "[AI PODRŠKA] " + note.trim();
-      const bossKey = "boss";
-      const tKey = [String(senderKey), bossKey].sort().join("__");
+            const bossKeys = ["duki", "boss"];
 
       try {
-        await fetch(DB_BASE + "/messenger/" + tKey + ".json", {
-          method: "POST",
-          body: JSON.stringify({
-            fromId: senderKey,
-            fromName: sender,
-            text: fullText,
-            time: now
-          })
-        });
-        await fetch(DB_BASE + "/messenger_inbox/" + bossKey + "/" + senderKey + ".json", {
-          method: "PUT",
-          body: JSON.stringify({
-            fromId: senderKey,
-            fromName: sender,
-            lastText: fullText,
-            time: now
-          })
-        });
+        for (const bk of bossKeys) {
+          const tKey = [String(senderKey), bk].sort().join("__");
+          await fetch(DB_BASE + "/messenger/" + tKey + ".json", {
+            method: "POST",
+            body: JSON.stringify({
+              fromId: senderKey,
+              fromName: sender,
+              text: fullText,
+              time: now
+            })
+          });
+          await fetch(DB_BASE + "/messenger_inbox/" + bk + "/" + senderKey + ".json", {
+            method: "PUT",
+            body: JSON.stringify({
+              fromId: senderKey,
+              fromName: sender,
+              lastText: fullText,
+              time: now
+            })
+          });
+        }
+
         addMsg("✅ Tvoja poruka je uspešno poslata direktno **BOSS-u**! Odgovoriće ti čim bude online.", false, false);
       } catch (err) {
         addMsg("⚠️ Došlo je do greške pri slanju. Pokušaj ponovo za trenutak.", false, false);
       }
     };
 
-      const sender = (typeof currentUser !== "undefined" && currentUser && currentUser.name) ? currentUser.name : "Gost";
-      const note = prompt("Napiši kratku poruku ili prijavu koja ide direktno BOSS-u:");
-      if (!note || !note.trim()) return;
-      try {
-        const chatId = "boss_" + sender.toLowerCase().replace(/[^a-z0-9_]/g, "");
-        await fetch(DB_BASE + "/messenger/" + chatId + ".json", {
-          method: "POST",
-          
-    
-          body: JSON.stringify({
-            from: sender,
-            to: "BOSS",
-            text: "[AI PODRŠKA] " + note.trim(),
-            time: Date.now()
-          })
-        });
-        addMsg("✅ Tvoja poruka je uspešno poslata direktno **BOSS-u**! Odgovoriće ti čim bude online.", false, false);
-      } catch (err) {
-        addMsg("⚠️ Došlo je do greške pri slanju. Pokušaj ponovo za trenutak.", false, false);
-      }
-    };
-  }
+
 
   window.openAiSupport = function () {
     createSupportBox();
