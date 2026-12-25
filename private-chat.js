@@ -6,13 +6,18 @@
 
   function threadKey(a, b) { return [String(a), String(b)].sort().join("__"); }
 
-  function updateBadge() {
+    function updateBadge() {
     const b = document.getElementById("envBadge");
     if (!b) return;
-    const total = Object.values(unread).reduce((x, y) => x + y, 0);
-    b.textContent = total > 99 ? "99+" : total;
-    b.style.display = total > 0 ? "block" : "none";
+    const total = Object.values(unread).reduce((x, y) => x + Number(y || 0), 0);
+    if (total > 0) {
+      b.textContent = total > 99 ? "99+" : String(total);
+      b.style.display = "flex";
+    } else {
+      b.style.display = "none";
+    }
   }
+
 
     function addEnvelope() {
     const chatInput = document.getElementById("chatInput") || document.querySelector(".chat-input-bar input, #chatForm input");
@@ -29,7 +34,8 @@
         <rect x="2" y="4" width="20" height="16" rx="3"></rect>
         <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
       </svg>
-      <span id="envBadge" style="display:none;position:absolute;top:-4px;right:-4px;background:#ff1744;color:#fff;font-size:10px;font-weight:bold;min-width:16px;height:16px;line-height:16px;text-align:center;border-radius:999px;padding:0 4px;box-shadow:0 0 6px #ff1744;">0</span>
+            '<span id="envBadge" style="display:none;position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:#ff1744;color:#fff;font-size:11px;font-weight:900;align-items:center;justify-content:center;border:2px solid #140c26;box-shadow:0 0 8px #ff1744;z-index:60;">0</span>' +
+
     `;
         btn.onclick = (e) => {
       e.preventDefault();
