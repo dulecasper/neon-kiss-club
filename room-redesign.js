@@ -2063,7 +2063,7 @@ document.head.appendChild(fixBannerAndModalsCss);
         const senderName = (typeof currentUser !== "undefined" && currentUser) ? currentUser.name : "BOSS";
 
         recipients.forEach((rec, idx) => {
-          setTimeout(() => flyGiftBurst(senderName, rec.name, g.icon, selectedQty), idx * 150);
+          setTimeout(() => window.flyGiftBurst(senderName, rec.name, g.icon, selectedQty), idx * 150);
           window.selectedTargetPlayer = rec;
           if (typeof selectedTargetPlayer !== "undefined") selectedTargetPlayer = rec;
 
@@ -2161,10 +2161,10 @@ document.head.appendChild(fixBannerAndModalsCss);
               ? players.filter(p => p && p.name && p.name !== item.from)
               : [];
             allTargets.forEach((p, idx) => {
-              setTimeout(() => flyGiftBurst(item.from, p.name, item.icon, q), idx * 150);
+              setTimeout(() => window.flyGiftBurst(item.from, p.name, item.icon, q), idx * 150);
             });
           } else {
-            flyGiftBurst(item.from, item.to, item.icon, q);
+            window.flyGiftBurst(item.from, item.to, item.icon, q);
           }
         }
       }
