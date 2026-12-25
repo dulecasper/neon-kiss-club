@@ -1884,8 +1884,10 @@ document.head.appendChild(fixBannerAndModalsCss);
 
   })();
 
-// === NOVI ZLATNO UOKVIRENI PROZOR ZA POKLONE ===
-(function initCustomGiftModal() {
+// === PAMETNI PROZOR ZA POKLONE (1x DO 100x) I LETENJE ===
+(function initSmartGiftModal() {
+  const GIFT_DB = (typeof DB_URL !== "undefined" && DB_URL) ? DB_URL : "TVOJ_FIREBASE_LINK";
+
   const style = document.createElement("style");
   style.textContent = `
     #giftTray, .gift-tray { display: none !important; visibility: hidden !important; pointer-events: none !important; }
@@ -1896,19 +1898,20 @@ document.head.appendChild(fixBannerAndModalsCss);
       padding: 12px; box-shadow: 0 -6px 25px rgba(0, 0, 0, 0.85); z-index: 999999; color: #fff;
     }
     #kkGiftModal.active { display: block !important; }
-    .kk-gift-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid rgba(235, 178, 92, 0.25); }
+    .kk-gift-header { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid rgba(235, 178, 92, 0.25); }
     .kk-gift-title { font-weight: 800; font-size: 13px; color: #f5c16c; }
-    .kk-gift-target-sel { background: #241530; color: #fff; border: 1px solid #f5b942; border-radius: 8px; padding: 4px 8px; font-size: 12px; font-weight: 700; outline: none; }
-    .kk-gift-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-height: 240px; overflow-y: auto; }
+    .kk-gift-prof-btn { background: rgba(255, 255, 255, 0.12); color: #fff; border: 1px solid #f5b942; border-radius: 8px; padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .kk-qty-btns { display: flex; gap: 4px; margin-bottom: 10px; }
+    .kk-qty-btn { flex: 1; background: rgba(255, 255, 255, 0.08); color: #fff; border: 1px solid rgba(235, 178, 92, 0.4); border-radius: 8px; padding: 5px 2px; font-size: 11px; font-weight: 800; cursor: pointer; text-align: center; }
+    .kk-qty-btn.active { background: linear-gradient(180deg, #ffe8b3 0%, #f5b942 100%); color: #2b1804; border-color: #fff; }
+    .kk-gift-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-height: 230px; overflow-y: auto; }
     .kk-gift-item { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(235, 178, 92, 0.3); border-radius: 12px; padding: 8px 4px; text-align: center; cursor: pointer; user-select: none; }
-    .kk-gift-item:active { transform: scale(1.06); background: rgba(245, 185, 66, 0.22); }
     .kk-gift-icon { font-size: 24px; display: block; margin-bottom: 3px; }
     .kk-gift-name { font-size: 11px; font-weight: 700; color: #f1f5f9; display: block; }
     .kk-gift-cost { font-size: 10px; font-weight: 800; color: #ffd700; display: block; margin-top: 2px; }
   `;
   document.head.appendChild(style);
 
-  // Lista poklona (po 20 novcica, 0 liga poena - ovde kasnije dodajes svoje ekskluzivne!)
   const luxuryGifts = [
     { id: "g1", name: "Poljubac", icon: "💋", cost: 20, leaguePts: 0 },
     { id: "g2", name: "Šampanjac", icon: "🍾", cost: 20, leaguePts: 0 },
@@ -1920,85 +1923,202 @@ document.head.appendChild(fixBannerAndModalsCss);
     { id: "g8", name: "Vatromet", icon: "🎆", cost: 20, leaguePts: 0 }
   ];
 
+  let giftMode = "ALL";
+  let targetPlayer = null;
+  let selectedQty = 1;
+
+  function flyGiftBurst(fromName, toName, iconHtml, qty) {
+    function getSeatPos(name) {
+      let rect = null;
+      document.querySelectorAll("#seatsContainer .seat").forEach(seat => {
+        if ((seat.textContent || "").includes(name)) rect = seat.getBoundingClientRect();
+      });
+      return (rect && rect.width > 0)
+        ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+        : { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    }
+    const start = getSeatPos(fromName);
+    const end = getSeatPos(toName);
+    const visualCount = Math.min(25, Math.max(1, Number(qty) || 1));
+
+    for (let i = 0; i < visualCount; i++) {
+      setTimeout(() => {
+        const flyer = document.createElement("div");
+        flyer.innerHTML = iconHtml;
+        const spreadX = (Math.random() - 0.5) * 34;
+        const spreadY = (Math.random() - 0.5) * 34;
+        flyer.style.cssText = `
+          position: fixed; left: ${start.x}px; top: ${start.y}px;
+          transform: translate(-50%, -50%) scale(0.7); font-size: 44px;
+          z-index: 9999999; pointer-events: none;
+          filter: drop-shadow(0 0 18px rgba(255, 215, 0, 0.9));
+          transition: left 1.05s cubic-bezier(0.22, 1, 0.36, 1), top 1.05s cubic-bezier(0.22, 1, 0.36, 1), transform 1.05s ease-out, opacity 0.45s ease-in;
+        `;
+        document.body.appendChild(flyer);
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            flyer.style.left = `${end.x + spreadX}px`;
+            flyer.style.top = `${end.y + spreadY}px`;
+            flyer.style.transform = "translate(-50%, -50%) scale(1.4)";
+          });
+        });
+        setTimeout(() => { flyer.style.transform = "translate(-50%, -50%) scale(1.7)"; flyer.style.opacity = "0"; }, 1100);
+        setTimeout(() => flyer.remove(), 1600);
+      }, i * 75);
+    }
+  }
+  function getOtherTablePlayers() {
+    if (typeof players === "undefined" || !Array.isArray(players)) return [];
+    const myName = (typeof currentUser !== "undefined" && currentUser) ? currentUser.name : "";
+    return players.filter(p => p && p.id !== "me" && p.name && p.name !== myName);
+  }
+
   const modal = document.createElement("div");
   modal.id = "kkGiftModal";
   modal.innerHTML = `
     <div class="kk-gift-header">
-      <span class="kk-gift-title">🎁 Pošalji poklon igraču:</span>
-      <select id="kkGiftTargetSelect" class="kk-gift-target-sel"></select>
+      <span class="kk-gift-title" id="kkGiftTitle">🎁 Poklon</span>
+      <button class="kk-gift-prof-btn" id="kkGiftOpenProfileBtn" style="display:none;">👤 Profil</button>
+    </div>
+    <div class="kk-qty-btns">
+      <button class="kk-qty-btn active" data-qty="1">1x</button>
+      <button class="kk-qty-btn" data-qty="5">5x</button>
+      <button class="kk-qty-btn" data-qty="10">10x</button>
+      <button class="kk-qty-btn" data-qty="25">25x</button>
+      <button class="kk-qty-btn" data-qty="50">50x</button>
+      <button class="kk-qty-btn" data-qty="100">100x</button>
     </div>
     <div class="kk-gift-grid" id="kkGiftGrid"></div>
   `;
   document.body.appendChild(modal);
 
-  const grid = document.getElementById("kkGiftGrid");
-  luxuryGifts.forEach(g => {
-    const card = document.createElement("div");
-    card.className = "kk-gift-item";
-    card.innerHTML = `<span class="kk-gift-icon">${g.icon}</span><span class="kk-gift-name">${g.name}</span><span class="kk-gift-cost">🪙 ${g.cost}</span>`;
-    card.onclick = (e) => {
+  modal.querySelectorAll(".kk-qty-btn").forEach(btn => {
+    btn.onclick = (e) => {
       e.stopPropagation();
-      const sel = document.getElementById("kkGiftTargetSelect");
-      const targetId = sel ? sel.value : "";
-
-      if (typeof players !== "undefined" && Array.isArray(players)) {
-        const found = players.find(p => p && (p.id === targetId || p.name === targetId));
-        if (found) {
-          window.selectedTargetPlayer = found;
-          if (typeof selectedTargetPlayer !== "undefined") selectedTargetPlayer = found;
-        }
-      }
-
-      if (!window.selectedTargetPlayer && (typeof selectedTargetPlayer === "undefined" || !selectedTargetPlayer)) {
-        alert("Izaberi igrača kome šalješ poklon!");
-        return;
-      }
-
-      if (typeof currentUser !== "undefined" && currentUser && currentUser.coins !== Infinity) {
-        if ((Number(currentUser.coins) || 0) < g.cost) {
-          alert(`Nemate dovoljno novčića! Potrebno je ${g.cost} 🪙.`);
-          modal.classList.remove("active");
-          const shopBtn = document.getElementById("btnShop");
-          if (shopBtn) shopBtn.click();
-          return;
-        }
-      }
-
-      if (typeof sendGift === "function") {
-        sendGift(g);
-        modal.classList.remove("active");
-      }
+      modal.querySelectorAll(".kk-qty-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      selectedQty = Number(btn.dataset.qty) || 1;
+      renderGiftGrid();
     };
-    grid.appendChild(card);
   });
 
-  function updateGiftTargets() {
-    const sel = document.getElementById("kkGiftTargetSelect");
-    if (!sel) return;
-    const prev = sel.value;
-    sel.innerHTML = "";
+  document.getElementById("kkGiftOpenProfileBtn").onclick = (e) => {
+    e.stopPropagation();
+    modal.classList.remove("active");
+    if (targetPlayer && typeof openPlayerProfile === "function") {
+      const pm = document.getElementById("profileModal");
+      if (pm) { pm.classList.remove("hidden"); pm.style.display = "flex"; }
+      openPlayerProfile(targetPlayer);
+    }
+  };
 
-    if (typeof players !== "undefined" && Array.isArray(players)) {
-      players.forEach(p => {
-        if (!p || p.id === "me" || (typeof currentUser !== "undefined" && currentUser && p.name === currentUser.name)) return;
-        const opt = document.createElement("option");
-        opt.value = p.id || p.name;
-        opt.textContent = p.name;
-        sel.appendChild(opt);
-      });
+  function renderGiftGrid() {
+    const grid = document.getElementById("kkGiftGrid");
+    const titleEl = document.getElementById("kkGiftTitle");
+    const profBtn = document.getElementById("kkGiftOpenProfileBtn");
+    grid.innerHTML = "";
+
+    const others = getOtherTablePlayers();
+    const targetCount = giftMode === "ALL" ? others.length : 1;
+
+    if (giftMode === "SINGLE" && targetPlayer) {
+      titleEl.textContent = `🎁 Poklon za: ${targetPlayer.name}`;
+      profBtn.style.display = "inline-block";
+    } else {
+      titleEl.textContent = `🎁 Pošalji SVIMA za stolom (${others.length})`;
+      profBtn.style.display = "none";
     }
-    if (sel.options.length === 0) {
-      const opt = document.createElement("option");
-      opt.value = "";
-      opt.textContent = "Nema drugih igrača";
-      sel.appendChild(opt);
-    } else if (prev) {
-      sel.value = prev;
-    }
+
+    luxuryGifts.forEach(g => {
+      const totalCost = g.cost * selectedQty * Math.max(1, targetCount);
+      const card = document.createElement("div");
+      card.className = "kk-gift-item";
+      card.innerHTML = `
+        <span class="kk-gift-icon">${g.icon}</span>
+        <span class="kk-gift-name">${g.name} (${selectedQty}x)</span>
+        <span class="kk-gift-cost">🪙 ${totalCost}</span>
+      `;
+
+      card.onclick = (e) => {
+        e.stopPropagation();
+        const recipients = (giftMode === "SINGLE" && targetPlayer) ? [targetPlayer] : getOtherTablePlayers();
+
+        if (recipients.length === 0) {
+          alert("Nema drugih igrača za stolom!");
+          modal.classList.remove("active");
+          return;
+        }
+
+        const totalRequired = g.cost * selectedQty * recipients.length;
+        if (typeof currentUser !== "undefined" && currentUser && currentUser.coins !== Infinity) {
+          if ((Number(currentUser.coins) || 0) < totalRequired) {
+            alert(`Nemate dovoljno novčića! Potrebno je ${totalRequired} 🪙.`);
+            modal.classList.remove("active");
+            const shopBtn = document.getElementById("btnShop");
+            if (shopBtn) shopBtn.click();
+            return;
+          }
+        }
+
+        const senderName = (typeof currentUser !== "undefined" && currentUser) ? currentUser.name : "BOSS";
+
+        recipients.forEach((rec, idx) => {
+          setTimeout(() => flyGiftBurst(senderName, rec.name, g.icon, selectedQty), idx * 150);
+          window.selectedTargetPlayer = rec;
+          if (typeof selectedTargetPlayer !== "undefined") selectedTargetPlayer = rec;
+
+          if (typeof sendGift === "function") {
+            sendGift({
+              ...g,
+              name: selectedQty > 1 ? `${g.name} (${selectedQty}x)` : g.name,
+              cost: g.cost * selectedQty,
+              leaguePts: (g.leaguePts || 0) * selectedQty
+            });
+          }
+        });
+
+        fetch(`${GIFT_DB}/flyingGifts.json`, {
+          method: "POST",
+          body: JSON.stringify({
+            from: senderName,
+            to: giftMode === "ALL" ? "ALL" : recipients[0].name,
+            icon: g.icon,
+            qty: selectedQty,
+            ts: Date.now()
+          })
+        }).catch(() => {});
+
+        modal.classList.remove("active");
+      };
+
+      grid.appendChild(card);
+    });
   }
 
   document.addEventListener("pointerdown", (e) => {
     if (modal.contains(e.target)) return;
+
+    const seat = e.target.closest("#seatsContainer .seat");
+    if (seat) {
+      const allSeats = Array.from(document.querySelectorAll("#seatsContainer .seat"));
+      const idx = allSeats.indexOf(seat);
+      if (idx >= 0 && typeof players !== "undefined" && players[idx]) {
+        const clickedPlayer = players[idx];
+        const myName = (typeof currentUser !== "undefined" && currentUser) ? currentUser.name : "";
+        if (clickedPlayer.id !== "me" && clickedPlayer.name !== myName) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          const emojiPicker = document.getElementById("kkEmojiPicker");
+          if (emojiPicker) emojiPicker.classList.remove("active");
+          giftMode = "SINGLE";
+          targetPlayer = clickedPlayer;
+          renderGiftGrid();
+          modal.classList.add("active");
+          return;
+        }
+      }
+    }
+
     const btn = e.target.closest("button, div, span");
     const txt = btn ? (btn.textContent || "").trim() : "";
     const isGiftBtn = btn && (
@@ -2013,13 +2133,45 @@ document.head.appendChild(fixBannerAndModalsCss);
       e.stopImmediatePropagation();
       const emojiPicker = document.getElementById("kkEmojiPicker");
       if (emojiPicker) emojiPicker.classList.remove("active");
-      updateGiftTargets();
+      giftMode = "ALL";
+      targetPlayer = null;
+      renderGiftGrid();
       modal.classList.toggle("active");
       return;
     }
+
     modal.classList.remove("active");
   }, true);
+
+  let lastTs = Date.now();
+  setInterval(async () => {
+    try {
+      const res = await fetch(`${GIFT_DB}/flyingGifts.json?orderBy="$key"&limitToLast=1`);
+      const data = await res.json();
+      if (!data) return;
+      const key = Object.keys(data)[0];
+      const item = data[key];
+      if (item && item.ts > lastTs) {
+        lastTs = item.ts;
+        const myName = (typeof currentUser !== "undefined" && currentUser) ? currentUser.name : "";
+        if (item.from !== myName) {
+          const q = item.qty || 1;
+          if (item.to === "ALL") {
+            const allTargets = (typeof players !== "undefined" && Array.isArray(players))
+              ? players.filter(p => p && p.name && p.name !== item.from)
+              : [];
+            allTargets.forEach((p, idx) => {
+              setTimeout(() => flyGiftBurst(item.from, p.name, item.icon, q), idx * 150);
+            });
+          } else {
+            flyGiftBurst(item.from, item.to, item.icon, q);
+          }
+        }
+      }
+    } catch (e) {}
+  }, 1200);
 })();
+
 
 
 
