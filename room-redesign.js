@@ -957,46 +957,47 @@ setInterval(() => {
     picker.classList.remove("active");
   }, true);
 })();
-// === AUTOMATSKA ZAMENA KRUNE SA TVOJOM SLIKOM ILI GIF-OM ===
+// === PRIKAZ SLIKA SA PROFILA (nk_fb_ava_) U SOBI ZA STOLOM I U CETU ===
 setInterval(() => {
-  const myPic = localStorage.getItem("nkc_my_saved_photo") ||
-                (typeof currentUser !== "undefined" && currentUser ? currentUser.photoUrl : "");
-  if (!myPic) return;
+  const uName = (typeof getUName === "function") ? getUName() :
+                ((typeof currentUser !== "undefined" && currentUser) ? currentUser.name : "BOSS");
 
-  const myName = (typeof currentUser !== "undefined" && currentUser && currentUser.name) ? currentUser.name : "BOSS";
+  // Uzmi sliku tacno odatle gde je Facebook lobi cuva!
+  const myFbPic = localStorage.getItem("nk_fb_ava_" + uName) ||
+                  localStorage.getItem("nk_fb_ava_BOSS") ||
+                  localStorage.getItem("nkc_my_saved_photo") || "";
 
-  // 1. Zameni krunu 👑 na tvom mestu za stolom pravom slikom/GIF-om
-  document.querySelectorAll("div, span").forEach(el => {
-    if (el.children.length === 0 && el.textContent.trim() === "👑") {
-      // Proveri da li je to kruna na tvom sedistu (gde pise BOSS)
-      let parent = el.parentElement;
-      for (let i = 0; i < 4; i++) {
-        if (!parent) break;
-        if ((parent.textContent || "").includes(myName) && !parent.classList.contains("kk-chat-card")) {
-          const box = el.parentElement;
-          if (box && !box.querySelector("img.nkc-live-ava")) {
-            box.innerHTML = `<img class="nkc-live-ava" src="${myPic}" style="width:100%; height:100%; object-fit:cover; border-radius:10px; display:block;">`;
-          }
-          break;
-        }
-        parent = parent.parentElement;
+  if (!myFbPic) return;
+
+  // 1. Zameni krunu 👑 na tvom sedistu za stolom (#seatsContainer .seat)
+  document.querySelectorAll("#seatsContainer .seat").forEach(seat => {
+    const txt = seat.textContent || "";
+    if (txt.includes(uName) || txt.includes("BOSS")) {
+      // Pronadji okvir avatara unutar sedista
+      const avaBox = seat.querySelector(".seat-avatar-box, .avatar-box, .seat-avatar, div[style*='border']");
+      if (avaBox && avaBox.dataset.fbPicApplied !== "1") {
+        avaBox.dataset.fbPicApplied = "1";
+        avaBox.innerHTML = `<img src="${myFbPic}" style="width:100%; height:100%; object-fit:cover; border-radius:10px; display:block;">`;
       }
     }
   });
 
-  // 2. Zameni krunu u cetu istom slikom/GIF-om
+  // 2. Zameni krunu u cetu istom tom slikom
   document.querySelectorAll(".kk-chat-card").forEach(card => {
     const nameEl = card.querySelector(".kk-chat-name");
     const avaEl = card.querySelector(".kk-chat-ava");
-    if (nameEl && avaEl && nameEl.textContent.trim() === myName) {
-      if (avaEl.dataset.appliedSrc !== myPic) {
-        avaEl.dataset.appliedSrc = myPic;
+    if (nameEl && avaEl) {
+      const sender = nameEl.textContent.trim();
+      const senderPic = localStorage.getItem("nk_fb_ava_" + sender) || (sender === uName ? myFbPic : "");
+      if (senderPic && avaEl.dataset.fbPicApplied !== "1") {
+        avaEl.dataset.fbPicApplied = "1";
         avaEl.textContent = "";
-        avaEl.style.backgroundImage = `url("${myPic}")`;
+        avaEl.style.backgroundImage = `url("${senderPic}")`;
       }
     }
   });
 }, 500);
+
 
 
 
