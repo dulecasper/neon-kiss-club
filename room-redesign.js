@@ -2295,7 +2295,7 @@ document.head.appendChild(fixBannerAndModalsCss);
   }, 450);
 })();
 
-// === AUTOMATSKI 3D VIP I RANK BEDZEVI (BOSS, MOD, RANK 1-6, VIP 1-10) ===
+// === AUTOMATSKI 3D VIP I RANK BEDZEVI (CITANJE IZ DATA.JS) ===
 (function initCustom3DBadges() {
   const MODERATORS = [];
 
@@ -2333,32 +2333,37 @@ document.head.appendChild(fixBannerAndModalsCss);
       return { src: "badges/mod.jpg", type: "mod", title: "Moderator" };
     }
 
-    let vipLvl = 0;
-    if (playerObj) vipLvl = Number(playerObj.vipLevel || playerObj.vip || 0);
-    if (!vipLvl && typeof currentUser !== "undefined" && currentUser && currentUser.name === clean) {
-      vipLvl = Number(currentUser.vipLevel || currentUser.vip || 0);
-    }
-    if (vipLvl >= 1 && vipLvl <= 10) {
-      return { src: `badges/vip${vipLvl}.jpg`, type: "vip", title: `VIP ${vipLvl}` };
-    }
-
-    let kisses = 0, extraPts = 0;
+    let kisses = 0, extraPts = 0, explicitRankId = 0;
     if (playerObj) {
       kisses = Number(playerObj.kisses || 0);
-      extraPts = Number(playerObj.xp || playerObj.leaguePts || playerObj.score || 0);
+      extraPts = Number(playerObj.xp || playerObj.leaguePts || playerObj.score || playerObj.points || 0);
+      explicitRankId = Number(playerObj.rankId || 0);
     }
     if (!kisses && !extraPts && typeof currentUser !== "undefined" && currentUser && currentUser.name === clean) {
       kisses = Number(currentUser.kisses || 0);
-      extraPts = Number(currentUser.xp || currentUser.leaguePts || currentUser.score || 0);
+      extraPts = Number(currentUser.xp || currentUser.leaguePts || currentUser.score || currentUser.points || 0);
+      explicitRankId = Number(currentUser.rankId || 0);
     }
 
-    const totalXp = (kisses * 10) + extraPts;
+    const totalPoints = (kisses * 10) + extraPts;
 
-    if (totalXp >= 120000) return { src: "badges/rank6.jpg", type: "rank", title: "Mistik" };
-    if (totalXp >= 50000)  return { src: "badges/rank5.jpg", type: "rank", title: "Legendary" };
-    if (totalXp >= 20000)  return { src: "badges/rank4.jpg", type: "rank", title: "Osvajač" };
-    if (totalXp >= 7500)   return { src: "badges/rank3.jpg", type: "rank", title: "Zvezda kluba" };
-    if (totalXp >= 2500)   return { src: "badges/rank2.jpg", type: "rank", title: "Napredni" };
+    if (typeof RANKS !== "undefined" && Array.isArray(RANKS)) {
+      let bestRank = RANKS[0];
+      RANKS.forEach(r => {
+        if (r.id === 15 || r.id === 99) return;
+        if (totalPoints >= r.minPoints || (explicitRankId && r.id === explicitRankId)) {
+          if (!bestRank || r.minPoints >= bestRank.minPoints) bestRank = r;
+        }
+      });
+      if (bestRank && bestRank.badgeImg) {
+        return {
+          src: bestRank.badgeImg,
+          type: (bestRank.id >= 5 && bestRank.id <= 14) ? "vip" : "rank",
+          title: bestRank.srM
+        };
+      }
+    }
+
     return { src: "badges/rank1.jpg", type: "rank", title: "Novajlija" };
   };
 
@@ -2414,6 +2419,7 @@ document.head.appendChild(fixBannerAndModalsCss);
     });
   }, 600);
 })();
+
 
 
 
