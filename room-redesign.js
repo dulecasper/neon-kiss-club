@@ -2171,159 +2171,16 @@ document.head.appendChild(fixBannerAndModalsCss);
     } catch (e) {}
   }, 1200);
 })();
-// === POPRAVKA 1, 2 I 3: LET POKLONA DO SEDISTA, ZATVARANJE PROFILA I STALNE SLIKE ZA STOLOM ===
-(function fixSeatsGiftsAndAvatars() {
-  const DB = (typeof DB_URL !== "undefined" && DB_URL) ? DB_URL : "https://firebasedatabase.app";
-
-  // 1. Pronadji tacnu poziciju sedista bilo kog igraca za stolom (da poklon leti pravo na njega!)
-  window.findRealSeatElement = function(playerName) {
-    if (!playerName) return null;
-    const cleanName = playerName.trim();
-    let bestEl = null;
-
-    document.querySelectorAll("div").forEach(el => {
-      if (bestEl) return;
-      // Preskoci cet, modal prozore i velike kontejnere
-      if (el.closest("#kkFloatingFeed, #kkGiftModal, #profileModal, #kkFbLobby, .kk-chat-card")) return;
-      if (el.offsetWidth >= 45 && el.offsetWidth <= 170 && el.offsetHeight >= 45 && el.offsetHeight <= 190) {
-        if ((el.textContent || "").includes(cleanName)) {
-          bestEl = el;
-        }
-      }
-    });
-    return bestEl;
-  };
-
-  // Nadjacaj funkciju za poziciju letenja poklona da koristi pravu poziciju sedista
-  const origFly = window.flyGiftBurst;
-  window.flyGiftBurst = function(fromName, toName, iconHtml, qty) {
-    const startEl = window.findRealSeatElement(fromName);
-    const endEl = window.findRealSeatElement(toName);
-
-    const startRect = startEl ? startEl.getBoundingClientRect() : null;
-    const endRect = endEl ? endEl.getBoundingClientRect() : null;
-
-    const start = (startRect && startRect.width > 0)
-      ? { x: startRect.left + startRect.width / 2, y: startRect.top + startRect.height / 2 }
-      : { x: window.innerWidth / 2, y: window.innerHeight - 120 };
-
-    const end = (endRect && endRect.width > 0)
-      ? { x: endRect.left + endRect.width / 2, y: endRect.top + endRect.height / 2 }
-      : { x: window.innerWidth / 2, y: 180 };
-
-    const count = Math.min(25, Math.max(1, Number(qty) || 1));
-    for (let i = 0; i < count; i++) {
-      setTimeout(() => {
-        const flyer = document.createElement("div");
-        flyer.innerHTML = iconHtml;
-        const spreadX = (Math.random() - 0.5) * 30;
-        const spreadY = (Math.random() - 0.5) * 30;
-
-        flyer.style.cssText = `
-          position: fixed; left: ${start.x}px; top: ${start.y}px;
-          transform: translate(-50%, -50%) scale(0.75); font-size: 44px;
-          z-index: 9999999; pointer-events: none;
-          filter: drop-shadow(0 0 18px rgba(255, 215, 0, 0.95));
-          transition: left 1.1s cubic-bezier(0.22, 1, 0.36, 1), top 1.1s cubic-bezier(0.22, 1, 0.36, 1), transform 1.1s ease-out, opacity 0.45s ease-in;
-        `;
-        document.body.appendChild(flyer);
-
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            flyer.style.left = `${end.x + spreadX}px`;
-            flyer.style.top = `${end.y + spreadY}px`;
-            flyer.style.transform = "translate(-50%, -50%) scale(1.45)";
-          });
-        });
-
-        setTimeout(() => { flyer.style.transform = "translate(-50%, -50%) scale(1.75)"; flyer.style.opacity = "0"; }, 1150);
-        setTimeout(() => flyer.remove(), 1650);
-      }, i * 80);
-    }
-  };
-
-  // 2. Automatski zatvori stari prozor profila (#profileModal) kada je otvoren nas prozor za poklone (#kkGiftModal)
-  setInterval(() => {
-    const giftModal = document.getElementById("kkGiftModal");
-    const profModal = document.getElementById("profileModal");
-    if (giftModal && giftModal.classList.contains("active") && profModal) {
-      profModal.classList.add("hidden");
-      profModal.style.display = "none";
-    }
-  }, 100);
-
-  // 3. Stalan cuvar slika za stolom: sprecava da live-sync obrise slike tebi i drugim igracima
-  let cachedAvatars = {};
-  async function syncAllAvatarsFromDb() {
-    try {
-      const res = await fetch(`${DB}/activeAvatars.json`);
-      const data = await res.json();
-      if (data) cachedAvatars = data;
-    } catch (e) {}
-  }
-  syncAllAvatarsFromDb();
-  setInterval(syncAllAvatarsFromDb, 4000);
-
-  setInterval(() => {
-    const myName = (typeof currentUser !== "undefined" && currentUser) ? currentUser.name : "BOSS";
-    const myLocalPic = localStorage.getItem("nk_fb_ava_" + myName) ||
-                       localStorage.getItem("nk_fb_ava_BOSS") ||
-                       localStorage.getItem("nkc_my_saved_photo") || "";
-
-    if (myLocalPic && !cachedAvatars[myName]) {
-      cachedAvatars[myName] = myLocalPic;
-    }
-
-    Object.keys(cachedAvatars).forEach(playerName => {
-      const picUrl = cachedAvatars[playerName];
-      if (!picUrl) return;
-
-      const seatEl = window.findRealSeatElement(playerName);
-      if (seatEl) {
-        // Pronadji unutrasnju kutiju gde stoji kruna ili stari avatar
-        const innerBox = seatEl.querySelector(".seat-avatar-box, .avatar-box, .seat-avatar") ||
-                         Array.from(seatEl.querySelectorAll("div")).find(d => d.offsetWidth >= 36 && d.offsetWidth <= 95 && d.offsetHeight >= 36 && d.offsetHeight <= 95);
-
-        if (innerBox) {
-          const existingImg = innerBox.querySelector("img.kk-persistent-ava");
-          if (!existingImg || existingImg.src !== picUrl) {
-            innerBox.innerHTML = `<img class="kk-persistent-ava" src="${picUrl}" style="width:100%; height:100%; object-fit:cover; border-radius:10px; display:block;">`;
-          }
-        }
-      }
-    });
-  }, 450);
-})();
-
-// === KOMPLETAN KOD ZA 3D BEDZEVE (SAMO U SOBI ZA STOLOM I TACNO IME U CETU) ===
-(function initFinal3DBadges() {
+// === KOMPLETAN KISS KISS CET, STABILNE SLIKE BEZ TREPTANJA I 3D BEDZEVI ===
+(function initKissKissChatAndStableSeats() {
+  const DB = (typeof DB_URL !== "undefined" && DB_URL) ? DB_URL : "TVOJ_FIREBASE_LINK";
   const MODERATORS = [];
 
-  const style = document.createElement("style");
-  style.textContent = `
-    .kk-3d-seat-badge {
-      position: absolute; bottom: -14px; left: 50%; transform: translateX(-50%);
-      width: 28px; height: 28px; object-fit: cover; border-radius: 50%;
-      border: 1.5px solid #ffd700; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
-      pointer-events: none; z-index: 99;
-    }
-    .kk-3d-seat-badge.is-boss {
-      width: 34px; height: 34px; bottom: -16px;
-      border: 2px solid #ffd700; box-shadow: 0 0 10px rgba(255, 215, 0, 0.95);
-    }
-    .kk-3d-chat-badge {
-      width: 22px; height: 22px; object-fit: cover; border-radius: 50%;
-      border: 1px solid #ffd700; vertical-align: middle; margin-left: 6px;
-    }
-  `;
-  document.head.appendChild(style);
-
   window.getPlayerBadgeInfo = function(playerName, playerObj) {
-    // Ukloni krunu i emodzije iz imena da bi tacno prepoznao "BOSS"
     const clean = (playerName || "").replace(/👑/g, "").trim();
     if (!clean) return { src: "badges/rank1(Novice).jpg", type: "rank", title: "Novajlija" };
 
-    if (clean.toUpperCase() === "BOSS" || clean.toUpperCase().includes("BOSS")) {
+    if (clean.toUpperCase().includes("BOSS")) {
       return { src: "badges/boss(Tvoj carski BOSS grb).jpg", type: "boss", title: "BOSS" };
     }
     if (MODERATORS.some(m => m.toLowerCase() === clean.toLowerCase())) {
@@ -2343,7 +2200,6 @@ document.head.appendChild(fixBannerAndModalsCss);
     }
 
     const totalPoints = (kisses * 10) + extraPts;
-
     if (typeof RANKS !== "undefined" && Array.isArray(RANKS)) {
       let bestRank = RANKS[0];
       RANKS.forEach(r => {
@@ -2353,75 +2209,49 @@ document.head.appendChild(fixBannerAndModalsCss);
         }
       });
       if (bestRank && bestRank.badgeImg) {
-        return {
-          src: bestRank.badgeImg,
-          type: (bestRank.id >= 5 && bestRank.id <= 14) ? "vip" : "rank",
-          title: bestRank.srM
-        };
+        return { src: bestRank.badgeImg, type: (bestRank.id >= 5 && bestRank.id <= 14) ? "vip" : "rank", title: bestRank.srM };
       }
     }
-
     return { src: "badges/rank1(Novice).jpg", type: "rank", title: "Novajlija" };
   };
 
-  setInterval(() => {
-    const list = (typeof players !== "undefined" && Array.isArray(players)) ? players : [];
-    const myName = (typeof currentUser !== "undefined" && currentUser) ? currentUser.name : "BOSS";
-    const allPlayers = list.some(p => p && p.name === myName) ? list : [...list, { name: myName }];
-
-    // 1. Lepljenje bedzeva ISKLJUCIVO na sedista za stolom (ne na profil/lobby!)
-    allPlayers.forEach(p => {
-      if (!p || !p.name) return;
-      const info = window.getPlayerBadgeInfo(p.name, p);
-
-      const seatEl = (typeof window.findRealSeatElement === "function")
-        ? window.findRealSeatElement(p.name)
-        : Array.from(document.querySelectorAll("#seatsContainer .seat")).find(s => (s.textContent || "").includes(p.name));
-
-      if (!seatEl) return;
-
-      const avatarImg = seatEl.querySelector("img:not(.kk-3d-seat-badge)");
-      const targetContainer = avatarImg ? avatarImg.parentElement : seatEl;
-
-      if (getComputedStyle(targetContainer).position === "static") targetContainer.style.position = "relative";
-      targetContainer.style.overflow = "visible";
-
-      let badge = targetContainer.querySelector("img.kk-3d-seat-badge");
-      if (!badge) {
-        badge = document.createElement("img");
-        badge.className = `kk-3d-seat-badge is-${info.type}`;
-        badge.src = info.src;
-        badge.title = info.title;
-        targetContainer.appendChild(badge);
-      } else if (decodeURIComponent(badge.src).indexOf(info.src) === -1) {
-        badge.className = `kk-3d-seat-badge is-${info.type}`;
-        badge.src = info.src;
-        badge.title = info.title;
+  window.findRealSeatElement = function(playerName) {
+    if (!playerName) return null;
+    const cleanName = playerName.replace(/👑/g, "").trim();
+    let bestEl = null;
+    document.querySelectorAll("div").forEach(el => {
+      if (bestEl) return;
+      if (el.closest("#kkKissChatBox, #kkFloatingFeed, #kkGiftModal, #profileModal, #kkFbLobby")) return;
+      if (el.offsetWidth >= 45 && el.offsetWidth <= 170 && el.offsetHeight >= 45 && el.offsetHeight <= 190) {
+        if ((el.textContent || "").includes(cleanName)) bestEl = el;
       }
     });
+    return bestEl;
+  };
 
-    // 2. Bedzevi u cetu pored imena
-    document.querySelectorAll(".kk-chat-name, .kk-sender-name").forEach(nameEl => {
-      const sender = (nameEl.textContent || "").replace(/👑/g, "").trim();
-      if (!sender) return;
-      const pObj = list.find(x => x && x.name === sender);
-      const info = window.getPlayerBadgeInfo(sender, pObj);
+  window.flyGiftBurst = function(fromName, toName, iconHtml, qty) {
+    const sEl = window.findRealSeatElement(fromName);
+    const eEl = window.findRealSeatElement(toName);
+    const sR = sEl ? sEl.getBoundingClientRect() : null;
+    const eR = eEl ? eEl.getBoundingClientRect() : null;
+    const start = (sR && sR.width > 0) ? { x: sR.left + sR.width / 2, y: sR.top + sR.height / 2 } : { x: window.innerWidth / 2, y: window.innerHeight - 120 };
+    const end = (eR && eR.width > 0) ? { x: eR.left + eR.width / 2, y: eR.top + eR.height / 2 } : { x: window.innerWidth / 2, y: 180 };
+    const count = Math.min(25, Math.max(1, Number(qty) || 1));
 
-      let cImg = nameEl.querySelector("img.kk-3d-chat-badge");
-      if (!cImg) {
-        cImg = document.createElement("img");
-        cImg.className = `kk-3d-chat-badge is-${info.type}`;
-        cImg.src = info.src;
-        cImg.title = info.title;
-        nameEl.appendChild(cImg);
-      } else if (decodeURIComponent(cImg.src).indexOf(info.src) === -1) {
-        cImg.src = info.src;
-      }
-    });
-  }, 600);
-})();
-
-
-          
-
-
+    for (let i = 0; i < count; i++) {
+      setTimeout(() => {
+        const flyer = document.createElement("div");
+        flyer.textContent = iconHtml;
+        const sx = (Math.random() - 0.5) * 30, sy = (Math.random() - 0.5) * 30;
+        flyer.style.cssText = `position:fixed;left:${start.x}px;top:${start.y}px;transform:translate(-50%,-50%) scale(0.75);font-size:44px;z-index:9999999;pointer-events:none;filter:drop-shadow(0 0 18px rgba(255,215,0,0.95));transition:left 1.1s cubic-bezier(0.22,1,0.36,1),top 1.1s cubic-bezier(0.22,1,0.36,1),transform 1.1s ease-out,opacity 0.45s ease-in;`;
+        document.body.appendChild(flyer);
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          flyer.style.left = `${end.x + sx}px`;
+          flyer.style.top = `${end.y + sy}px`;
+          flyer.style.transform = "translate(-50%,-50%) scale(1.45)";
+        }));
+        setTimeout(() => { flyer.style.transform = "translate(-50%,-50%) scale(1.75)"; flyer.style.opacity = "0"; }, 1150);
+        setTimeout(() => flyer.remove(), 1650);
+      }, i * 80);
+    }
+  };
