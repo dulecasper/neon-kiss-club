@@ -2295,6 +2295,125 @@ document.head.appendChild(fixBannerAndModalsCss);
   }, 450);
 })();
 
+// === AUTOMATSKI 3D VIP I RANK BEDZEVI (BOSS, MOD, RANK 1-6, VIP 1-10) ===
+(function initCustom3DBadges() {
+  const MODERATORS = [];
+
+  const style = document.createElement("style");
+  style.textContent = `
+    .kk-3d-seat-badge {
+      position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%);
+      width: 34px; height: 34px; object-fit: contain; mix-blend-mode: screen;
+      pointer-events: none; z-index: 30;
+      filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.95));
+    }
+    .kk-3d-seat-badge.is-boss {
+      width: 42px; height: 42px; bottom: -13px;
+      filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.9));
+    }
+    .kk-3d-seat-badge.is-mod, .kk-3d-chat-badge.is-mod {
+      clip-path: polygon(0 0, 74% 0, 74% 24%, 100% 24%, 100% 100%, 0 100%);
+    }
+    .kk-3d-chat-badge {
+      width: 22px; height: 22px; object-fit: contain; mix-blend-mode: screen;
+      vertical-align: middle; margin-left: 5px;
+      filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.9));
+    }
+  `;
+  document.head.appendChild(style);
+
+  window.getPlayerBadgeInfo = function(playerName, playerObj) {
+    const clean = (playerName || "").trim();
+    if (!clean) return { src: "badges/rank1.jpg", type: "rank", title: "Novajlija" };
+
+    if (clean.toUpperCase() === "BOSS") {
+      return { src: "badges/boss.jpg", type: "boss", title: "BOSS" };
+    }
+    if (MODERATORS.some(m => m.toLowerCase() === clean.toLowerCase())) {
+      return { src: "badges/mod.jpg", type: "mod", title: "Moderator" };
+    }
+
+    let vipLvl = 0;
+    if (playerObj) vipLvl = Number(playerObj.vipLevel || playerObj.vip || 0);
+    if (!vipLvl && typeof currentUser !== "undefined" && currentUser && currentUser.name === clean) {
+      vipLvl = Number(currentUser.vipLevel || currentUser.vip || 0);
+    }
+    if (vipLvl >= 1 && vipLvl <= 10) {
+      return { src: `badges/vip${vipLvl}.jpg`, type: "vip", title: `VIP ${vipLvl}` };
+    }
+
+    let kisses = 0, extraPts = 0;
+    if (playerObj) {
+      kisses = Number(playerObj.kisses || 0);
+      extraPts = Number(playerObj.xp || playerObj.leaguePts || playerObj.score || 0);
+    }
+    if (!kisses && !extraPts && typeof currentUser !== "undefined" && currentUser && currentUser.name === clean) {
+      kisses = Number(currentUser.kisses || 0);
+      extraPts = Number(currentUser.xp || currentUser.leaguePts || currentUser.score || 0);
+    }
+
+    const totalXp = (kisses * 10) + extraPts;
+
+    if (totalXp >= 120000) return { src: "badges/rank6.jpg", type: "rank", title: "Mistik" };
+    if (totalXp >= 50000)  return { src: "badges/rank5.jpg", type: "rank", title: "Legendary" };
+    if (totalXp >= 20000)  return { src: "badges/rank4.jpg", type: "rank", title: "Osvajač" };
+    if (totalXp >= 7500)   return { src: "badges/rank3.jpg", type: "rank", title: "Zvezda kluba" };
+    if (totalXp >= 2500)   return { src: "badges/rank2.jpg", type: "rank", title: "Napredni" };
+    return { src: "badges/rank1.jpg", type: "rank", title: "Novajlija" };
+  };
+
+  setInterval(() => {
+    const list = (typeof players !== "undefined" && Array.isArray(players)) ? players : [];
+    const myName = (typeof currentUser !== "undefined" && currentUser) ? currentUser.name : "BOSS";
+    const checkList = list.some(p => p && p.name === myName) ? list : [...list, { name: myName }];
+
+    checkList.forEach(p => {
+      if (!p || !p.name) return;
+      const info = window.getPlayerBadgeInfo(p.name, p);
+      const seatEl = (typeof window.findRealSeatElement === "function")
+        ? window.findRealSeatElement(p.name)
+        : Array.from(document.querySelectorAll("#seatsContainer .seat")).find(s => (s.textContent || "").includes(p.name));
+
+      if (!seatEl) return;
+      const innerBox = seatEl.querySelector(".seat-avatar-box, .avatar-box, .seat-avatar") ||
+                       Array.from(seatEl.querySelectorAll("div")).find(d => d.offsetWidth >= 36 && d.offsetWidth <= 95 && d.offsetHeight >= 36 && d.offsetHeight <= 95);
+
+      if (!innerBox) return;
+      if (getComputedStyle(innerBox).position === "static") innerBox.style.position = "relative";
+      innerBox.style.overflow = "visible";
+
+      const oldTextBadge = innerBox.querySelector(".kk-ava-badge");
+      if (oldTextBadge) oldTextBadge.remove();
+
+      let img = innerBox.querySelector("img.kk-3d-seat-badge");
+      if (!img) {
+        img = document.createElement("img");
+        img.className = `kk-3d-seat-badge is-${info.type}`;
+        img.src = info.src;
+        img.title = info.title;
+        innerBox.appendChild(img);
+      } else if (!img.src.endsWith(info.src)) {
+        img.className = `kk-3d-seat-badge is-${info.type}`;
+        img.src = info.src;
+        img.title = info.title;
+      }
+    });
+
+    document.querySelectorAll(".kk-chat-name, .kk-sender-name").forEach(nameEl => {
+      if (nameEl.querySelector("img.kk-3d-chat-badge")) return;
+      const sender = (nameEl.textContent || "").trim();
+      if (!sender) return;
+      const pObj = list.find(x => x && x.name === sender);
+      const info = window.getPlayerBadgeInfo(sender, pObj);
+
+      const cImg = document.createElement("img");
+      cImg.className = `kk-3d-chat-badge is-${info.type}`;
+      cImg.src = info.src;
+      cImg.title = info.title;
+      nameEl.appendChild(cImg);
+    });
+  }, 600);
+})();
 
 
 
