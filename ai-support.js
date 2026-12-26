@@ -1,5 +1,5 @@
 (function () {
-  const DB_BASE = typeof DB_URL !== "undefined" ? DB_URL : ("https://" + "neon-kiss-club-default-rtdb.europe-west1.firebasedatabase.app");
+  const DB_BASE = typeof DB_URL !== "undefined" ? DB_URL : ("https://" + "neon-kiss-club-2-default-rtdb.firebaseio.com");
   const AI_WORKER_URL = "https://" + "neon-ai.dulecasper.workers.dev";
   let chatHistory = [];
 
