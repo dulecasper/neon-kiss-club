@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nkc-cache-v2';
+const CACHE_NAME = 'nkc-cache-v99';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
