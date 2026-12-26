@@ -725,7 +725,7 @@ document.querySelectorAll(".close-modal").forEach(btn => {
   document.body.appendChild(btn);
 })();
 // === LIVE MULTIPLAYER POVEZIVANJE (BEZ BOTOVA) ===
-const DB_URL = "https://" + "neon-kiss-club-default-rtdb.europe-west1.firebasedatabase.app";
+const DB_URL = "https://" + "neon-kiss-club-2-default-rtdb.firebaseio.com/";
 let myDbKey = null;
 let lastMsgId = "";
 
