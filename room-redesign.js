@@ -2295,7 +2295,7 @@ document.head.appendChild(fixBannerAndModalsCss);
   }, 450);
 })();
 
-// === KOMPLETAN KOD ZA 3D BEDZEVE (SA TACNIM NAZIVIMA FAJLOVA) ===
+// === KOMPLETAN KOD ZA 3D BEDZEVE (SAMO U SOBI ZA STOLOM I TACNO IME U CETU) ===
 (function initFinal3DBadges() {
   const MODERATORS = [];
 
@@ -2319,10 +2319,11 @@ document.head.appendChild(fixBannerAndModalsCss);
   document.head.appendChild(style);
 
   window.getPlayerBadgeInfo = function(playerName, playerObj) {
-    const clean = (playerName || "").trim();
+    // Ukloni krunu i emodzije iz imena da bi tacno prepoznao "BOSS"
+    const clean = (playerName || "").replace(/👑/g, "").trim();
     if (!clean) return { src: "badges/rank1(Novice).jpg", type: "rank", title: "Novajlija" };
 
-    if (clean.toUpperCase() === "BOSS") {
+    if (clean.toUpperCase() === "BOSS" || clean.toUpperCase().includes("BOSS")) {
       return { src: "badges/boss(Tvoj carski BOSS grb).jpg", type: "boss", title: "BOSS" };
     }
     if (MODERATORS.some(m => m.toLowerCase() === clean.toLowerCase())) {
@@ -2368,42 +2369,40 @@ document.head.appendChild(fixBannerAndModalsCss);
     const myName = (typeof currentUser !== "undefined" && currentUser) ? currentUser.name : "BOSS";
     const allPlayers = list.some(p => p && p.name === myName) ? list : [...list, { name: myName }];
 
+    // 1. Lepljenje bedzeva ISKLJUCIVO na sedista za stolom (ne na profil/lobby!)
     allPlayers.forEach(p => {
       if (!p || !p.name) return;
       const info = window.getPlayerBadgeInfo(p.name, p);
 
-      const candidates = Array.from(document.querySelectorAll("div, span")).filter(el => {
-        if (el.closest("#kkFloatingFeed, #kkGiftModal, #profileModal, #kkFbLobby")) return false;
-        return (el.textContent || "").trim() === p.name.trim();
-      });
+      const seatEl = (typeof window.findRealSeatElement === "function")
+        ? window.findRealSeatElement(p.name)
+        : Array.from(document.querySelectorAll("#seatsContainer .seat")).find(s => (s.textContent || "").includes(p.name));
 
-      candidates.forEach(nameNode => {
-        const seatCard = nameNode.closest("div[class*='seat'], div[style*='position']") || nameNode.parentElement?.parentElement;
-        if (!seatCard) return;
+      if (!seatEl) return;
 
-        const avatarImg = seatCard.querySelector("img:not(.kk-3d-seat-badge)");
-        const targetContainer = avatarImg ? avatarImg.parentElement : seatCard;
+      const avatarImg = seatEl.querySelector("img:not(.kk-3d-seat-badge)");
+      const targetContainer = avatarImg ? avatarImg.parentElement : seatEl;
 
-        if (getComputedStyle(targetContainer).position === "static") targetContainer.style.position = "relative";
-        targetContainer.style.overflow = "visible";
+      if (getComputedStyle(targetContainer).position === "static") targetContainer.style.position = "relative";
+      targetContainer.style.overflow = "visible";
 
-        let badge = targetContainer.querySelector("img.kk-3d-seat-badge");
-        if (!badge) {
-          badge = document.createElement("img");
-          badge.className = `kk-3d-seat-badge is-${info.type}`;
-          badge.src = info.src;
-          badge.title = info.title;
-          targetContainer.appendChild(badge);
-        } else if (decodeURIComponent(badge.src).indexOf(info.src) === -1) {
-          badge.className = `kk-3d-seat-badge is-${info.type}`;
-          badge.src = info.src;
-          badge.title = info.title;
-        }
-      });
+      let badge = targetContainer.querySelector("img.kk-3d-seat-badge");
+      if (!badge) {
+        badge = document.createElement("img");
+        badge.className = `kk-3d-seat-badge is-${info.type}`;
+        badge.src = info.src;
+        badge.title = info.title;
+        targetContainer.appendChild(badge);
+      } else if (decodeURIComponent(badge.src).indexOf(info.src) === -1) {
+        badge.className = `kk-3d-seat-badge is-${info.type}`;
+        badge.src = info.src;
+        badge.title = info.title;
+      }
     });
 
+    // 2. Bedzevi u cetu pored imena
     document.querySelectorAll(".kk-chat-name, .kk-sender-name").forEach(nameEl => {
-      const sender = (nameEl.textContent || "").trim();
+      const sender = (nameEl.textContent || "").replace(/👑/g, "").trim();
       if (!sender) return;
       const pObj = list.find(x => x && x.name === sender);
       const info = window.getPlayerBadgeInfo(sender, pObj);
@@ -2422,58 +2421,7 @@ document.head.appendChild(fixBannerAndModalsCss);
   }, 600);
 })();
 
+
           
-// === DIREKTNO LEPLJENJE 3D BEDZEVA PREKO SLIKA IGRACA ZA STOLOM ===
-(function forceAttach3DBadges() {
-  setInterval(() => {
-    const list = (typeof players !== "undefined" && Array.isArray(players)) ? players : [];
-    const myName = (typeof currentUser !== "undefined" && currentUser) ? currentUser.name : "BOSS";
-    const allPlayers = list.some(p => p && p.name === myName) ? list : [...list, { name: myName }];
-
-    allPlayers.forEach(p => {
-      if (!p || !p.name) return;
-      const info = (typeof window.getPlayerBadgeInfo === "function")
-        ? window.getPlayerBadgeInfo(p.name, p)
-        : { src: p.name.toUpperCase() === "BOSS" ? "badges/boss.jpg" : "badges/rank1.jpg", type: p.name.toUpperCase() === "BOSS" ? "boss" : "rank", title: p.name };
-
-      // Pronadji bilo koji element za stolom koji sadrzi ime tog igraca
-      const candidates = Array.from(document.querySelectorAll("div, span")).filter(el => {
-        if (el.closest("#kkFloatingFeed, #kkGiftModal, #profileModal, #kkFbLobby")) return false;
-        return (el.textContent || "").trim() === p.name.trim();
-      });
-
-      candidates.forEach(nameNode => {
-        const seatCard = nameNode.closest("div[class*='seat'], div[style*='position']") || nameNode.parentElement?.parentElement;
-        if (!seatCard) return;
-
-        // Pronadji sliku avatara unutar tog sedista
-        const avatarImg = seatCard.querySelector("img:not(.kk-3d-seat-badge)");
-        const targetContainer = avatarImg ? avatarImg.parentElement : seatCard;
-
-        if (getComputedStyle(targetContainer).position === "static") {
-          targetContainer.style.position = "relative";
-        }
-        targetContainer.style.overflow = "visible";
-
-        let badge = targetContainer.querySelector("img.kk-3d-seat-badge");
-        if (!badge) {
-          badge = document.createElement("img");
-          badge.className = `kk-3d-seat-badge is-${info.type}`;
-          badge.src = info.src;
-          badge.title = info.title;
-          badge.style.cssText = "position:absolute; bottom:-10px; left:50%; transform:translateX(-50%); width:36px; height:36px; object-fit:contain; mix-blend-mode:screen; z-index:99; pointer-events:none;";
-          targetContainer.appendChild(badge);
-        } else if (!badge.src.endsWith(info.src)) {
-          badge.src = info.src;
-        }
-      });
-    });
-  }, 700);
-})();
-
-
-
-
-
 
 
