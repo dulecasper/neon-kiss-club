@@ -2442,21 +2442,42 @@ document.head.appendChild(fixBannerAndModalsCss);
     }).catch(() => {});
   };
 
-  setInterval(() => {
+    setInterval(() => {
+    // Sakrij cet ako si na profilu / van sobe
+    const lobby = document.getElementById("kkFbLobby");
+    const inRoom = !lobby || lobby.style.display === "none" || lobby.classList.contains("hidden");
+    chatBox.style.display = inRoom ? "flex" : "none";
+
     const input = document.querySelector("#chatInput, input[placeholder*='Poruka'], input[placeholder*='poruku']");
     if (input && !input.dataset.kkBound) {
       input.dataset.kkBound = "1";
+      const sendNow = () => {
+        const val = input.value;
+        if (!val || !val.trim()) return;
+        input.value = "";
+        window.sendKissKissChat(val);
+      };
       input.addEventListener("keydown", (e) => {
         if (e.key === "Enter") {
           e.preventDefault();
           e.stopImmediatePropagation();
-          const val = input.value;
-          input.value = "";
-          window.sendKissKissChat(val);
+          sendNow();
         }
       }, true);
+
+      // Povezi i dugme za slanje pored polja za unos poruke
+      const sendBtn = input.parentElement && input.parentElement.querySelector("button");
+      if (sendBtn) {
+        sendBtn.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          sendNow();
+        }, true);
+      }
     }
-  }, 1500);
+  }, 1000);
+
+    
 
   setInterval(async () => {
     try {
