@@ -2487,3 +2487,351 @@ document.head.appendChild(fixBannerAndModalsCss);
     });
   }, 800);
 })();
+// === KOMPLETAN KISS KISS CET (BEZ SPAM PORUKA SEDANJA) I CISTI 3D BEDZEVI ===
+(function initKissKissChatAndStableSeats() {
+  const DB = "https://neon-kiss-club-2-default-rtdb.firebaseio.com";
+  const MODERATORS = [];
+
+  for (let i = 1; i < 9999; i++) {
+    clearInterval(i);
+  }
+
+  window.getPlayerBadgeInfo = function(playerName, playerObj) {
+    const clean = (playerName || "").replace(/👑/g, "").trim();
+    if (!clean) return { src: "badges/rank1(Novice).jpg", type: "rank", title: "Novajlija" };
+    if (clean.toUpperCase().includes("BOSS")) return { src: "badges/boss(Tvoj carski BOSS grb).jpg", type: "boss", title: "BOSS" };
+    if (MODERATORS.some(m => m.toLowerCase() === clean.toLowerCase())) return { src: "badges/mod (Moderator).jpg", type: "mod", title: "Moderator" };
+
+    let kisses = 0, extraPts = 0, explicitRankId = 0;
+    if (playerObj) {
+      kisses = Number(playerObj.kisses || 0);
+      extraPts = Number(playerObj.xp || playerObj.leaguePts || playerObj.score || playerObj.points || 0);
+      explicitRankId = Number(playerObj.rankId || 0);
+    }
+    if (!kisses && !extraPts && typeof currentUser !== "undefined" && currentUser && currentUser.name === clean) {
+      kisses = Number(currentUser.kisses || 0);
+      extraPts = Number(currentUser.xp || currentUser.leaguePts || currentUser.score || currentUser.points || 0);
+      explicitRankId = Number(currentUser.rankId || 0);
+    }
+
+    const totalPoints = (kisses * 10) + extraPts;
+    if (typeof RANKS !== "undefined" && Array.isArray(RANKS)) {
+      let bestRank = RANKS[0];
+      RANKS.forEach(r => {
+        if (r.id === 15 || r.id === 99) return;
+        if (totalPoints >= r.minPoints || (explicitRankId && r.id === explicitRankId)) {
+          if (!bestRank || r.minPoints >= bestRank.minPoints) bestRank = r;
+        }
+      });
+      if (bestRank && bestRank.badgeImg) {
+        return { src: bestRank.badgeImg, type: (bestRank.id >= 5 && bestRank.id <= 14) ? "vip" : "rank", title: bestRank.srM };
+      }
+    }
+    return { src: "badges/rank1(Novice).jpg", type: "rank", title: "Novajlija" };
+  };
+
+  window.findRealSeatElement = function(playerName) {
+    if (!playerName) return null;
+    const cleanName = playerName.replace(/👑/g, "").trim();
+    let bestEl = null;
+    document.querySelectorAll("div").forEach(el => {
+      if (bestEl) return;
+      if (el.closest("#kkKissChatBox, #kkFloatingFeed, #kkGiftModal, #profileModal, #kkFbLobby")) return;
+      if (el.offsetWidth >= 45 && el.offsetWidth <= 170 && el.offsetHeight >= 45 && el.offsetHeight <= 190) {
+        if ((el.textContent || "").includes(cleanName)) bestEl = el;
+      }
+    });
+    return bestEl;
+  };
+
+  window.flyGiftBurst = function(fromName, toName, iconHtml, qty) {
+    const sEl = window.findRealSeatElement(fromName);
+    const eEl = window.findRealSeatElement(toName);
+    const sR = sEl ? sEl.getBoundingClientRect() : null;
+    const eR = eEl ? eEl.getBoundingClientRect() : null;
+    const start = (sR && sR.width > 0) ? { x: sR.left + sR.width / 2, y: sR.top + sR.height / 2 } : { x: window.innerWidth / 2, y: window.innerHeight - 120 };
+    const end = (eR && eR.width > 0) ? { x: eR.left + eR.width / 2, y: eR.top + eR.height / 2 } : { x: window.innerWidth / 2, y: 180 };
+    const count = Math.min(25, Math.max(1, Number(qty) || 1));
+
+    for (let i = 0; i < count; i++) {
+      setTimeout(() => {
+        const flyer = document.createElement("div");
+        flyer.textContent = iconHtml;
+        const sx = (Math.random() - 0.5) * 30, sy = (Math.random() - 0.5) * 30;
+        flyer.style.cssText = `position:fixed;left:${start.x}px;top:${start.y}px;transform:translate(-50%,-50%) scale(0.75);font-size:44px;z-index:9999999;pointer-events:none;filter:drop-shadow(0 0 18px rgba(255,215,0,0.95));transition:left 1.1s cubic-bezier(0.22,1,0.36,1),top 1.1s cubic-bezier(0.22,1,0.36,1),transform 1.1s ease-out,opacity 0.45s ease-in;`;
+        document.body.appendChild(flyer);
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          flyer.style.left = `${end.x + sx}px`;
+          flyer.style.top = `${end.y + sy}px`;
+          flyer.style.transform = "translate(-50%,-50%) scale(1.45)";
+        }));
+        setTimeout(() => { flyer.style.transform = "translate(-50%,-50%) scale(1.75)"; flyer.style.opacity = "0"; }, 1150);
+        setTimeout(() => flyer.remove(), 1650);
+      }, i * 80);
+    }
+  };
+
+  const oldBox = document.getElementById("kkKissChatBox");
+  if (oldBox) oldBox.remove();
+
+  const style = document.createElement("style");
+  style.textContent = `
+    #kkFloatingFeed, .kk-chat-feed { display: none !important; }
+    #kkKissChatBox {
+      position: fixed !important; bottom: 56px !important; left: 10px !important; right: auto !important;
+      width: 390px !important; max-width: calc(100vw - 20px) !important; z-index: 9500 !important;
+      display: flex !important; flex-direction: column !important; background: transparent !important;
+    }
+    .kk-kc-top-bar { display: flex !important; justify-content: flex-end !important; margin-bottom: 4px !important; }
+    .kk-kc-toggle {
+      background: rgba(25,14,24,0.92) !important; color: #ffd700 !important; border: 1px solid rgba(235,178,92,0.75) !important;
+      border-radius: 8px !important; width: 32px !important; height: 24px !important; font-weight: 900 !important; cursor: pointer !important;
+    }
+    .kk-kc-list {
+      max-height: 175px !important; overflow-y: auto !important; display: flex !important; flex-direction: column !important; gap: 6px !important; scrollbar-width: none !important;
+    }
+    .kk-kc-list::-webkit-scrollbar { display: none !important; }
+    #kkKissChatBox.minimized .kk-kc-list { max-height: 0px !important; overflow: hidden !important; }
+    .kk-kc-row { display: flex !important; align-items: flex-start !important; gap: 8px !important; }
+    .kk-kc-ava {
+      width: 40px !important; height: 40px !important; border-radius: 10px !important; object-fit: cover !important;
+      flex-shrink: 0 !important; border: 1.5px solid #d4af37 !important; background: #1e1024 !important;
+    }
+    .kk-kc-card {
+      flex: 1 !important; background: linear-gradient(135deg, rgba(46,22,36,0.94), rgba(24,13,22,0.96)) !important;
+      border: 1px solid rgba(226,176,94,0.8) !important; border-radius: 12px !important; padding: 6px 10px !important; min-width: 0 !important;
+    }
+    .kk-kc-head { display: flex !important; align-items: center !important; justify-content: space-between !important; margin-bottom: 2px !important; }
+    .kk-kc-user { display: flex !important; align-items: center !important; gap: 6px !important; font-weight: 800 !important; font-size: 13px !important; color: #f6c467 !important; }
+    .kk-kc-badge { width: 20px !important; height: 20px !important; border-radius: 50% !important; object-fit: cover !important; border: 1px solid #ffd700 !important; }
+    .kk-kc-body { display: flex !important; align-items: flex-end !important; justify-content: space-between !important; gap: 8px !important; }
+    .kk-kc-text { color: #fff !important; font-size: 13px !important; line-height: 1.3 !important; word-break: break-word !important; flex: 1 !important; }
+    .kk-kc-time { color: rgba(255,255,255,0.6) !important; font-size: 11px !important; flex-shrink: 0 !important; }
+    .kk-kc-del { background: none !important; border: none !important; color: #ff6b6b !important; font-size: 13px !important; cursor: pointer !important; }
+    .kk-stable-seat-badge {
+      position: absolute !important; bottom: -6px !important; right: -6px !important; left: auto !important; transform: none !important;
+      width: 24px !important; height: 24px !important; object-fit: cover !important; border-radius: 50% !important;
+      border: 1.5px solid #ffd700 !important; box-shadow: 0 2px 5px rgba(0,0,0,0.95) !important; pointer-events: none !important; z-index: 99 !important;
+    }
+    .kk-stable-seat-badge.is-boss { width: 28px !important; height: 28px !important; bottom: -7px !important; right: -7px !important; border-width: 2px !important; }
+  `;
+  document.head.appendChild(style);
+
+  const chatBox = document.createElement("div");
+  chatBox.id = "kkKissChatBox";
+  const topBar = document.createElement("div");
+  topBar.className = "kk-kc-top-bar";
+  const toggleBtn = document.createElement("button");
+  toggleBtn.className = "kk-kc-toggle";
+  toggleBtn.textContent = "⌄";
+  topBar.appendChild(toggleBtn);
+  const listEl = document.createElement("div");
+  listEl.className = "kk-kc-list";
+  listEl.id = "kkKcList";
+  chatBox.appendChild(topBar);
+  chatBox.appendChild(listEl);
+  document.body.appendChild(chatBox);
+
+  toggleBtn.onclick = () => {
+    chatBox.classList.toggle("minimized");
+    toggleBtn.textContent = chatBox.classList.contains("minimized") ? "⌃" : "⌄";
+    listEl.scrollTop = listEl.scrollHeight;
+  };
+
+  let cachedAvatars = {};
+  async function refreshAvatars() {
+    try {
+      const r = await fetch(`${DB}/activeAvatars.json`);
+      const d = await r.json();
+      if (d && typeof d === "object") cachedAvatars = d;
+    } catch (e) {}
+  }
+  refreshAvatars();
+  setInterval(refreshAvatars, 30000);
+
+  function getAvatarFor(name) {
+    const clean = (name || "").replace(/👑/g, "").trim();
+    const myName = (typeof currentUser !== "undefined" && currentUser) ? currentUser.name : "BOSS";
+    if (clean === myName || clean.toUpperCase() === "BOSS") {
+      const local = localStorage.getItem("nk_fb_ava_" + clean) || localStorage.getItem("nk_fb_ava_BOSS") || localStorage.getItem("nkc_my_saved_photo");
+      if (local) return local;
+    }
+    return cachedAvatars[clean] || localStorage.getItem("nk_fb_ava_" + clean) || "badges/boss(Tvoj carski BOSS grb).jpg";
+  }
+
+  function formatTime(ts) {
+    const d = ts ? new Date(ts) : new Date();
+    return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  }
+  function isSpamSystemMessage(txt) {
+    const t = (txt || "").toLowerCase();
+    return t.includes("seo za sto") || t.includes("sela za sto") || t.includes("ušao u") || t.includes("ušla u") || t.includes("napustio") || t.includes("napustila") || t.includes("joined") || t.includes("left the table");
+  }
+
+  const renderedMsgIds = new Set();
+  function appendChatMessage(id, msg) {
+    if (!msg || !msg.text || renderedMsgIds.has(id)) return;
+    if (isSpamSystemMessage(msg.text)) return;
+    renderedMsgIds.add(id);
+
+    const sender = (msg.sender || msg.name || "Gost").replace(/👑/g, "").trim();
+    const pList = (typeof players !== "undefined" && Array.isArray(players)) ? players : [];
+    const pObj = pList.find(x => x && x.name === sender);
+    const badge = window.getPlayerBadgeInfo(sender, pObj);
+    const avaUrl = msg.avatar || getAvatarFor(sender);
+    const myName = (typeof currentUser !== "undefined" && currentUser) ? currentUser.name : "BOSS";
+    const canDel = (myName.toUpperCase() === "BOSS") || MODERATORS.includes(myName);
+
+    const row = document.createElement("div");
+    row.className = "kk-kc-row";
+
+    const ava = document.createElement("img");
+    ava.className = "kk-kc-ava";
+    ava.src = avaUrl;
+    ava.onerror = () => { ava.src = "badges/rank1(Novice).jpg"; };
+
+    const card = document.createElement("div");
+    card.className = "kk-kc-card";
+
+    const head = document.createElement("div");
+    head.className = "kk-kc-head";
+
+    const userWrap = document.createElement("div");
+    userWrap.className = "kk-kc-user";
+    const nameSpan = document.createElement("span");
+    nameSpan.textContent = sender;
+    const badgeImg = document.createElement("img");
+    badgeImg.className = "kk-kc-badge";
+    badgeImg.src = badge.src;
+    userWrap.appendChild(nameSpan);
+    userWrap.appendChild(badgeImg);
+    head.appendChild(userWrap);
+
+    if (canDel) {
+      const delBtn = document.createElement("button");
+      delBtn.className = "kk-kc-del";
+      delBtn.textContent = "✕";
+      delBtn.onclick = () => {
+        row.remove();
+        fetch(`${DB}/roomChat/${id}.json`, { method: "DELETE" }).catch(() => {});
+      };
+      head.appendChild(delBtn);
+    }
+
+    const body = document.createElement("div");
+    body.className = "kk-kc-body";
+    const textDiv = document.createElement("div");
+    textDiv.className = "kk-kc-text";
+    textDiv.textContent = msg.text;
+    const timeSpan = document.createElement("span");
+    timeSpan.className = "kk-kc-time";
+    timeSpan.textContent = formatTime(msg.ts);
+
+    body.appendChild(textDiv);
+    body.appendChild(timeSpan);
+    card.appendChild(head);
+    card.appendChild(body);
+    row.appendChild(ava);
+    row.appendChild(card);
+
+    listEl.appendChild(row);
+    while (listEl.children.length > 30) listEl.removeChild(listEl.firstChild);
+    listEl.scrollTop = listEl.scrollHeight;
+  }
+
+  window.sendKissKissChat = function(rawText) {
+    const txt = (rawText || "").trim();
+    if (!txt || isSpamSystemMessage(txt)) return;
+    const myName = (typeof currentUser !== "undefined" && currentUser) ? currentUser.name : "BOSS";
+    const payload = { sender: myName, text: txt, avatar: getAvatarFor(myName), ts: Date.now() };
+    appendChatMessage("loc_" + Date.now() + "_" + Math.random(), payload);
+
+    fetch(`${DB}/roomChat.json`, {
+      method: "POST",
+      body: JSON.stringify(payload)
+    }).catch(() => {});
+  };
+
+  setInterval(() => {
+    const input = document.querySelector("#chatInput, input[placeholder*='Poruka'], input[placeholder*='poruku']");
+    if (input && !input.dataset.kkBound) {
+      input.dataset.kkBound = "1";
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          const val = input.value;
+          input.value = "";
+          window.sendKissKissChat(val);
+        }
+      }, true);
+    }
+  }, 1500);
+
+  setInterval(async () => {
+    try {
+      const r = await fetch(`${DB}/roomChat.json?orderBy="$key"&limitToLast=10`);
+      const d = await r.json();
+      if (!d || typeof d !== "object") return;
+      Object.keys(d).forEach(k => appendChatMessage(k, d[k]));
+    } catch (e) {}
+  }, 3500);
+
+  setInterval(() => {
+    const gm = document.getElementById("kkGiftModal");
+    const pm = document.getElementById("profileModal");
+    if (gm && gm.classList.contains("active") && pm) {
+      pm.classList.add("hidden");
+      pm.style.display = "none";
+    }
+
+    const list = (typeof players !== "undefined" && Array.isArray(players)) ? players : [];
+    const myName = (typeof currentUser !== "undefined" && currentUser) ? currentUser.name : "BOSS";
+    const allPlayers = list.some(p => p && p.name === myName) ? list : [...list, { name: myName }];
+
+    allPlayers.forEach(p => {
+      if (!p || !p.name) return;
+      const seatEl = window.findRealSeatElement(p.name);
+      if (!seatEl) return;
+
+      const innerBox = seatEl.querySelector(".seat-avatar-box, .avatar-box, .seat-avatar") ||
+                       Array.from(seatEl.querySelectorAll("div")).find(d => d.offsetWidth >= 36 && d.offsetWidth <= 95 && d.offsetHeight >= 36 && d.offsetHeight <= 95);
+      if (!innerBox) return;
+
+      if (getComputedStyle(innerBox).position === "static") innerBox.style.position = "relative";
+      innerBox.style.overflow = "visible";
+
+      const picUrl = getAvatarFor(p.name);
+      let avaImg = innerBox.querySelector("img.kk-stable-ava");
+
+      if (!avaImg) {
+        Array.from(innerBox.children).forEach(ch => {
+          if (!ch.classList.contains("kk-stable-seat-badge")) ch.style.display = "none";
+        });
+        avaImg = document.createElement("img");
+        avaImg.className = "kk-stable-ava";
+        avaImg.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:10px;z-index:10;pointer-events:none;";
+        avaImg.src = picUrl;
+        avaImg.dataset.appliedSrc = picUrl;
+        innerBox.appendChild(avaImg);
+      } else if (avaImg.dataset.appliedSrc !== picUrl) {
+        avaImg.src = picUrl;
+        avaImg.dataset.appliedSrc = picUrl;
+      }
+
+      const info = window.getPlayerBadgeInfo(p.name, p);
+      let badgeImg = innerBox.querySelector("img.kk-stable-seat-badge");
+      if (!badgeImg) {
+        badgeImg = document.createElement("img");
+        badgeImg.className = `kk-stable-seat-badge is-${info.type}`;
+        badgeImg.src = info.src;
+        badgeImg.dataset.appliedBadge = info.src;
+        innerBox.appendChild(badgeImg);
+      } else if (badgeImg.dataset.appliedBadge !== info.src) {
+        badgeImg.className = `kk-stable-seat-badge is-${info.type}`;
+        badgeImg.src = info.src;
+        badgeImg.dataset.appliedBadge = info.src;
+      }
+    });
+  }, 1200);
+})();
