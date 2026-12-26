@@ -1,25 +1,24 @@
 const RANKS = [
-  { id: 1, srM: "Novajlija", srF: "Novajlija", en: "Newbie", minPoints: 0, buyable: false },
-  { id: 2, srM: "Napredni", srF: "Napredna", en: "Advanced", minPoints: 2500, buyable: false },
-  { id: 3, srM: "Zvezda kluba", srF: "Zvezda kluba", en: "Club Star", minPoints: 10000, buyable: false },
-  { id: 4, srM: "Osvajač", srF: "Osvajačica", en: "Conqueror", minPoints: 25000, buyable: true, eur: 2.99, rsd: 350 },
-  { id: 5, srM: "VIP 1", srF: "VIP 1", en: "VIP 1", minPoints: 60000, buyable: true, eur: 4.99, rsd: 590 },
-  { id: 6, srM: "VIP 2", srF: "VIP 2", en: "VIP 2", minPoints: 120000, buyable: true, eur: 9.99, rsd: 1180 },
-  { id: 7, srM: "VIP 3", srF: "VIP 3", en: "VIP 3", minPoints: 220000, buyable: true, eur: 14.99, rsd: 1770 },
-  { id: 8, srM: "VIP 4", srF: "VIP 4", en: "VIP 4", minPoints: 350000, buyable: true, eur: 19.99, rsd: 2350 },
-  { id: 9, srM: "VIP 5", srF: "VIP 5", en: "VIP 5", minPoints: 550000, buyable: true, eur: 24.99, rsd: 2950 },
-  { id: 10, srM: "VIP 6", srF: "VIP 6", en: "VIP 6", minPoints: 800000, buyable: true, eur: 29.99, rsd: 3550 },
-  { id: 11, srM: "VIP 7", srF: "VIP 7", en: "VIP 7", minPoints: 1100000, buyable: true, eur: 39.99, rsd: 4700 },
-  { id: 12, srM: "VIP 8", srF: "VIP 8", en: "VIP 8", minPoints: 1500000, buyable: true, eur: 49.99, rsd: 5900 },
-  { id: 13, srM: "VIP 9", srF: "VIP 9", en: "VIP 9", minPoints: 2000000, buyable: true, eur: 69.99, rsd: 8200 },
-    { id: 14, srM: "VIP 10", srF: "VIP 10", en: "VIP 10", minPoints: 3000000, buyable: true, eur: 99.99, rsd: 11800 },
-  { id: 16, srM: "Legendary", srF: "Legendary", en: "Legendary", minPoints: 5000000, buyable: false },
-  { id: 17, srM: "Mistik", srF: "Mistik", en: "Mistik", minPoints: 10000000, buyable: false },
-  { id: 15, srM: "MODERATOR", srF: "MODERATOR", en: "MODERATOR", minPoints: 99999999, buyable: false },
-  { id: 99, srM: "BOSS", srF: "BOSS", en: "BOSS", minPoints: 999999999, buyable: false }
-
-
+  { id: 1, srM: "Novajlija", srF: "Novajlija", en: "Newbie", minPoints: 0, buyable: false, badgeImg: "badges/rank1.jpg" },
+  { id: 2, srM: "Napredni", srF: "Napredna", en: "Advanced", minPoints: 2500, buyable: false, badgeImg: "badges/rank2.jpg" },
+  { id: 3, srM: "Zvezda kluba", srF: "Zvezda kluba", en: "Club Star", minPoints: 8000, buyable: false, badgeImg: "badges/rank3.jpg" },
+  { id: 4, srM: "Osvajač", srF: "Osvajačica", en: "Conqueror", minPoints: 20000, buyable: false, badgeImg: "badges/rank4.jpg" },
+  { id: 5, srM: "VIP 1", srF: "VIP 1", en: "VIP 1", minPoints: 40000, buyable: true, eur: 4.99, rsd: 590, badgeImg: "badges/vip1.jpg" },
+  { id: 6, srM: "VIP 2", srF: "VIP 2", en: "VIP 2", minPoints: 70000, buyable: true, eur: 9.99, rsd: 1190, badgeImg: "badges/vip2.jpg" },
+  { id: 7, srM: "VIP 3", srF: "VIP 3", en: "VIP 3", minPoints: 105000, buyable: true, eur: 14.99, rsd: 1790, badgeImg: "badges/vip3.jpg" },
+  { id: 8, srM: "VIP 4", srF: "VIP 4", en: "VIP 4", minPoints: 145000, buyable: true, eur: 19.99, rsd: 2390, badgeImg: "badges/vip4.jpg" },
+  { id: 9, srM: "VIP 5", srF: "VIP 5", en: "VIP 5", minPoints: 190000, buyable: true, eur: 24.99, rsd: 2990, badgeImg: "badges/vip5.jpg" },
+  { id: 10, srM: "VIP 6", srF: "VIP 6", en: "VIP 6", minPoints: 240000, buyable: true, eur: 29.99, rsd: 3590, badgeImg: "badges/vip6.jpg" },
+  { id: 11, srM: "VIP 7", srF: "VIP 7", en: "VIP 7", minPoints: 295000, buyable: true, eur: 39.99, rsd: 4790, badgeImg: "badges/vip7.jpg" },
+  { id: 12, srM: "VIP 8", srF: "VIP 8", en: "VIP 8", minPoints: 350000, buyable: true, eur: 49.99, rsd: 5990, badgeImg: "badges/vip8.jpg" },
+  { id: 13, srM: "VIP 9", srF: "VIP 9", en: "VIP 9", minPoints: 410000, buyable: true, eur: 69.99, rsd: 8390, badgeImg: "badges/vip9.jpg" },
+  { id: 14, srM: "VIP 10", srF: "VIP 10", en: "VIP 10", minPoints: 480000, buyable: true, eur: 99.99, rsd: 11990, badgeImg: "badges/vip10.jpg" },
+  { id: 16, srM: "Legendary", srF: "Legendary", en: "Legendary", minPoints: 650000, buyable: false, badgeImg: "badges/rank5.jpg" },
+  { id: 17, srM: "Mistik", srF: "Mistik", en: "Mistik", minPoints: 1000000, buyable: false, badgeImg: "badges/rank6.jpg" },
+  { id: 15, srM: "MODERATOR", srF: "MODERATOR", en: "MODERATOR", minPoints: 99999999, buyable: false, badgeImg: "badges/mod.jpg" },
+  { id: 99, srM: "BOSS", srF: "BOSS", en: "BOSS", minPoints: 999999999, buyable: false, badgeImg: "badges/boss.jpg" }
 ];
+
 
 
 
