@@ -72,7 +72,7 @@
   }
 })();
 // === POTPUNO SAKRIVANJE BOSS ULAZA SA EKRANA PRIJAVE ===
-(function hideBossLoginCompletely() {
+
   const loginScreen = document.getElementById("loginModal") || document.querySelector(".login-screen, .auth-modal");
   if (!loginScreen) return;
 
