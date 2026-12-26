@@ -496,7 +496,7 @@
   document.getElementById("nkFbLogout").onclick = () => document.getElementById("btnLogout")?.click();
   document.getElementById("nkFbEnterRoom").onclick = () => fbLobby.classList.add("hidden");
   // === GALERIJA SLIKA I GIF-OVA POVEZANA SA FIREBASE BAZOM ===
-  const FB_DB = "https://neon-kiss-club-default-rtdb.europe-west1.firebasedatabase.app";
+  const FB_DB = "https://neon-kiss-club-2-default-rtdb.firebaseio.com/";
 
 
 
