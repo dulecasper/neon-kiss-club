@@ -1,8 +1,8 @@
 const RANKS = [
-  { id: 1, srM: "Novajlija", srF: "Novajlija", en: "Newbie", minPoints: 0, buyable: false, badgeImg: "badges/rank1.jpg" },
-  { id: 2, srM: "Napredni", srF: "Napredna", en: "Advanced", minPoints: 2500, buyable: false, badgeImg: "badges/rank2.jpg" },
-  { id: 3, srM: "Zvezda kluba", srF: "Zvezda kluba", en: "Club Star", minPoints: 8000, buyable: false, badgeImg: "badges/rank3.jpg" },
-  { id: 4, srM: "Osvajač", srF: "Osvajačica", en: "Conqueror", minPoints: 20000, buyable: false, badgeImg: "badges/rank4.jpg" },
+  { id: 1, srM: "Novajlija", srF: "Novajlija", en: "Newbie", minPoints: 0, buyable: false, badgeImg: "badges/rank1(Novice).jpg" },
+  { id: 2, srM: "Napredni", srF: "Napredna", en: "Advanced", minPoints: 2500, buyable: false, badgeImg: "badges/rank2 (Pro).jpg" },
+  { id: 3, srM: "Zvezda kluba", srF: "Zvezda kluba", en: "Club Star", minPoints: 8000, buyable: false, badgeImg: "badges/rank3 (Star).jpg" },
+  { id: 4, srM: "Osvajač", srF: "Osvajačica", en: "Conqueror", minPoints: 20000, buyable: false, badgeImg: "badges/rank4 (Champ).jpg" },
   { id: 5, srM: "VIP 1", srF: "VIP 1", en: "VIP 1", minPoints: 40000, buyable: true, eur: 4.99, rsd: 590, badgeImg: "badges/vip1.jpg" },
   { id: 6, srM: "VIP 2", srF: "VIP 2", en: "VIP 2", minPoints: 70000, buyable: true, eur: 9.99, rsd: 1190, badgeImg: "badges/vip2.jpg" },
   { id: 7, srM: "VIP 3", srF: "VIP 3", en: "VIP 3", minPoints: 105000, buyable: true, eur: 14.99, rsd: 1790, badgeImg: "badges/vip3.jpg" },
@@ -13,11 +13,12 @@ const RANKS = [
   { id: 12, srM: "VIP 8", srF: "VIP 8", en: "VIP 8", minPoints: 350000, buyable: true, eur: 49.99, rsd: 5990, badgeImg: "badges/vip8.jpg" },
   { id: 13, srM: "VIP 9", srF: "VIP 9", en: "VIP 9", minPoints: 410000, buyable: true, eur: 69.99, rsd: 8390, badgeImg: "badges/vip9.jpg" },
   { id: 14, srM: "VIP 10", srF: "VIP 10", en: "VIP 10", minPoints: 480000, buyable: true, eur: 99.99, rsd: 11990, badgeImg: "badges/vip10.jpg" },
-  { id: 16, srM: "Legendary", srF: "Legendary", en: "Legendary", minPoints: 650000, buyable: false, badgeImg: "badges/rank5.jpg" },
-  { id: 17, srM: "Mistik", srF: "Mistik", en: "Mistik", minPoints: 1000000, buyable: false, badgeImg: "badges/rank6.jpg" },
-  { id: 15, srM: "MODERATOR", srF: "MODERATOR", en: "MODERATOR", minPoints: 99999999, buyable: false, badgeImg: "badges/mod.jpg" },
-  { id: 99, srM: "BOSS", srF: "BOSS", en: "BOSS", minPoints: 999999999, buyable: false, badgeImg: "badges/boss.jpg" }
+  { id: 16, srM: "Legendary", srF: "Legendary", en: "Legendary", minPoints: 650000, buyable: false, badgeImg: "badges/rank5 (Legend).jpg" },
+  { id: 17, srM: "Mistik", srF: "Mistik", en: "Mistik", minPoints: 1000000, buyable: false, badgeImg: "badges/rank6(Mystic).jpg" },
+  { id: 15, srM: "MODERATOR", srF: "MODERATOR", en: "MODERATOR", minPoints: 99999999, buyable: false, badgeImg: "badges/mod (Moderator).jpg" },
+  { id: 99, srM: "BOSS", srF: "BOSS", en: "BOSS", minPoints: 999999999, buyable: false, badgeImg: "badges/boss(Tvoj carski BOSS grb).jpg" }
 ];
+
 
 
 
