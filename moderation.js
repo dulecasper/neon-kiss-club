@@ -72,11 +72,14 @@
   }
 })();
 // === POTPUNO SAKRIVANJE BOSS ULAZA SA EKRANA PRIJAVE ===
+(function hideBossLoginCompletely() {
 
   const loginScreen = document.getElementById("loginModal") || document.querySelector(".login-screen, .auth-modal");
   if (!loginScreen) return;
 
   // Sakrij sve elemente koji pominju BOSS na ekranu prijave
+(function hideBossLoginCompletely() {
+
   loginScreen.querySelectorAll("*").forEach(el => {
     if (el.children.length === 0 && /boss/i.test(el.textContent)) {
       const parentBox = el.closest("div, section, form");
