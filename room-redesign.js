@@ -2173,7 +2173,7 @@ document.head.appendChild(fixBannerAndModalsCss);
 })();
 // === KOMPLETAN KISS KISS CET, STABILNE SLIKE BEZ TREPTANJA I 3D BEDZEVI ===
 (function initKissKissChatAndStableSeats() {
-  const DB = (typeof DB_URL !== "undefined" && DB_URL) ? DB_URL : "TVOJ_FIREBASE_LINK";
+  const DB = (typeof DB_URL !== "undefined" && DB_URL) ? DB_URL : "https://neon-kiss-club-2-default-rtdb.firebaseio.com";
   const MODERATORS = [];
 
   window.getPlayerBadgeInfo = function(playerName, playerObj) {
@@ -2255,3 +2255,235 @@ document.head.appendChild(fixBannerAndModalsCss);
       }, i * 80);
     }
   };
+  const style = document.createElement("style");
+  style.textContent = `
+    #kkFloatingFeed, .kk-chat-feed { display: none !important; }
+    #kkKissChatBox { position: fixed; bottom: 58px; left: 8px; right: 8px; max-width: 460px; margin: 0 auto; z-index: 9000; display: flex; flex-direction: column; }
+    .kk-kc-top-bar { display: flex; justify-content: flex-end; margin-bottom: 4px; }
+    .kk-kc-toggle { background: rgba(25,14,24,0.88); color: #fff; border: 1px solid rgba(235,178,92,0.6); border-radius: 8px; width: 32px; height: 24px; font-weight: 900; cursor: pointer; }
+    .kk-kc-list { max-height: 185px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; scrollbar-width: none; }
+    .kk-kc-list::-webkit-scrollbar { display: none; }
+    #kkKissChatBox.minimized .kk-kc-list { max-height: 46px; overflow: hidden; }
+    .kk-kc-row { display: flex; align-items: flex-start; gap: 8px; }
+    .kk-kc-ava { width: 42px; height: 42px; border-radius: 10px; object-fit: cover; flex-shrink: 0; border: 1.5px solid #d4af37; background: #1e1024; }
+    .kk-kc-card { flex: 1; background: linear-gradient(135deg, rgba(46,22,36,0.92), rgba(24,13,22,0.94)); border: 1px solid rgba(226,176,94,0.75); border-radius: 12px; padding: 6px 10px; min-width: 0; }
+    .kk-kc-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 3px; }
+    .kk-kc-user { display: flex; align-items: center; gap: 5px; font-weight: 800; font-size: 13px; color: #f6c467; }
+    .kk-kc-badge { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; border: 1px solid #ffd700; }
+    .kk-kc-body { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+    .kk-kc-text { color: #fff; font-size: 13.5px; line-height: 1.3; word-break: break-word; flex: 1; }
+    .kk-kc-time { color: rgba(255,255,255,0.55); font-size: 11px; flex-shrink: 0; }
+    .kk-kc-del { background: none; border: none; color: #ff6b6b; font-size: 13px; cursor: pointer; }
+    .kk-stable-seat-badge { position: absolute; bottom: -13px; left: 50%; transform: translateX(-50%); width: 28px; height: 28px; object-fit: cover; border-radius: 50%; border: 1.5px solid #ffd700; pointer-events: none; z-index: 99; }
+    .kk-stable-seat-badge.is-boss { width: 34px; height: 34px; bottom: -15px; border-width: 2px; }
+  `;
+  document.head.appendChild(style);
+
+  const chatBox = document.createElement("div");
+  chatBox.id = "kkKissChatBox";
+  const topBar = document.createElement("div");
+  topBar.className = "kk-kc-top-bar";
+  const toggleBtn = document.createElement("button");
+  toggleBtn.className = "kk-kc-toggle";
+  toggleBtn.textContent = "⌄";
+  topBar.appendChild(toggleBtn);
+  const listEl = document.createElement("div");
+  listEl.className = "kk-kc-list";
+  listEl.id = "kkKcList";
+  chatBox.appendChild(topBar);
+  chatBox.appendChild(listEl);
+  document.body.appendChild(chatBox);
+
+  toggleBtn.onclick = () => {
+    chatBox.classList.toggle("minimized");
+    toggleBtn.textContent = chatBox.classList.contains("minimized") ? "⌃" : "⌄";
+    listEl.scrollTop = listEl.scrollHeight;
+  };
+  let cachedAvatars = {};
+  async function refreshAvatars() {
+    try {
+      const r = await fetch(`${DB}/activeAvatars.json`);
+      const d = await r.json();
+      if (d && typeof d === "object") cachedAvatars = d;
+    } catch (e) {}
+  }
+  refreshAvatars();
+  setInterval(refreshAvatars, 25000);
+
+  function getAvatarFor(name) {
+    const clean = (name || "").replace(/👑/g, "").trim();
+    const myName = (typeof currentUser !== "undefined" && currentUser) ? currentUser.name : "BOSS";
+    if (clean === myName || clean.toUpperCase() === "BOSS") {
+      const local = localStorage.getItem("nk_fb_ava_" + clean) || localStorage.getItem("nk_fb_ava_BOSS") || localStorage.getItem("nkc_my_saved_photo");
+      if (local) return local;
+    }
+    return cachedAvatars[clean] || localStorage.getItem("nk_fb_ava_" + clean) || "badges/boss(Tvoj carski BOSS grb).jpg";
+  }
+
+  function formatTime(ts) {
+    const d = ts ? new Date(ts) : new Date();
+    return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  }
+
+  const renderedMsgIds = new Set();
+  function appendChatMessage(id, msg) {
+    if (!msg || !msg.text || renderedMsgIds.has(id)) return;
+    renderedMsgIds.add(id);
+
+    const sender = (msg.sender || msg.name || "Gost").replace(/👑/g, "").trim();
+    const pList = (typeof players !== "undefined" && Array.isArray(players)) ? players : [];
+    const pObj = pList.find(x => x && x.name === sender);
+    const badge = window.getPlayerBadgeInfo(sender, pObj);
+    const avaUrl = msg.avatar || getAvatarFor(sender);
+    const myName = (typeof currentUser !== "undefined" && currentUser) ? currentUser.name : "BOSS";
+    const canDel = (myName.toUpperCase() === "BOSS") || MODERATORS.includes(myName);
+
+    const row = document.createElement("div");
+    row.className = "kk-kc-row";
+
+    const ava = document.createElement("img");
+    ava.className = "kk-kc-ava";
+    ava.src = avaUrl;
+    ava.onerror = () => { ava.src = "badges/rank1(Novice).jpg"; };
+
+    const card = document.createElement("div");
+    card.className = "kk-kc-card";
+
+    const head = document.createElement("div");
+    head.className = "kk-kc-head";
+
+    const userWrap = document.createElement("div");
+    userWrap.className = "kk-kc-user";
+    const nameSpan = document.createElement("span");
+    nameSpan.textContent = sender;
+    const badgeImg = document.createElement("img");
+    badgeImg.className = "kk-kc-badge";
+    badgeImg.src = badge.src;
+    userWrap.appendChild(nameSpan);
+    userWrap.appendChild(badgeImg);
+    head.appendChild(userWrap);
+
+    if (canDel) {
+      const delBtn = document.createElement("button");
+      delBtn.className = "kk-kc-del";
+      delBtn.textContent = "✕";
+      delBtn.onclick = () => {
+        row.remove();
+        fetch(`${DB}/roomChat/${id}.json`, { method: "DELETE" }).catch(() => {});
+      };
+      head.appendChild(delBtn);
+    }
+
+    const body = document.createElement("div");
+    body.className = "kk-kc-body";
+    const textDiv = document.createElement("div");
+    textDiv.className = "kk-kc-text";
+    textDiv.textContent = msg.text;
+    const timeSpan = document.createElement("span");
+    timeSpan.className = "kk-kc-time";
+    timeSpan.textContent = formatTime(msg.ts);
+
+    body.appendChild(textDiv);
+    body.appendChild(timeSpan);
+    card.appendChild(head);
+    card.appendChild(body);
+    row.appendChild(ava);
+    row.appendChild(card);
+
+    listEl.appendChild(row);
+    while (listEl.children.length > 35) listEl.removeChild(listEl.firstChild);
+    listEl.scrollTop = listEl.scrollHeight;
+  }
+  window.sendKissKissChat = function(rawText) {
+    const txt = (rawText || "").trim();
+    if (!txt) return;
+    const myName = (typeof currentUser !== "undefined" && currentUser) ? currentUser.name : "BOSS";
+    const payload = { sender: myName, text: txt, avatar: getAvatarFor(myName), ts: Date.now() };
+    appendChatMessage("loc_" + Date.now() + "_" + Math.random(), payload);
+
+    fetch(`${DB}/roomChat.json`, {
+      method: "POST",
+      body: JSON.stringify(payload)
+    }).catch(() => {});
+  };
+
+  setInterval(() => {
+    const input = document.querySelector("#chatInput, input[placeholder*='Poruka'], input[placeholder*='poruku']");
+    if (input && !input.dataset.kkBound) {
+      input.dataset.kkBound = "1";
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          const val = input.value;
+          input.value = "";
+          window.sendKissKissChat(val);
+        }
+      }, true);
+    }
+  }, 1500);
+
+  setInterval(async () => {
+    try {
+      const r = await fetch(`${DB}/roomChat.json?orderBy="$key"&limitToLast=10`);
+      const d = await r.json();
+      if (!d || typeof d !== "object") return;
+      Object.keys(d).forEach(k => appendChatMessage(k, d[k]));
+    } catch (e) {}
+  }, 3500);
+
+  setInterval(() => {
+    const gm = document.getElementById("kkGiftModal");
+    const pm = document.getElementById("profileModal");
+    if (gm && gm.classList.contains("active") && pm) {
+      pm.classList.add("hidden");
+      pm.style.display = "none";
+    }
+
+    const list = (typeof players !== "undefined" && Array.isArray(players)) ? players : [];
+    const myName = (typeof currentUser !== "undefined" && currentUser) ? currentUser.name : "BOSS";
+    const allPlayers = list.some(p => p && p.name === myName) ? list : [...list, { name: myName }];
+
+    allPlayers.forEach(p => {
+      if (!p || !p.name) return;
+      const seatEl = window.findRealSeatElement(p.name);
+      if (!seatEl) return;
+
+      const innerBox = seatEl.querySelector(".seat-avatar-box, .avatar-box, .seat-avatar") ||
+                       Array.from(seatEl.querySelectorAll("div")).find(d => d.offsetWidth >= 36 && d.offsetWidth <= 95 && d.offsetHeight >= 36 && d.offsetHeight <= 95);
+      if (!innerBox) return;
+
+      if (getComputedStyle(innerBox).position === "static") innerBox.style.position = "relative";
+      innerBox.style.overflow = "visible";
+
+      const picUrl = getAvatarFor(p.name);
+      let avaImg = innerBox.querySelector("img.kk-stable-ava");
+      if (!avaImg) {
+        innerBox.innerHTML = "";
+        avaImg = document.createElement("img");
+        avaImg.className = "kk-stable-ava";
+        avaImg.style.cssText = "width:100%;height:100%;object-fit:cover;border-radius:10px;display:block;";
+        avaImg.src = picUrl;
+        avaImg.dataset.appliedSrc = picUrl;
+        innerBox.appendChild(avaImg);
+      } else if (avaImg.dataset.appliedSrc !== picUrl) {
+        avaImg.src = picUrl;
+        avaImg.dataset.appliedSrc = picUrl;
+      }
+
+      const info = window.getPlayerBadgeInfo(p.name, p);
+      let badgeImg = innerBox.querySelector("img.kk-stable-seat-badge");
+      if (!badgeImg) {
+        badgeImg = document.createElement("img");
+        badgeImg.className = `kk-stable-seat-badge is-${info.type}`;
+        badgeImg.src = info.src;
+        badgeImg.dataset.appliedBadge = info.src;
+        innerBox.appendChild(badgeImg);
+      } else if (badgeImg.dataset.appliedBadge !== info.src) {
+        badgeImg.className = `kk-stable-seat-badge is-${info.type}`;
+        badgeImg.src = info.src;
+        badgeImg.dataset.appliedBadge = info.src;
+      }
+    });
+  }, 800);
+})();
